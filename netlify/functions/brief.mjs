@@ -20,7 +20,13 @@ export default async (req) => {
   const ua = (req.headers.get('user-agent') || '').toLowerCase();
   const bot = /bot|preview|crawler|spider|facebookexternalhit|slack|whatsapp|googleimageproxy|outlook|safelinks/.test(ua);
   if (!bot) {
-    if (l && link.kind === 'concept') {
+    if (l && link.kind === 'example') {
+      l.exampleClicks = (l.exampleClicks || 0) + 1;
+      l.exampleClickedAt = new Date().toISOString();
+      l.history = l.history || [];
+      if (l.exampleClicks === 1) l.history.push({ s: l.status, at: l.exampleClickedAt, note: 'opened the example (follow-up 1)', by: 'example link' });
+      await writeJSON('leads', leads);
+    } else if (l && link.kind === 'concept') {
       l.conceptClicks = (l.conceptClicks || 0) + 1;
       l.conceptClickedAt = new Date().toISOString();
       l.history = l.history || [];
@@ -34,7 +40,7 @@ export default async (req) => {
       await writeJSON('leads', leads);
     }
   }
-  if (link.kind === 'concept') return Response.redirect(link.url, 302);
+  if (link.kind === 'concept' || link.kind === 'example') return Response.redirect(link.url, 302);
   let url = FORMS[link.form] || FORMS['labels-en'];
   // Put the lead's real email in the form's email field (or leave it empty), never the word "Email".
   url = url.replace(/(entry\.\d+=)(Email|E-pasts)$/, (m, k) => (l && l.email ? k + encodeURIComponent(l.email) : '').replace(/&$/, ''));

@@ -1,8 +1,15 @@
 // Called by a small Google Apps Script on each brief form when someone submits it.
-// Body: {email, form}. Only marks a lead that matches the email; never creates or deletes anything.
+// Body: {email, form, answers?}. answers = {question: answer} from the form (version 2 script). Only marks a lead that matches the email; never creates or deletes anything.
 import { readJSON, writeJSON, json } from './lib/common.mjs';
 
 const OPEN = ['found', 'approved', 'contacted', 'followup1', 'followup2', 'replied', 'interested', 'brief_sent', 'lost_brief', 'recontact'];
+
+function cleanAnswers(a) {
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return undefined;
+  const out = {};
+  Object.keys(a).slice(0, 40).forEach((q) => { out[String(q).slice(0, 160)] = String(a[q] ?? '').slice(0, 1500); });
+  return out;
+}
 
 export default async (req) => {
   if (req.method !== 'POST') return json({ ok: false }, 405);
@@ -16,10 +23,12 @@ export default async (req) => {
   const at = new Date().toISOString();
   if (!l) {
     const inbox = await readJSON('briefs-unmatched', []);
-    inbox.unshift({ email, form, at }); await writeJSON('briefs-unmatched', inbox.slice(0, 100));
+    inbox.unshift({ email, form, at, answers: cleanAnswers(b.answers) }); await writeJSON('briefs-unmatched', inbox.slice(0, 100));
     return json({ ok: true, matched: false });
   }
   l.briefFilledAt = at; l.briefForm = form || l.briefForm;
+  const ans = cleanAnswers(b.answers);   // all form answers: question -> answer
+  if (ans) l.briefAnswers = ans;
   l.history = l.history || [];
   if (OPEN.includes(l.status)) { l.status = 'qualified'; l.history.push({ s: 'qualified', at, note: 'filled the brief (' + (form || 'form') + ')', by: 'brief form' }); }
   else l.history.push({ s: l.status, at, note: 'filled the brief again (' + (form || 'form') + ')', by: 'brief form' });

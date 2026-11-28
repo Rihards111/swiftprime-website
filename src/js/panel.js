@@ -182,6 +182,8 @@
     var hint = 'Briefs: ' + filled.length + ' in (' + byMail + ' by email, ' + late + ' only after reminder 2) · ' + openedNotFilled + ' opened the form but never filled it.';
     if (filled.length >= 10 && (byMail + late) / filled.length >= 0.5) hint += ' <b class="v-bad">Most briefs need reminder 2 or come by email – the form is likely the obstacle: make it shorter.</b>';
     html += '<p class="hint">' + hint + '</p><p class="hint">“Sent” counts the emails the system prepared (drafts you may not have sent yet). Opens per email come when open tracking is back.</p>';
+    var exL = leads.filter(function (l) { return l.exampleCode; }), exO = exL.filter(function (l) { return l.exampleClicks; });
+    if (exL.length) html += '<p class="s">Follow-up 1 example link: opened by <b>' + exO.length + ' of ' + exL.length + '</b> leads who have it' + (exO.length ? ' · ' + exO.filter(function (l) { return l.repliedAfter; }).length + ' of those replied' : '') + '</p>';
     $('#fu-box').innerHTML = html;
   }
 
@@ -238,6 +240,25 @@
     return h ? h.at : null;
   }
 
+  // ---------- #1 brief answers, #2 price, #5 speed ----------
+  function answerOf(l, re) { var a = l.briefAnswers || {}; var k = Object.keys(a).find(function (q) { return re.test(q); }); return k ? a[k] : ''; }
+  function budgetOf(l) { return answerOf(l, /budget|budžet/i); }
+  function hoursBetween(a, b) { return a && b ? (new Date(b) - new Date(a)) / 36e5 : null; }
+  function median(xs) { xs = xs.filter(function (x) { return x != null && x >= 0; }).sort(function (a, b) { return a - b; }); if (!xs.length) return null; var m = Math.floor(xs.length / 2); return xs.length % 2 ? xs[m] : (xs[m - 1] + xs[m]) / 2; }
+  function firstAt(arr) { return (arr || []).map(function (x) { return x.at; }).filter(Boolean).sort()[0] || null; }
+  function speedOf(l) {
+    var yes = (l.history || []).filter(function (h) { return h.s === 'interested'; }).map(function (h) { return h.at; }).sort()[0] || null;
+    return { yesToBrief: hoursBetween(yes, firstAt(l.briefLinks)), briefToConcept: hoursBetween(l.briefFilledAt, firstAt(l.conceptLinks)) };
+  }
+  function fmtH(h) { return h == null ? '–' : h < 48 ? Math.round(h) + ' h' : (h / 24).toFixed(1) + ' days'; }
+  function speedLine() {
+    var cut = Date.now() - 30 * 864e5, recent = D.leads.filter(function (l) { return (l.history || []).some(function (h) { return new Date(h.at) > cut; }); });
+    var sp = recent.map(speedOf), a = median(sp.map(function (x) { return x.yesToBrief; })), b = median(sp.map(function (x) { return x.briefToConcept; }));
+    var na = sp.filter(function (x) { return x.yesToBrief != null; }).length, nb = sp.filter(function (x) { return x.briefToConcept != null; }).length;
+    if (!na && !nb) return '';
+    return '<p class="s" style="margin:0 0 8px">Your speed (last 30 days, median): yes → brief link <b class="' + (a != null && a > 12 ? 'bad' : '') + '">' + fmtH(a) + '</b> (target: same day, ' + na + ' leads) · brief → concepts <b class="' + (b != null && b > 48 ? 'bad' : '') + '">' + fmtH(b) + '</b> (target: 48 h, ' + nb + ' leads)</p>';
+  }
+
   function renderToday() {
     var t = [];
     D.leads.forEach(function (l) {
@@ -257,9 +278,9 @@
     });
     t.sort(function (a, b) { return a[0] - b[0]; });
     $('#today-count').textContent = t.length + ' to do';
-    $('#today-list').innerHTML = t.length ? t.map(function (x) {
+    $('#today-list').innerHTML = speedLine() + (t.length ? t.map(function (x) {
       return '<div class="item' + (x[0] === 0 ? ' hot' : '') + '"><div class="grow"><div class="t">' + esc(x[1].company || x[1].email) + ' · ' + esc(x[2]) + '</div><div class="s">' + esc(x[3]) + '</div></div><button type="button" class="btn small" data-open="' + esc(x[1].id) + '">Open</button></div>';
-    }).join('') : '<p class="empty">Nothing waiting. New tasks appear here as leads move.</p>';
+    }).join('') : '<p class="empty">Nothing waiting. New tasks appear here as leads move.</p>');
   }
 
   function renderApprove() {
@@ -319,7 +340,8 @@
     var paidMonth = won.filter(function (l) { return (l.paidAt || lastAt(l, 'won') || '').slice(0, 7) === m; }).reduce(function (a, l) { return a + (Number(l.value) || 0); }, 0);
     var open = D.leads.filter(function (l) { return ['qualified', 'concept_sent', 'revision'].indexOf(l.status) >= 0; });
     $('#money-box').innerHTML = '<div class="kpis"><div class="kpi"><b>€' + paidMonth + '</b><span>Paid this month</span></div><div class="kpi"><b>' + won.length + '</b><span>Clients all time</span></div><div class="kpi"><b>' + open.length + '</b><span>Open concepts</span></div></div>' +
-      (won.length ? '<table><tr><th>Client</th><th>Status</th><th>€</th></tr>' + won.map(function (l) { return '<tr><td>' + esc(l.company) + '</td><td>' + esc(STATUS[l.status]) + '</td><td>' + esc(l.value || '') + '</td></tr>'; }).join('') + '</table>' : '<p class="empty">No paid projects yet. Mark a lead “Won – paid” and enter the € amount.</p>');
+      (won.length ? '<table><tr><th>Client</th><th>Status</th><th>Their budget</th><th>Quoted €</th><th>Paid €</th></tr>' + won.map(function (l) { return '<tr><td>' + esc(l.company) + '</td><td>' + esc(STATUS[l.status]) + '</td><td>' + esc(budgetOf(l) || '–') + '</td><td>' + esc(l.priceQuoted || '–') + '</td><td>' + esc(l.value || '') + '</td></tr>'; }).join('') + '</table>' : '<p class="empty">No paid projects yet. Mark a lead “Won – paid” and enter the € amount.</p>') +
+      (function () { var q = D.leads.filter(function (l) { return l.priceQuoted && ['won', 'delivered'].indexOf(l.status) < 0; }); return q.length ? '<h3 style="font-size:13px;margin:12px 0 6px">Quoted, not won (yet)</h3><table><tr><th>Lead</th><th>Status</th><th>Their budget</th><th>Quoted €</th></tr>' + q.map(function (l) { return '<tr><td>' + esc(l.company || l.email) + '</td><td>' + esc(STATUS[l.status]) + '</td><td>' + esc(budgetOf(l) || '–') + '</td><td>' + esc(l.priceQuoted) + '</td></tr>'; }).join('') + '</table>' : ''; })();
   }
 
   function renderHealth() {
@@ -425,6 +447,16 @@
       (links.length ? links.map(function (x) { var u = location.origin + '/b/' + x.code; return '<div class="row" style="margin-top:6px"><input readonly value="' + esc(u) + '" style="flex:1"><button type="button" class="btn small light" data-copy="' + esc(u) + '">Copy</button></div>'; }).join('') : '<p class="s muted">Make a link, copy it into your reply. Clicks show here.</p>') +
       '<p class="s">' + (l.briefFilledAt ? '<b>Brief filled ✓ ' + esc(String(l.briefFilledAt).slice(0, 16).replace('T', ' ')) + '</b> · ' : '') + (l.briefClicks ? 'Opened ' + l.briefClicks + '× · last ' + esc(String(l.briefClickedAt || '').slice(0, 16).replace('T', ' ')) : 'Not opened yet') + '</p></div>';
   }
+  function answersBox(l) {
+    var a = l.briefAnswers || {}, ks = Object.keys(a);
+    if (!ks.length) return l.briefFilledAt ? '<p class="s muted">Brief filled – answers not saved (filled before 28 Nov or by email).</p>' : '';
+    var sp = speedOf(l);
+    return '<div class="brief"><h3 style="font-size:13px;margin:12px 0 6px">Brief answers</h3><table>' + ks.map(function (q) { return '<tr><td class="s muted" style="width:40%">' + esc(q) + '</td><td>' + esc(a[q] || '–') + '</td></tr>'; }).join('') + '</table>' +
+      '<p class="s muted">Speed: yes → brief link ' + fmtH(sp.yesToBrief) + ' · brief → concepts ' + fmtH(sp.briefToConcept) + '</p></div>';
+  }
+  function exampleLine(l) {
+    return l.exampleCode ? '<p class="s">Example link (follow-up 1): ' + (l.exampleClicks ? '<b>opened ' + l.exampleClicks + '×</b> · first ' + esc(String(l.exampleClickedAt || '').slice(0, 10)) : 'not opened') + '</p>' : '';
+  }
   function conceptBox(l) {
     var links = (l.conceptLinks || []).slice().reverse();
     return '<div class="brief"><h3 style="font-size:13px;margin:12px 0 6px">Concept link (tracked)</h3>' +
@@ -458,9 +490,10 @@
       '<label>Status<select name="status">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === l.status ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select></label>' +
       '<label>Reason (for lost)<select name="reason"><option value="">–</option>' + REASONS.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === l.reason ? ' selected' : '') + '>' + r[1] + ' → ' + r[2] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row"><label style="flex:1">Lead score<select name="score">' + ['', 1, 2, 3].map(function (s) { return '<option' + (String(s) === String(l.score || '') ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>' +
-      '<label style="flex:1">Value €<input name="value" inputmode="numeric" value="' + esc(l.value || '') + '"></label></div>' +
+      '<label style="flex:1">Price quoted €<input name="priceQuoted" inputmode="numeric" value="' + esc(l.priceQuoted || '') + '"></label>' +
+      '<label style="flex:1">Paid € (when won)<input name="value" inputmode="numeric" value="' + esc(l.value || '') + '"></label></div>' +
       '<label>Notes<textarea name="notes">' + esc(l.notes || '') + '</textarea></label>' +
-      briefBox(l) + conceptBox(l) + '<div class="hist">' + (l.history || []).slice().reverse().map(function (h) { return esc(h.at.slice(0, 16).replace('T', ' ')) + ' · ' + esc(STATUS[h.s] || h.s) + (h.note ? ' – ' + esc(h.note) : '') + (h.by ? ' (' + esc(h.by) + ')' : ''); }).join('<br>') + '</div>' +
+      answersBox(l) + briefBox(l) + conceptBox(l) + exampleLine(l) + '<div class="hist">' + (l.history || []).slice().reverse().map(function (h) { return esc(h.at.slice(0, 16).replace('T', ' ')) + ' · ' + esc(STATUS[h.s] || h.s) + (h.note ? ' – ' + esc(h.note) : '') + (h.by ? ' (' + esc(h.by) + ')' : ''); }).join('<br>') + '</div>' +
       '<div class="row"><button class="btn primary" value="save">Save</button><button class="btn" value="cancel">Close</button></div></form>';
     dlg.showModal();
     dlg.querySelector('#lead-form').addEventListener('submit', function (e) {
@@ -470,6 +503,7 @@
       if (f.reason.value !== (l.reason || '')) a.push({ type: 'field', id: l.id, field: 'reason', value: f.reason.value });
       if (String(f.score.value) !== String(l.score || '')) a.push({ type: 'field', id: l.id, field: 'score', value: f.score.value ? Number(f.score.value) : null });
       if (f.value.value !== String(l.value || '')) a.push({ type: 'field', id: l.id, field: 'value', value: f.value.value ? Number(f.value.value) : null });
+      if (f.priceQuoted.value !== String(l.priceQuoted || '')) a.push({ type: 'field', id: l.id, field: 'priceQuoted', value: f.priceQuoted.value ? Number(f.priceQuoted.value) : null });
       if (f.notes.value !== (l.notes || '')) a.push({ type: 'field', id: l.id, field: 'notes', value: f.notes.value });
       if (f.status.value === 'won' && !l.paidAt) a.push({ type: 'field', id: l.id, field: 'paidAt', value: new Date().toISOString() });
       if (a.length) act(a);

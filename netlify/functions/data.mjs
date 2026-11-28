@@ -201,6 +201,21 @@ async function applyActions(actions, who) {
         if (['qualified', 'brief_sent', 'interested', 'replied'].includes(l.status)) setStatus(l, 'concept_sent', { by: who, note: 'concept link made' });
         pushResult = { code }; break;
       }
+      case 'exampleLink': {                       // personal tracked link to the example in follow-up 1 (one per lead, reused)
+        if (!l) break;
+        const url = String(a.url || 'https://swiftprimedesign.com/mill').trim();
+        if (!/^https:\/\/[^\s]{4,500}$/.test(url)) { pushResult = { error: 'Link must start with https://' }; break; }
+        links = links || await readJSON('brief-links', {});
+        if (l.exampleCode && links[l.exampleCode]) { links[l.exampleCode].url = url; }
+        else {
+          const code = crypto.randomBytes(4).toString('base64url').replace(/[-_]/g, 'x').slice(0, 6);
+          links[code] = { id: l.id, kind: 'example', url, at: new Date().toISOString() };
+          l.exampleCode = code;
+        }
+        l.exampleUrl = url;
+        pushResult = pushResult && pushResult.examples ? pushResult : { examples: {} };
+        pushResult.examples[l.id] = 'https://swiftprimedesign.com/b/' + l.exampleCode; break;
+      }
       case 'briefLink': {                         // make a personal, tracked brief link for a lead
         if (!l) break;
         links = links || await readJSON('brief-links', {});
