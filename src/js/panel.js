@@ -131,15 +131,32 @@
     var lost = base.filter(function (l) { return !reached(l, s.k) && l.reason; });
     var rc = {}; lost.forEach(function (l) { rc[l.reason] = (rc[l.reason] || 0) + 1; });
     var reasons = Object.keys(rc).map(function (k) { var r = REASONS.find(function (x) { return x[0] === k; }) || [k, k, '']; return [r[1] + ' → ' + r[2], rc[k], String(rc[k])]; });
-    var extra = '';
+    var extra = '', reasonsBlock = '<h3 style="margin-top:12px;font-size:13px" class="muted">Reasons they gave</h3>' + bars(reasons);
     if (s.k === 'replied') {
-      var st = {}; base.filter(function (l) { return reached(l, 'replied'); }).forEach(function (l) { var k = l.repliedAfter || 'unknown'; st[k] = (st[k] || 0) + 1; });
+      var rep = base.filter(function (l) { return reached(l, 'replied'); });
+      // what they answered
+      var ans = {};
+      rep.forEach(function (l) {
+        var seen = function (st) { return l.status === st || (l.history || []).some(function (h) { return h.s === st; }); };
+        var a = reached(l, 'interested') ? 'Yes' : l.status === 'dnc' ? 'Unsubscribe' : seen('lost_no') ? 'No' : seen('recontact') ? 'Later' : 'Unclear';
+        ans[a] = (ans[a] || 0) + 1;
+      });
+      // why they said no (reasons of everyone who replied but never said yes)
+      var nc = {}; rep.filter(function (l) { return !reached(l, 'interested') && l.reason; }).forEach(function (l) { nc[l.reason] = (nc[l.reason] || 0) + 1; });
+      var noReasons = Object.keys(nc).map(function (k) { var r = REASONS.find(function (x) { return x[0] === k; }) || [k, k, '']; return [r[1] + ' → ' + r[2], nc[k], String(nc[k])]; });
+      // which email they answered
+      var NAMES = { email1: 'First email', fu1: 'Follow-up 1', fu2: 'Follow-up 2', after: 'After all 3 emails' };
+      var st = {}; rep.forEach(function (l) { var k = NAMES[l.repliedAfter] || l.repliedAfter || 'Not recorded'; st[k] = (st[k] || 0) + 1; });
+      reasonsBlock = '<h3 style="margin-top:12px;font-size:13px" class="muted">What they answered</h3>' + bars(['Yes', 'No', 'Later', 'Unsubscribe', 'Unclear'].filter(function (k) { return ans[k]; }).map(function (k) { return [k, ans[k], String(ans[k])]; })) +
+        '<h3 style="margin-top:12px;font-size:13px" class="muted">Why they said no</h3>' + bars(noReasons);
       extra = '<h3 style="margin-top:12px">Which email got the reply</h3>' + bars(Object.keys(st).map(function (k) { return [k, st[k], String(st[k])]; }));
+    } else if (s.k === 'interested') {
+      reasonsBlock = '';   // the "no" reasons are shown under Replied
     }
     return '<div><h3>Why: ' + esc(s.label) + ' (from ' + esc(prev.label) + ')</h3>' +
       '<h3 style="margin-top:8px;font-size:13px" class="muted">By lead score</h3>' + bars(split('score', function (k) { return 'Score ' + k; })) +
       '<h3 style="margin-top:12px;font-size:13px" class="muted">By campaign</h3>' + bars(split('campaign')) +
-      '<h3 style="margin-top:12px;font-size:13px" class="muted">Reasons they gave</h3>' + bars(reasons) + extra + '</div>' +
+      reasonsBlock + extra + '</div>' +
       (s.fix ? '<div class="fix"><h3>Fix guide: ' + esc(s.fix.title) + '</h3><ol>' + s.fix.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol><p style="margin:0">Change one thing, add it to the change log, compare after 100 sends or 2 weeks.</p></div>' : '');
   }
 
