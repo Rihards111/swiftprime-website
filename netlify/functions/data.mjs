@@ -149,7 +149,7 @@ let pushResult = null;
 async function applyActions(actions, who) {
   const leads = await readJSON('leads', []);
   const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
-  let changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null; pushResult = null;
+  let changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null;
   for (const a of actions) {
     const l = a.id ? byId[a.id] : null;
     switch (a.type) {
@@ -212,6 +212,20 @@ async function applyActions(actions, who) {
         pushResult = { code };
         break;
       }
+      case 'queueDraft': {                        // task: a draft for the Gmail script to write (keeps links clean)
+        dq = dq || await readJSON('draft-queue', []);
+        const d = a.draft || {};
+        if (!d.to || !d.body) { pushResult = { error: 'draft needs to + body' }; break; }
+        const qid = uid();
+        dq.push({ qid, leadId: d.leadId || '', to: String(d.to).toLowerCase(), threadId: d.threadId || '', subject: d.subject || '', body: String(d.body), kind: d.kind || '', status: 'pending', at: new Date().toISOString() });
+        pushResult = { qid }; break;
+      }
+      case 'draftDone': {                         // gmail script: draft written (or failed)
+        dq = dq || await readJSON('draft-queue', []);
+        const q = dq.find((x) => x.qid === a.qid);
+        if (q) { q.status = a.error ? 'failed' : 'done'; q.doneAt = new Date().toISOString(); if (a.error) q.error = String(a.error).slice(0, 300); if (a.draftId) q.draftId = a.draftId; }
+        break;
+      }
       case 'ig': ig = ig || await readJSON('ig', {}); ig[today()] = { ...(ig[today()] || {}), ...(a.counts || {}) }; break;
     }
   }
@@ -223,6 +237,7 @@ async function applyActions(actions, who) {
   if (ig) await writeJSON('ig', ig);
   if (runs) await writeJSON('runs', runs);
   if (links) await writeJSON('brief-links', links);
+  if (dq) await writeJSON('draft-queue', dq.filter((x) => x.status === 'pending' || Date.now() - new Date(x.doneAt || x.at).getTime() < 14 * 864e5));
   return leads.length;
 }
 
@@ -238,6 +253,11 @@ export default async (req) => {
       const n = await applyActions(Array.isArray(body.actions) ? body.actions : [], task ? 'task' : 'you');
       return json({ ok: true, leads: n, push: pushResult });
     } catch (e) { return json({ error: String(e.message || e) }, 400); }
+  }
+
+  if (task && url.searchParams.get('drafts') === '1') {   // fast path for the Gmail draft script
+    const dqAll = await readJSON('draft-queue', []);
+    return json({ draftQueue: dqAll.filter((x) => x.status === 'pending') });
   }
 
   await applyInbox();
