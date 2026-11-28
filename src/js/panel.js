@@ -32,7 +32,7 @@
     { k: 'sent', label: 'Contacted', min: 1 },
     { k: 'replied', label: 'Replied', target: 4, fix: { title: 'Few replies', items: ['Run a Warmerly placement test – spam first.', 'Compare score-3 vs score-1 below: same low rate = message problem, big difference = targeting.', 'Rewrite the first line of the day 0 email. Change only that, wait 100 sends.'] } },
     { k: 'interested', label: 'Interested', target: 30, fix: { title: 'Replies are mostly “no”', items: ['Send the numbered question to every “no” and tag the reason.', 'Mostly “have a designer” = targeting. Mostly “current design works” = message: show the problem.', 'Mostly “budget” = price: check the budget answers in the briefs; if many say it, change prices overall.'] } },
-    { k: 'qualified', label: 'Brief in', target: 50, fix: { title: 'Briefs not filled', items: ['Send the brief reminder after 2 days.', 'Ask lost ones: too long / unclear / not now / prefer to talk?', 'Offer “just answer 3 questions by email”.'] } },
+    { k: 'qualified', label: 'Brief in', target: 50, fix: { title: 'Briefs not filled', items: ['Reminders go out on Day 2 and Day 5 (Day 5 offers 4 questions by email) – check they were sent.', 'Look at Follow-ups: many briefs only after reminder 2 or by email = the form is the obstacle → make it shorter.', 'Many opened the form but never filled it = the form is unclear or too long.'] } },
     { k: 'concept', label: 'Concept sent', target: 90, fix: { title: 'Concepts not delivered in time', items: ['This one is your speed – block 48h after each brief.', 'Pause new outreach while 3+ concepts are waiting.'] } },
     { k: 'won', label: 'Paid', target: 30, fix: { title: 'Concepts don’t turn into money', items: ['Send the concept as a page link – see if they opened it.', 'Check their budget answer vs your price. Many say price → change prices overall.', 'Day 10 “close your file?” message – ask why.'] } }
   ];
@@ -246,6 +246,7 @@
       if (l.status === 'interested') t.push([0, l, 'Said yes – send the brief', 'Send the “after yes” message with the brief link']);
       if (l.status === 'lost_no' && !l.reason) t.push([1, l, 'Said no – send the numbered question', 'Then tag the reason']);
       if (l.status === 'brief_sent' && (d = since(lastAt(l, 'brief_sent'))) >= 2) t.push([2, l, 'Brief reminder (' + d + ' days)', l.briefClicks ? 'Opened the brief ' + l.briefClicks + '× but no brief yet' : 'Brief link not opened yet']);
+      if (l.status === 'recontact' && l.recontactAt && String(l.recontactAt).slice(0, 10) <= new Date().toISOString().slice(0, 10)) t.push([1, l, 'Said “later” – check back today', l.recontactDraftAt ? 'Check-in draft is in Gmail Drafts – press Send' : 'Check-in draft comes at 17:53']);
       if (l.status === 'qualified') t.push([1, l, 'Make the concepts', 'Brief in ' + since(lastAt(l, 'qualified')) + ' day(s) ago – 48h promise']);
       if (l.status === 'concept_sent') {
         d = since(lastAt(l, 'concept_sent'));
