@@ -257,7 +257,8 @@ export default async (req) => {
 
   if (task && url.searchParams.get('drafts') === '1') {   // fast path for the Gmail draft script
     const dqAll = await readJSON('draft-queue', []);
-    return json({ draftQueue: dqAll.filter((x) => x.status === 'pending') });
+    const recentFail = (x) => x.status === 'failed' && Date.now() - new Date(x.doneAt || x.at).getTime() < 3 * 864e5;
+    return json({ draftQueue: dqAll.filter((x) => x.status === 'pending'), draftFailed: dqAll.filter(recentFail) });
   }
 
   await applyInbox();
