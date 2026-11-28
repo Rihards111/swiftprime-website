@@ -84,7 +84,7 @@
     var now = new Date();
     $('#today-date').textContent = 'swiftprimedesign.com/panel · ' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = now.getHours(); $('#daypart').textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-    renderFunnel(); renderToday(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges();
+    renderFunnel(); renderFollowups(); renderToday(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges();
   }
 
   function funnelFor(leads) {
@@ -110,6 +110,79 @@
     $('#funnel-steps').querySelectorAll('.step').forEach(function (b) {
       b.addEventListener('click', function () { var i = +b.dataset.step; selected = (selected === i || i === 0) ? null : i; renderFunnel(); });
     });
+  }
+
+  // ---------- follow-ups: every email after the first, what it brought ----------
+  var FU_STEPS = [
+    { stage: 'Cold emails (Warmerly)', k: 'email1', label: 'First email', cold: 1, sent: function (l) { return maxRank(l) >= 1; } },
+    { k: 'fu1', label: 'Follow-up 1 (Day 3)', cold: 1, sent: function (l) { return hasSt(l, 'followup1') || hasSt(l, 'followup2') || l.repliedAfter === 'fu1' || l.repliedAfter === 'fu2'; } },
+    { k: 'fu2', label: 'Follow-up 2 (Day 7)', cold: 1, sent: function (l) { return hasSt(l, 'followup2') || hasSt(l, 'lost_silent') || l.repliedAfter === 'fu2'; } },
+    { stage: 'After a “no”', k: 'noq', label: '“Why no?” question', sent: function (l) { return !!l.noQuestionAt; } },
+    { stage: 'Brief', k: 'brief', label: 'Brief link email', sent: function (l) { return (l.briefLinks || []).length > 0; } },
+    { k: 'brief_r1', label: 'Brief reminder 1 (Day 2)', sent: function (l) { return !!l.briefReminderAt; } },
+    { k: 'brief_r2', label: 'Brief reminder 2 (Day 5)', sent: function (l) { return !!l.briefReminder2At; } },
+    { stage: 'Concepts', k: 'concept', label: 'Concept email', sent: function (l) { return (l.conceptLinks || []).length > 0; } },
+    { k: 'concept_fu1', label: 'Concept follow-up 1 (Day 2)', sent: function (l) { return !!l.conceptFU2At; } },
+    { k: 'concept_fu2', label: 'Concept follow-up 2 (Day 5)', sent: function (l) { return !!l.conceptFU5At; } },
+    { k: 'concept_fu3', label: 'Concept follow-up 3 (Day 10)', sent: function (l) { return !!l.conceptFU10At; } },
+    { stage: '“Later”', k: 'later', label: '“Later” check-in', sent: function (l) { return !!l.recontactDraftAt; } }
+  ];
+  var POS = { yes: 1, go: 1, brief: 1, changes: 1, reason: 1 };
+  function hasSt(l, st) { return l.status === st || (l.history || []).some(function (h) { return h.s === st; }); }
+  // every answer of a lead, tagged with the email it came after
+  function answersOf(l) {
+    var out = (l.replies || []).map(function (r) { return { after: r.after, kind: r.kind }; });
+    // older leads without a reply log: their first reply to the cold emails
+    if (!(l.replies || []).length && l.repliedAfter && ['email1', 'fu1', 'fu2'].indexOf(l.repliedAfter) >= 0) {
+      out.push({ after: l.repliedAfter, kind: reached(l, 'interested') ? 'yes' : l.status === 'dnc' ? 'stop' : hasSt(l, 'recontact') ? 'later' : hasSt(l, 'lost_no') ? 'no' : 'unclear' });
+    }
+    // a brief filled in the form counts as an answer to the last brief email before it
+    if (l.briefFilledAt && l.briefForm !== 'email') {
+      var f = new Date(l.briefFilledAt), a = 'brief';
+      if (l.briefReminder2At && f > new Date(l.briefReminder2At)) a = 'brief_r2';
+      else if (l.briefReminderAt && f > new Date(l.briefReminderAt)) a = 'brief_r1';
+      out.push({ after: a, kind: 'brief' });
+    }
+    return out;
+  }
+  function renderFollowups() {
+    var leads = D.leads, rows = {};
+    FU_STEPS.forEach(function (s) { rows[s.k] = { sent: 0, ans: 0, pos: 0, no: 0, later: 0, stop: 0, clients: 0, leads: {} }; });
+    leads.forEach(function (l) {
+      FU_STEPS.forEach(function (s) { if (s.sent(l)) rows[s.k].sent++; });
+      answersOf(l).forEach(function (a) {
+        var r = rows[a.after]; if (!r) return;
+        r.ans++;
+        if (POS[a.kind]) r.pos++; else if (a.kind === 'stop') r.stop++; else if (a.kind === 'later') r.later++; else if (a.kind !== 'unclear') r.no++;
+        if (!r.leads[l.id] && reached(l, 'won')) r.clients++;
+        r.leads[l.id] = 1;
+      });
+    });
+    var stagePos = {}, cur = '';
+    FU_STEPS.forEach(function (s) { if (s.stage) cur = s.stage; s._stage = cur; stagePos[cur] = (stagePos[cur] || 0) + rows[s.k].pos; });
+    function verdict(s, r) {
+      if (r.sent < 20) return '<span class="v-wait">⏳ too early (' + r.sent + '/20 sent)</span>';
+      if (r.ans >= 3 && r.stop / r.ans >= 0.5) return '<span class="v-bad">✏️ mostly “stop” – soften or remove it</span>';
+      var rate = r.ans / r.sent;
+      if (rate < (s.cold ? 0.02 : 0.1)) return '<span class="v-bad">✏️ few answers – rewrite or drop it</span>';
+      var share = stagePos[s._stage] ? Math.round(r.pos / stagePos[s._stage] * 100) : 0;
+      return '<span class="v-ok">✅ keep' + (share ? ' – brings ' + share + '% of the good answers here' : '') + '</span>';
+    }
+    var html = '<table><thead><tr><th>Email</th><th>Sent</th><th>Answered</th><th>👍 yes / go / brief</th><th>👎 no</th><th>⏸ later</th><th>✋ stop</th><th>💰 clients</th><th>Verdict</th></tr></thead><tbody>';
+    FU_STEPS.forEach(function (s) {
+      var r = rows[s.k];
+      if (s.stage) html += '<tr class="stage"><td colspan="9">' + esc(s.stage) + '</td></tr>';
+      html += '<tr><td>' + esc(s.label) + '</td><td>' + r.sent + '</td><td>' + r.ans + (r.sent ? ' (' + pct(r.ans, r.sent) + '%)' : '') + '</td><td>' + r.pos + '</td><td>' + r.no + '</td><td>' + r.later + '</td><td>' + r.stop + '</td><td>' + r.clients + '</td><td>' + verdict(s, r) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    // brief: is the form the obstacle?
+    var filled = leads.filter(function (l) { return l.briefFilledAt; }), byMail = filled.filter(function (l) { return l.briefForm === 'email'; }).length;
+    var late = filled.filter(function (l) { return l.briefForm !== 'email' && l.briefReminder2At && new Date(l.briefFilledAt) > new Date(l.briefReminder2At); }).length;
+    var openedNotFilled = leads.filter(function (l) { return l.briefClicks && !l.briefFilledAt; }).length;
+    var hint = 'Briefs: ' + filled.length + ' in (' + byMail + ' by email, ' + late + ' only after reminder 2) · ' + openedNotFilled + ' opened the form but never filled it.';
+    if (filled.length >= 10 && (byMail + late) / filled.length >= 0.5) hint += ' <b class="v-bad">Most briefs need reminder 2 or come by email – the form is likely the obstacle: make it shorter.</b>';
+    html += '<p class="hint">' + hint + '</p><p class="hint">“Sent” counts the emails the system prepared (drafts you may not have sent yet). Opens per email come when open tracking is back.</p>';
+    $('#fu-box').innerHTML = html;
   }
 
   function bars(rows) {

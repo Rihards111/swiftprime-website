@@ -72,3 +72,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 .hist{font-family:'Geist Mono',monospace;font-size:12px;color:#A9A7A1;max-height:140px;overflow:auto}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#EDEBE6;color:#0B0B0C;padding:10px 16px;border-radius:10px;font-weight:500}
 @media (max-width:1000px){.side{display:none}.grid2,.why{grid-template-columns:1fr}.main{padding:18px}}
+
+.fu{overflow-x:auto}.fu table td,.fu table th{white-space:nowrap}.fu .stage td{color:#FF6A2B;font-weight:600;padding-top:14px;border-bottom:none}
+.fu .v-ok{color:#3DDC84}.fu .v-bad{color:#FF8A8F}.fu .v-wait{color:#A9A7A1}.fu .hint{font-size:12px;color:#A9A7A1;margin-top:8px}
