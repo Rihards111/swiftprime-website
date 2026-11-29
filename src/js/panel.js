@@ -447,6 +447,16 @@
       (links.length ? links.map(function (x) { var u = location.origin + '/b/' + x.code; return '<div class="row" style="margin-top:6px"><input readonly value="' + esc(u) + '" style="flex:1"><button type="button" class="btn small light" data-copy="' + esc(u) + '">Copy</button></div>'; }).join('') : '<p class="s muted">Make a link, copy it into your reply. Clicks show here.</p>') +
       '<p class="s">' + (l.briefFilledAt ? '<b>Brief filled ✓ ' + esc(String(l.briefFilledAt).slice(0, 16).replace('T', ' ')) + '</b> · ' : '') + (l.briefClicks ? 'Opened ' + l.briefClicks + '× · last ' + esc(String(l.briefClickedAt || '').slice(0, 16).replace('T', ' ')) : 'Not opened yet') + '</p></div>';
   }
+  var KIND = { yes: '👍 yes', go: '🎉 go', brief: '📋 brief', changes: '✏️ changes', reason: 'reason', no: '👎 no', later: '⏸ later', stop: '✋ stop', unclear: 'unclear' };
+  var AFTER = { email1: 'First email', fu1: 'Follow-up 1', fu2: 'Follow-up 2', after: 'After all 3', noq: '"Why no?" question', brief: 'Brief link email', brief_r1: 'Brief reminder 1', brief_r2: 'Brief reminder 2', concept: 'Concept email', concept_fu1: 'Concept follow-up 1', concept_fu2: 'Concept follow-up 2', concept_fu3: 'Concept follow-up 3', later: '"Later" check-in', other: 'Other email' };
+  function repliesBox(l) {
+    var r = (l.replies || []).slice().reverse();
+    if (!r.length) return '';
+    return '<div class="brief"><h3 style="font-size:13px;margin:12px 0 6px">What they wrote</h3>' + r.map(function (x) {
+      return '<div style="margin:6px 0"><div class="s muted">' + esc(String(x.at || '').slice(0, 10)) + ' · ' + esc(KIND[x.kind] || x.kind || '') + ' · after ' + esc(AFTER[x.after] || x.after || '?') + '</div>' +
+        (x.quote ? '<div style="white-space:pre-wrap;border-left:2px solid #555;padding-left:8px">' + esc(x.quote) + '</div>' : '<div class="s muted">(no words saved – reply came before 29 Nov)</div>') + '</div>';
+    }).join('') + '</div>';
+  }
   function answersBox(l) {
     var a = l.briefAnswers || {}, ks = Object.keys(a);
     if (!ks.length) return l.briefFilledAt ? '<p class="s muted">Brief filled – answers not saved (filled before 28 Nov or by email).</p>' : '';
@@ -493,7 +503,7 @@
       '<label style="flex:1">Price quoted €<input name="priceQuoted" inputmode="numeric" value="' + esc(l.priceQuoted || '') + '"></label>' +
       '<label style="flex:1">Paid € (when won)<input name="value" inputmode="numeric" value="' + esc(l.value || '') + '"></label></div>' +
       '<label>Notes<textarea name="notes">' + esc(l.notes || '') + '</textarea></label>' +
-      answersBox(l) + briefBox(l) + conceptBox(l) + exampleLine(l) + '<div class="hist">' + (l.history || []).slice().reverse().map(function (h) { return esc(h.at.slice(0, 16).replace('T', ' ')) + ' · ' + esc(STATUS[h.s] || h.s) + (h.note ? ' – ' + esc(h.note) : '') + (h.by ? ' (' + esc(h.by) + ')' : ''); }).join('<br>') + '</div>' +
+      repliesBox(l) + answersBox(l) + briefBox(l) + conceptBox(l) + exampleLine(l) + '<div class="hist">' + (l.history || []).slice().reverse().map(function (h) { return esc(h.at.slice(0, 16).replace('T', ' ')) + ' · ' + esc(STATUS[h.s] || h.s) + (h.note ? ' – ' + esc(h.note) : '') + (h.by ? ' (' + esc(h.by) + ')' : ''); }).join('<br>') + '</div>' +
       '<div class="row"><button class="btn primary" value="save">Save</button><button class="btn" value="cancel">Close</button></div></form>';
     dlg.showModal();
     dlg.querySelector('#lead-form').addEventListener('submit', function (e) {
