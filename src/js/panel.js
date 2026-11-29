@@ -84,7 +84,7 @@
     var now = new Date();
     $('#today-date').textContent = 'swiftprimedesign.com/panel · ' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = now.getHours(); $('#daypart').textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-    renderFunnel(); renderFollowups(); renderToday(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges();
+    renderFunnel(); renderStages(); renderFollowups(); renderToday(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges();
   }
 
   function funnelFor(leads) {
@@ -110,6 +110,23 @@
     $('#funnel-steps').querySelectorAll('.step').forEach(function (b) {
       b.addEventListener('click', function () { var i = +b.dataset.step; selected = (selected === i || i === 0) ? null : i; renderFunnel(); });
     });
+  }
+
+  // ---------- stage test: new brands vs small producers vs running businesses ----------
+  var STAGE_OF_SOURCE = { 'USPTO': 'new', 'Kickstarter': 'new', 'Indiegogo': 'new', 'Novada Garša': 'producer', 'Email': 'producer', 'Warmerly finder': 'running' };
+  var STAGES = [['new', 'New brands / startups'], ['producer', 'Small producers (DIY labels)'], ['running', 'Running businesses']];
+  function stageOf(l) { return l.stage || STAGE_OF_SOURCE[l.source] || ''; }
+  function renderStages() {
+    var el = $('#stage-box'); if (!el) return;
+    var leads = D.leads.filter(function (l) { return l.status !== 'rejected' && l.source !== 'Test' && !/^test-/.test(l.id); });
+    var rows = STAGES.map(function (st) {
+      var c = funnelFor(leads.filter(function (l) { return stageOf(l) === st[0]; }));
+      return [st[1]].concat(c);
+    }).filter(function (r) { return r[1] > 0; });
+    if (!rows.length) { el.innerHTML = ''; return; }
+    el.innerHTML = '<h3 style="font-size:13px;margin:14px 0 6px">By stage (who replies better)</h3><table><tr><th>Stage</th><th>Contacted</th><th>Replied</th><th>Interested</th><th>Brief in</th><th>Concept</th><th>Paid</th></tr>' +
+      rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + r[1] + '</td>' + [2, 3, 4, 5, 6].map(function (i) { return '<td>' + r[i] + (r[1] ? ' <span class="muted">(' + pct(r[i], r[1]) + '%)</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</table><p class="s muted">% = of contacted. Compare only when each stage has about 300 contacted' + (rows.some(function (r) { return r[1] < 300; }) ? ' – too early for now' : '') + '.</p>';
   }
 
   // ---------- follow-ups: every email after the first, what it brought ----------
