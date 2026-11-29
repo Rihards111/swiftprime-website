@@ -149,7 +149,7 @@ let pushResult = null;
 async function applyActions(actions, who) {
   const leads = await readJSON('leads', []);
   const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
-  let changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null;
+  let fi = null, changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null;
   for (const a of actions) {
     const l = a.id ? byId[a.id] : null;
     switch (a.type) {
@@ -164,6 +164,27 @@ async function applyActions(actions, who) {
       }
       case 'status': if (l) setStatus(l, a.status, { by: who, note: a.note }); if (l && a.reason) l.reason = a.reason; if (l && a.value != null) l.value = Number(a.value); break;
       case 'field': if (l) l[a.field] = a.value; break;
+      case 'finderAdd': {                         // 12:37 sync: companies exported from Warmerly's lead finder wait here until the nightly run scores them
+        fi = fi || await readJSON('finder-inbox', []);
+        const known = new Set(), doms = new Set();
+        const dom = (u) => String(u || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+        leads.forEach((x) => { if (x.email) known.add(x.email.toLowerCase()); if (x.website) doms.add(dom(x.website)); });
+        fi.forEach((x) => { known.add(x.email); if (x.website) doms.add(dom(x.website)); });
+        let added = 0, skipped = 0;
+        for (const it of (Array.isArray(a.items) ? a.items : []).slice(0, 100)) {
+          const email = String(it.email || '').trim().toLowerCase().slice(0, 200), website = String(it.website || '').trim().slice(0, 300);
+          if (!email.includes('@') || known.has(email) || (website && doms.has(dom(website)))) { skipped++; continue; }
+          fi.push({ email, company: String(it.company || '').slice(0, 160), website, city: String(it.city || '').slice(0, 80), country: String(it.country || 'US').slice(0, 40), search: String(it.search || '').slice(0, 200), at: new Date().toISOString() });
+          known.add(email); if (website) doms.add(dom(website)); added++;
+        }
+        pushResult = { finderAdded: added, finderSkipped: skipped, finderWaiting: fi.length }; break;
+      }
+      case 'finderDone': {                        // nightly run: remove companies it turned into leads or dropped
+        fi = fi || await readJSON('finder-inbox', []);
+        const done = new Set((a.emails || []).map((e) => String(e).toLowerCase()));
+        fi = fi.filter((x) => !done.has(x.email));
+        pushResult = { finderWaiting: fi.length }; break;
+      }
       case 'clearUnmatchedBriefs': await writeJSON('briefs-unmatched', []); break;
       case 'delete': if (l) { leads.splice(leads.indexOf(l), 1); delete byId[a.id]; } break;
       case 'change': changelog = changelog || await readJSON('changelog', []); changelog.unshift({ id: uid(), at: new Date().toISOString(), step: a.step || '', text: String(a.text || '').slice(0, 500) }); break;
@@ -252,6 +273,7 @@ async function applyActions(actions, who) {
   if (ig) await writeJSON('ig', ig);
   if (runs) await writeJSON('runs', runs);
   if (links) await writeJSON('brief-links', links);
+  if (fi) await writeJSON('finder-inbox', fi);
   if (dq) await writeJSON('draft-queue', dq.filter((x) => x.status === 'pending' || Date.now() - new Date(x.doneAt || x.at).getTime() < 14 * 864e5));
   return leads.length;
 }
@@ -279,14 +301,14 @@ export default async (req) => {
   await applyInbox();
   const month = today().slice(0, 7);
   const prev = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 7);
-  const [leads, changelog, settings, health, warmerly, ig, c1, c2, cf, cl, runs, briefsUnmatched] = await Promise.all([
+  const [leads, changelog, settings, health, warmerly, ig, c1, c2, cf, cl, runs, briefsUnmatched, finderInbox] = await Promise.all([
     readJSON('leads', []), readJSON('changelog', []), readJSON('settings', {}), readJSON('health', {}),
     readJSON('warmerly', null), readJSON('ig', {}), readJSON('clicks-' + prev, {}), readJSON('clicks-' + month, {}),
-    cached('cache-cf2', 3 * 3600e3, cloudflare), cached('cache-clarity', 3 * 3600e3, clarity), readJSON('runs', []), readJSON('briefs-unmatched', [])
+    cached('cache-cf2', 3 * 3600e3, cloudflare), cached('cache-clarity', 3 * 3600e3, clarity), readJSON('runs', []), readJSON('briefs-unmatched', []), readJSON('finder-inbox', [])
   ]);
   const wmData = await cached('cache-warmerly', 3600e3, warmerlySync);
   const leadsNow = wmData && !wmData.error ? await readJSON('leads', leads) : leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };

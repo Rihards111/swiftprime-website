@@ -407,11 +407,13 @@
   // ---------- lead runs ----------
   function renderRuns() {
     var r = D.runs || [];
-    $('#runs-list').innerHTML = r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
+    var fiN = (D.finderInbox || []).length;
+    var fiLine = '<p class="s" style="margin:0 0 8px">Warmerly lead finder: <b>' + fiN + '</b> compan' + (fiN === 1 ? 'y' : 'ies') + ' waiting – the next nightly run checks each website, scores it and writes the personal line (or drops it).</p>';
+    $('#runs-list').innerHTML = fiLine + (r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
       var src = x.sources ? Object.keys(x.sources).map(function (k) { return k + ' ' + x.sources[k]; }).join(', ') : '';
       var dr = x.dropped != null ? x.dropped + (x.droppedReasons ? ' (' + Object.keys(x.droppedReasons).map(function (k) { return k + ' ' + x.droppedReasons[k]; }).join(', ') + ')' : '') : '';
       return '<tr><td>' + esc(x.at.slice(0, 16).replace('T', ' ')) + (x.trigger ? ' · ' + esc(x.trigger) : '') + '</td><td>' + esc(x.added != null ? x.added : '') + '</td><td>' + esc(src) + '</td><td>' + esc(dr) + '</td><td>' + esc(x.apifyUsd != null ? '$' + x.apifyUsd : '') + '</td><td>' + esc((x.errors || []).join('; ')) + '</td></tr>';
-    }).join('') + '</table>' : '<p class="empty">No runs logged yet. Each nightly run (04:37) and each “Start lead search now” adds a line here.</p>';
+    }).join('') + '</table>' : '<p class="empty">No runs logged yet. Each nightly run (04:37) and each “Start lead search now” adds a line here.</p>');
     var b = $('#start-run'); if (b) b.title = D.canStartRun ? 'Starts a lead search in the cloud (10–30 min)' : 'Opens the lead search in Claude – click Run now there';
   }
   var RUN_PAGE = 'https://claude.ai/scheduled-task/trig_018koRbeRqAwB8RWuD2jXqKG';
