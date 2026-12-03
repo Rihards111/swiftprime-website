@@ -305,8 +305,14 @@ export async function handleBounce(l, log, alerts) {
     log.push((l.company || l.email) + ' → bad lead (bounced, address invalid)');
     return 'bad_lead';
   }
-  alerts.push(['stop', (l.company || l.email) + ' bounced but the address checks out (' + (res.status || '?') + ') – probably OUR sending was blocked. Check domain/DNS. Lead kept.']);
-  return 'blocked_alert';
+  if (String(res.status).toLowerCase() === 'valid') {
+    alerts.push(['stop', (l.company || l.email) + ' bounced but the address is valid – probably OUR sending was blocked. Check domain/DNS. Lead kept.']);
+    return 'blocked_alert';
+  }
+  // catch-all / risky / unknown: we cannot tell – stop emailing it, ask Rihards
+  if (!PROTECTED.includes(l.status) && !NEVER_CHANGE.includes(String(l.email).toLowerCase())) setStatus(l, 'on_hold', 'Warmerly: bounced – address cannot be confirmed (Verify: ' + (res.status || '?') + ')');
+  alerts.push(['warn', (l.company || l.email) + ' bounced and the address cannot be confirmed (' + (res.status || '?') + ') – put on hold. Check the bounce email in Gmail.']);
+  return 'on_hold';
 }
 
 // sending progress from Warmerly → panel (forward only; replies and bounces are NOT decided here)

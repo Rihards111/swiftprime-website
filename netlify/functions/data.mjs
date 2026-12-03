@@ -291,7 +291,7 @@ async function runTest(kind) {
   const step = (name, data) => res.steps.push({ name, ...data });
   if (kind === 'ntfy') { step('push', { ok: await ntfy('info', '✅ Test: ntfy works – Swiftprime alerts will arrive here.', 'Swiftprime test') }); return res; }
   if (kind === 'bounce') {
-    for (const l of [{ company: 'TEST bad address', email: 'no-such-person-7731@swiftprimedesign.com', status: 'contacted' }, { company: 'TEST real address', email: 'grundejsr@gmail.com', status: 'contacted' }]) {
+    for (const l of [{ company: 'TEST address that does not exist', email: 'info@no-such-domain-zq7731.lv', status: 'contacted' }, { company: 'TEST catch-all domain', email: 'no-such-person-7731@swiftprimedesign.com', status: 'contacted' }]) {
       const log = [], alerts = [];
       const outcome = await handleBounce(l, log, alerts);   // test leads only – nothing is saved
       step(l.company, { outcome, verify: l.bounceCheck, statusAfter: l.status, alert: alerts.map((a) => a[1]) });
