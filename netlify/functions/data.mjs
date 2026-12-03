@@ -6,7 +6,7 @@ import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } fro
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { hourly, emergencyPause, emergencyResume, snapshot, problems } from './lib/warmerly.mjs';
+import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS } from './lib/warmerly.mjs';
 
 // Encrypted inbox: the daily task commits panel-inbox/inbox.enc to GitHub (the repo is public, so it is
 // encrypted with PANEL_API_KEY). Each deploy bundles it; new batches are applied once.
@@ -251,6 +251,13 @@ async function applyActions(actions, who) {
       case 'emergencyPause': { pushResult = await emergencyPause(String(a.reason || 'stopped by ' + who).slice(0, 300), who); break; }
       case 'emergencyResume': { pushResult = await emergencyResume(who); break; }
       case 'wmRefresh': { pushResult = await hourly(); break; }
+      case 'wmBalanceNow': { const snap = await readJSON('wm-snapshot', null); pushResult = snap ? await pipeline(snap, { forceBalance: true }) : { error: 'no snapshot yet' }; break; }
+      case 'wmSetLimit': {                        // set one campaign's daily limit (manual / test)
+        if (!WM_CAMPS[a.campaignId] || !(Number(a.limit) >= 1 && Number(a.limit) <= 50)) { pushResult = { error: 'bad campaign or limit' }; break; }
+        await wmApi('/campaigns/' + a.campaignId, { method: 'PATCH', body: { dailyLimit: Number(a.limit) } });
+        const c = await wmApi('/campaigns/' + a.campaignId);
+        pushResult = { dailyLimit: (c.campaign || c).dailyLimit }; break;
+      }
       case 'alertsPushed': {                      // a Claude worker pushed these alerts to Rihards' phone
         const al = await readJSON('alerts', []);
         const ids = new Set(a.ids || []);
