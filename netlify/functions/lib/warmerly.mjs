@@ -466,13 +466,19 @@ export async function leadFinder(leads, settings, log, alerts, { force = false }
       catch (e) { if (e.status !== 503) throw e; }
     }
     if (!res) { log.push('lead finder: "' + kw + '" timed out'); continue; }
-    for (const r of res.rows || []) {
-      const d = domOf(r.domain || r.websiteUrl), em = String(r.contactEmail || '').toLowerCase();
-      if (!d || !em.includes('@') || doms.has(d) || known.has(em) || SKIP_WORDS.test((r.companyName || '') + ' ' + (r.industry || '') + ' ' + d)) continue;
+    const rows = res.rows || [];
+    const stat = { rows: rows.length, noEmail: 0, known: 0, skipWord: 0 };
+    for (const r of rows) {
+      const d = domOf(r.domain || r.websiteUrl), em = String(r.contactEmail || (r.allEmails || [])[0] || '').toLowerCase();
+      if (!d) continue;
+      if (em && !em.includes('@')) { stat.noEmail++; continue; }     // masked / no address
+      if (doms.has(d) || (em && known.has(em))) { stat.known++; continue; }
+      if (SKIP_WORDS.test((r.companyName || '') + ' ' + (r.industry || '') + ' ' + d)) { stat.skipWord++; continue; }
       if (picked.find((p) => p.d === d)) continue;
       picked.push({ d, kw, city: r.city || '' });
       if (picked.length >= 20) break;
     }
+    log.push('lead finder "' + kw + '": ' + JSON.stringify(stat));
   }
   if (!picked.length) { log.push('lead finder: nothing new (' + used.join(', ') + ')'); settings.finderDay = day; return; }
   const csv = await wm('/leads/export', { method: 'POST', body: { domains: picked.map((p) => p.d) }, raw: true });
