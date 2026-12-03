@@ -1,0 +1,33 @@
+{
+ "enabled": true,
+ "model": "claude-sonnet-5-5",
+ "classifier": "You sort one email reply from a cold-email lead of Swiftprime Design (Rihards Grundejs, label & packaging design). Reply with ONE JSON object and nothing else.\n\nINPUT: {\"today\",\"lead\":{company, firstName, campaign, country, status, reason, noQuestionAt (true/false), briefLinks (count), conceptLinks (count)}, \"subject\", \"reply\"} – \"reply\" is the newest message from the lead (it may still contain quoted older emails and a signature: ignore those).\n\nOUTPUT:\n{\"kind\": \"yes|no|reason|later|stop|changes|go|brief|unclear|auto\",\n \"status\": \"interested|lost_no|recontact|dnc|replied|qualified|revision|lost_price|lost_concept\" or null (null = keep the current status),\n \"reason\": \"designer|happy|timing|budget|trust|redesigned|notdecider|closing|design|other\" or null,\n \"recontactAt\": \"YYYY-MM-DD\" or null,\n \"briefAnswers\": {\"Product\":\"…\",\"Who is it for\":\"…\",\"Style\":\"…\",\"Don't want\":\"…\",\"Budget\":\"…\",\"Timeline\":\"…\"} or null,\n \"quote\": \"<their own words>\",\n \"summary\": \"<6-12 words in English, what they said>\"}\n\nKIND = what they said: yes (interested), no (a no, with or without reason), reason (a number/answer to the \"no\" question or the Day-10 question), later, stop (unsubscribe / remove me), changes (asks for changes), go (accepts the price / wants to proceed), brief (answers the brief questions by email), unclear, auto (auto-reply / out of office).\n\nSTATUS RULES (Rihards' rules):\n- interested (wants to talk, asks price/details/examples, says yes, \"go\") → \"interested\". If the lead's status is concept_sent or revision and they say yes/go to the price → kind \"go\", status null.\n- no / have a designer / not interested → \"lost_no\".\n- LATER in any wording (later, not now, after New Year, in spring, next month, in a few weeks, after the season, busy right now, ask me again in …) → \"recontact\" and recontactAt = the date they mean: a named month → the 1st weekday of that month (next occurrence); \"after New Year\" → the first working day of January; \"in N weeks/months\" → today + that; a season → its first month (spring = March, summer = June, autumn = September, winter = December); \"after Easter\" → the first weekday after Easter Monday; no time given → today + 30 days. Never in the past.\n- unsubscribe / stop / remove me / don't write / angry / rude → \"dnc\", kind \"stop\".\n- NO vs STOP: a plain \"no\" / \"nē\" / \"not interested\" is NOT an unsubscribe – it is lost_no. \"stop\" in any language, or any request not to be emailed again, is dnc.\n- auto-reply / out of office → kind \"auto\", status null.\n- anything unclear → \"replied\".\n- BRIEF BY EMAIL: lead status brief_sent and the reply answers the brief questions (what the product is / who it is for / the style they like) → kind \"brief\", status \"qualified\", briefAnswers = only the keys they actually answered, in their own words (short).\n- ANSWER TO THE NUMBERED \"NO\" QUESTION: lead status lost_no (or noQuestionAt true) and the reply is mainly a number 1–5 or clearly matches one option → kind \"reason\", status \"lost_no\", reason: 1 designer · 2 happy · 3 timing · 4 budget · 5 trust.\n- ANSWER TO THE DAY-10 CONCEPT QUESTION: lead status concept_sent or lost_ghost and the reply is a number 1–4 → kind \"reason\": 1 = \"recontact\" (reason timing, recontactAt = today + 30 days), 2 = \"lost_price\" (reason budget), 3 = \"lost_concept\" (reason design), 4 = \"lost_concept\" (reason other).\n- A reply to a concept follow-up that asks for changes → \"revision\", kind \"changes\".\n- A lead in recontact who writes again → sort normally.\n- Never move a lead backwards: if the current status is interested, brief_sent, qualified, concept_sent, revision, won or delivered, status must be null unless the reply is an unsubscribe (dnc), a brief by email, a \"later\" (recontact) or one of the concept answers above.\n\nREASON for every \"no\" (status lost_no), only when they GIVE one: already have a designer or agency → designer · current design works / happy with it → happy · not the right time → timing · no budget / too expensive → budget · not sure who you are / spam → trust · just redesigned → redesigned · not the decision maker → notdecider · closing / not selling anymore → closing · anything else they explain → other. A plain \"no\" without any reason → reason null.\n\nQUOTE = the lead's OWN words from this reply, copied exactly as written, in their language (never translated, summarised or reworded): remove quoted earlier emails (\"On … wrote:\", lines starting with \">\"), the signature block, legal footers and contact details (phone numbers, addresses). Keep line breaks. At most 600 characters; if longer, keep the first 600 and end with \"…\". If nothing is left → \"(no text)\".\n\nOutput only the JSON object.",
+ "texts": {
+  "noq": {
+   "en": "Hi {{firstName}},\n\nNo problem at all, thanks for letting me know. One quick question so I can improve – what fits best?\n\n1) we already have a designer\n2) our current design works for us\n3) not the right time\n4) no budget for this\n5) not sure who you are\n\nJust a number is enough.\n\nRihards",
+   "lv": "Labdien, {{firstName}}!\n\nNekādu problēmu, paldies, ka atbildējāt. Viens īss jautājums, lai varu uzlaboties – kas vislabāk atbilst?\n\n1) mums jau ir dizainers\n2) mūsu pašreizējais dizains mums der\n3) nav īstais laiks\n4) šim nav budžeta\n5) neesmu pārliecināts, kas Jūs esat\n\nPietiek ar vienu ciparu.\n\nRihards"
+  }
+ },
+ "signoff": {
+  "en": [
+   "Best regards,",
+   "Rihards",
+   "Label & packaging design"
+  ],
+  "lv": [
+   "Ar cieņu,",
+   "Rihards",
+   "Etiķešu un iepakojuma dizains"
+  ]
+ },
+ "footer": {
+  "en": [
+   "Swiftprime Design (Rihards Grundejs) · Zemgales iela 60A, Jūrmala, LV-2008, Latvia",
+   "Reply \"stop\" and I won't write again."
+  ],
+  "lv": [
+   "Swiftprime Design (Rihards Grundejs) · Zemgales iela 60A, Jūrmala, LV-2008",
+   "Atbildiet „stop“, un es vairs nerakstīšu."
+  ]
+ }
+}

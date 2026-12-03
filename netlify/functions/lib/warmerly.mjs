@@ -325,8 +325,14 @@ async function progressSync(leads, snap, log, alerts) {
       if (!l) continue;
       l.wm = { status: x.status, step: x.currentStep, sent: x.sentCount, lastSentAt: x.lastSentAt, nextRunAt: x.nextRunAt, repliedAt: x.repliedAt, bouncedAt: x.bouncedAt, at: snap.at };
       if ((x.repliedAt || x.status === 'replied') && l.wmReplyPinged !== (x.repliedAt || 'yes')) {
-        l.wmReplyPinged = x.repliedAt || 'yes';
-        await ntfy('reply', 'New reply from ' + (l.company || l.email) + ' (' + c.name + ')' + ' – open Gmail; sorting + draft at 17:53.');
+        // backup bell only: the Gmail doorbell normally sorts + pings within 10 min. Ping here only if it hasn't after 30 min.
+        const rt = x.repliedAt ? new Date(x.repliedAt).getTime() : Date.now();
+        const handled = l.lastReplyAt && new Date(l.lastReplyAt).getTime() >= rt - 30 * 60e3;
+        if (handled) l.wmReplyPinged = x.repliedAt || 'yes';
+        else if (Date.now() - rt > 30 * 60e3) {
+          l.wmReplyPinged = x.repliedAt || 'yes';
+          await ntfy('reply', 'New reply from ' + (l.company || l.email) + ' (' + c.name + ') – not sorted automatically yet. Open Gmail; the evening check will sort it.');
+        }
       }
       if (x.repliedAt || x.status === 'replied') {                // reply belongs to Gmail – only the safety alarm here
         const unhandled = ['approved', 'contacted', 'followup1', 'followup2', 'lost_silent'].includes(l.status);

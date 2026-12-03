@@ -6,6 +6,7 @@ import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } fro
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { claimReply, releaseReply, applyReply, markDone } from './lib/doorbell.mjs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays } from './lib/warmerly.mjs';
 
 // Encrypted inbox: the daily task commits panel-inbox/inbox.enc to GitHub (the repo is public, so it is
@@ -132,10 +133,11 @@ function setStatus(lead, status, extra = {}) {
 }
 
 let pushResult = null;
+let notifyQueue = [];
 async function applyActions(actions, who) {
   const leads = await readJSON('leads', []);
   const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
-  let fi = null, changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null;
+  let fi = null, changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null; notifyQueue = []; const doneClaims = [];
   for (const a of actions) {
     const l = a.id ? byId[a.id] : null;
     switch (a.type) {
@@ -238,6 +240,9 @@ async function applyActions(actions, who) {
         dq = dq || await readJSON('draft-queue', []);
         const d = a.draft || {};
         if (!d.to || !d.body) { pushResult = { error: 'draft needs to + body' }; break; }
+        const kindD = d.kind || '';
+        const dup = d.leadId && kindD && dq.some((x) => x.leadId === d.leadId && x.kind === kindD && (x.status === 'pending' || (kindD === 'noq' && x.status !== 'failed')));
+        if (dup) { pushResult = { skipped: 'duplicate draft (' + kindD + ') for this lead' }; break; }
         const qid = uid();
         dq.push({ qid, leadId: d.leadId || '', to: String(d.to).toLowerCase(), threadId: d.threadId || '', subject: d.subject || '', body: String(d.body), kind: d.kind || '', status: 'pending', at: new Date().toISOString() });
         pushResult = { qid }; break;
@@ -245,8 +250,19 @@ async function applyActions(actions, who) {
       case 'draftDone': {                         // gmail script: draft written (or failed)
         dq = dq || await readJSON('draft-queue', []);
         const q = dq.find((x) => x.qid === a.qid);
-        if (q) { q.status = a.error ? 'failed' : 'done'; q.doneAt = new Date().toISOString(); if (a.error) q.error = String(a.error).slice(0, 300); if (a.draftId) q.draftId = a.draftId; }
+        if (q) { q.status = a.error ? 'failed' : 'done'; q.doneAt = new Date().toISOString(); if (a.error) q.error = String(a.error).slice(0, 300); if (a.draftId) q.draftId = a.draftId;
+          const who = (byId[q.leadId] && (byId[q.leadId].company || byId[q.leadId].email)) || q.to;
+          notifyQueue.push(a.error ? ['warn', '⚠️ Draft for ' + who + ' could not be written: ' + String(a.error).slice(0, 120)] : ['warn', '✍️ Draft for ' + who + ' (' + (q.kind || 'reply') + ') is in Gmail Drafts – check and press Send.', '✍️ Swiftprime – draft ready']); }
         break;
+      }
+      case 'replyApply': {                        // reply doorbell: Claude sorted a new reply – check it and save it
+        if (!l) { pushResult = { error: 'lead not found' }; break; }
+        dq = dq || await readJSON('draft-queue', []);
+        const stR = await readJSON('settings', {});      // read only – never write settings back from here
+        const r = applyReply(l, a, { setStatus, dq, settings: stR });
+        if (r.notify) notifyQueue.push(r.notify);
+        if (!r.skipped) doneClaims.push([a.reply.messageId, l.id]);
+        pushResult = r; break;
       }
       case 'emergencyPause': { pushResult = await emergencyPause(String(a.reason || 'stopped by ' + who).slice(0, 300), who); break; }
       case 'emergencyResume': { pushResult = await emergencyResume(who); break; }
@@ -268,6 +284,7 @@ async function applyActions(actions, who) {
     }
   }
   await writeJSON('leads', leads);
+  for (const [m, i] of doneClaims) await markDone(m, i);
   if (changelog) await writeJSON('changelog', changelog);
   if (settings) await writeJSON('settings', settings);
   if (health) await writeJSON('health', health);
@@ -331,6 +348,15 @@ export default async (req) => {
     let body = {};
     try { body = await req.json(); } catch {}
     const acts = Array.isArray(body.actions) ? body.actions : [];
+    if (acts.length === 1 && ['claimReply', 'releaseReply'].includes(acts[0].type)) {   // reply doorbell claims (own store)
+      try {
+        const x = acts[0];
+        if (x.type === 'claimReply') return json({ ok: true, push: await claimReply(await readJSON('leads', []), { messageId: x.messageId, leadId: x.leadId, by: x.by || (task ? 'task' : 'you') }) });
+        const out = await releaseReply(x);
+        if (out.notify) await ntfy(...out.notify);
+        return json({ ok: true, push: out });
+      } catch (e) { return json({ error: String(e.message || e) }, 400); }
+    }
     const WM_ONLY = ['wmTest', 'wmRefresh', 'wmFinderNow', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
     if (acts.length && acts.every((x) => WM_ONLY.includes(x.type))) {   // these save their own data – never wrap them in the leads write
       try {
@@ -353,6 +379,7 @@ export default async (req) => {
     }
     try {
       const n = await applyActions(Array.isArray(body.actions) ? body.actions : [], task ? 'task' : 'you');
+      for (const x of notifyQueue) await ntfy(...x);
       return json({ ok: true, leads: n, push: pushResult });
     } catch (e) { return json({ error: String(e.message || e) }, 400); }
   }
@@ -361,6 +388,14 @@ export default async (req) => {
     const dqAll = await readJSON('draft-queue', []);
     const recentFail = (x) => x.status === 'failed' && Date.now() - new Date(x.doneAt || x.at).getTime() < 3 * 864e5;
     return json({ draftQueue: dqAll.filter((x) => x.status === 'pending'), draftFailed: dqAll.filter(recentFail) });
+  }
+
+  if (task && url.searchParams.get('doorbell') === '1') {   // fast path for the Gmail reply doorbell
+    const [lds, st] = await Promise.all([readJSON('leads', []), readJSON('settings', {})]);
+    const keep = ['id', 'email', 'company', 'firstName', 'campaign', 'country', 'status', 'reason', 'lastReplyId', 'repliedAfter', 'noQuestionAt', 'briefLinks', 'conceptLinks'];
+    const rr = st.replyRules || {};
+    return json({ today: today(), leads: lds.filter((x) => x.email).map((x) => Object.fromEntries(keep.filter((k) => x[k] != null).map((k) => [k, Array.isArray(x[k]) ? x[k].length : x[k]]))),
+      rules: { model: rr.model || 'claude-sonnet-5-5', classifier: rr.classifier || '', enabled: rr.enabled !== false } });
   }
 
   if (task && url.searchParams.get('health') === '1') {   // morning check: fresh look at mailbox / DNS / website / bounces

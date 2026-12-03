@@ -1,0 +1,166 @@
+// Reply doorbell (3 Dec 2026): the Gmail script finds a new lead reply every 10 min, asks Claude to sort it,
+// and sends the result here. The panel checks it against Rihards' rules, saves it, queues the "no" question
+// draft when needed and pushes ntfy. Claims make sure the doorbell and the evening check never both handle one reply.
+import { readJSON, writeJSON, uid } from './common.mjs';
+
+const CLAIM_TTL = 15 * 60e3;
+const ADVANCED = ['interested', 'brief_sent', 'qualified', 'concept_sent', 'revision', 'won', 'delivered'];
+const FROM_AI = ['interested', 'lost_no', 'recontact', 'dnc', 'replied', 'qualified', 'revision', 'lost_price', 'lost_concept'];
+const REASONS = ['designer', 'happy', 'timing', 'budget', 'trust', 'redesigned', 'notdecider', 'closing', 'other', 'design'];
+const LABEL = { interested: 'Interested', lost_no: 'Lost – no', recontact: 'Later', dnc: 'Do not contact', replied: 'Replied (unclear)', qualified: 'Brief in', revision: 'Revision', lost_price: 'Lost – price', lost_concept: 'Lost – concept' };
+
+// ---------- claims ----------
+export async function claimReply(leads, { messageId, leadId, by }) {
+  if (!messageId) return { claim: 'error', error: 'messageId missing' };
+  const lead = leads.find((l) => l.id === leadId);
+  if (lead && lead.lastReplyId === messageId) return { claim: 'done' };
+  const claims = await readJSON('reply-claims', {});
+  const now = Date.now();
+  for (const k of Object.keys(claims)) if (now - new Date(claims[k].at).getTime() > 7 * 864e5) delete claims[k];
+  const c = claims[messageId];
+  let ans = 'yours';
+  if (c) {
+    if (c.state === 'done') ans = 'done';
+    else if (c.state === 'claimed' && c.by !== by && now - new Date(c.at).getTime() < CLAIM_TTL) ans = 'taken';
+    else if (c.state === 'failed' && by !== 'evening' && (c.fails || 0) >= 3) ans = 'gaveup';   // leave it to the evening check
+  }
+  if (ans === 'yours') claims[messageId] = { ...(c || {}), leadId, by, at: new Date().toISOString(), state: 'claimed' };
+  await writeJSON('reply-claims', claims);
+  return { claim: ans, fails: (c && c.fails) || 0 };
+}
+
+export async function releaseReply({ messageId, error, company }) {
+  const claims = await readJSON('reply-claims', {});
+  const c = claims[messageId] || {};
+  const fails = (c.fails || 0) + (error ? 1 : 0);
+  claims[messageId] = { ...c, state: error ? 'failed' : 'released', fails, error: error ? String(error).slice(0, 300) : undefined, at: new Date().toISOString() };
+  await writeJSON('reply-claims', claims);
+  const notify = error && fails === 1
+    ? ['warn', '📩 New reply from ' + (company || 'a lead') + ' – automatic sorting failed (' + String(error).slice(0, 120) + '). Open Gmail; the evening check will sort it.']
+    : null;
+  return { released: true, fails, notify };
+}
+
+async function markDone(messageId, leadId) {
+  const claims = await readJSON('reply-claims', {});
+  claims[messageId] = { ...(claims[messageId] || {}), leadId, state: 'done', at: new Date().toISOString() };
+  await writeJSON('reply-claims', claims);
+}
+
+// ---------- helpers ----------
+const isLV = (l) => /^LV/i.test(l.campaign || '') || String(l.country || '').toUpperCase() === 'LV';
+const ymd = (d) => d.toISOString().slice(0, 10);
+
+function afterStep(l, replyAt) {
+  const t = new Date(replyAt).getTime();
+  const last = (arr) => (Array.isArray(arr) && arr.length ? arr[arr.length - 1].at : null);
+  const marks = [[l.noQuestionAt, 'noq'], [last(l.briefLinks), 'brief'], [l.briefReminderAt, 'brief_r1'], [l.briefReminder2At, 'brief_r2'],
+    [last(l.conceptLinks), 'concept'], [l.conceptFU2At, 'concept_fu1'], [l.conceptFU5At, 'concept_fu2'], [l.conceptFU10At, 'concept_fu3'], [l.recontactDraftAt, 'later']];
+  let best = null, bestT = -1;
+  for (const [at, k] of marks) { const x = at ? new Date(at).getTime() : NaN; if (x < t && x > bestT) { best = k; bestT = x; } }
+  return best || l.repliedAfter || 'email1';
+}
+
+function coldStep(l, idx) {
+  if (idx === 1) return 'email1'; if (idx === 2) return 'fu1'; if (idx === 3) return 'fu2'; if (idx > 3) return 'after';
+  return { contacted: 'email1', followup1: 'fu1', followup2: 'fu2', lost_silent: 'after' }[l.status] || 'email1';
+}
+
+export function buildDraft(rules, l, kind) {
+  const lv = isLV(l);
+  const t = rules && rules.texts && rules.texts[kind] && rules.texts[kind][lv ? 'lv' : 'en'];
+  if (!t) throw new Error('no approved text for ' + kind);
+  const fn = String(l.firstName || '').trim();
+  const real = fn && fn.toLowerCase() !== 'there';
+  let body = t;
+  if (real) body = body.replace(/\{\{firstName\}\}/g, fn);
+  else body = body.replace(/^Hi \{\{firstName\}\},/m, 'Hi,').replace(/^Labdien, \{\{firstName\}\}!/m, 'Labdien!');
+  const lines = body.replace(/\s+$/, '').split('\n');
+  if (lines[lines.length - 1].trim() !== 'Rihards') throw new Error('approved text does not end with "Rihards"');
+  lines.pop();
+  const so = rules.signoff[lv ? 'lv' : 'en'], ft = rules.footer[lv ? 'lv' : 'en'];
+  return lines.join('\n').replace(/\s+$/, '') + '\n\n' + so.join('\n') + '\n\n' + ft.join('\n');
+}
+
+// ---------- apply one sorted reply ----------
+// a = { id, reply:{messageId, threadId, subject, at, coldIndex}, result:{kind, status, reason, recontactAt, briefAnswers, quote, summary} }
+export function applyReply(l, a, ctx) {
+  const { setStatus, dq, settings } = ctx;
+  const r = a.result || {}, rp = a.reply || {};
+  if (!rp.messageId) throw new Error('messageId missing');
+  if (l.lastReplyId === rp.messageId) return { skipped: 'already handled' };
+  const now = new Date().toISOString();
+  const before = l.status;
+  const kind = String(r.kind || 'unclear');
+  const out = { company: l.company || l.email, kind, before, after: before, draft: null, notes: [] };
+
+  l.lastReplyId = rp.messageId;
+  l.lastReplyAt = rp.at || now;
+
+  if (kind === 'auto') {                              // out of office: note only
+    out.notes.push('auto-reply');
+    out.notify = ['info', '🏖 ' + out.company + ' – auto-reply / out of office. Nothing changed.'];
+    return out;
+  }
+
+  if (!l.repliedAfter) l.repliedAfter = coldStep(l, Number(rp.coldIndex) || 0);
+  const step = afterStep(l, rp.at || now);
+  l.replies = Array.isArray(l.replies) ? l.replies : [];
+  l.replies.push({ at: rp.at || now, after: step, kind, quote: String(r.quote || '(no text)').slice(0, 601) });
+
+  // ----- status, with Rihards' guards -----
+  let ns = FROM_AI.includes(r.status) ? r.status : null;
+  const go = (kind === 'go' || kind === 'yes') && ['concept_sent', 'revision'].includes(before);
+  if (go) ns = null;
+  if (ns && ADVANCED.includes(before)) {
+    const ok = ns === 'dnc' || ns === 'recontact' || ns === 'revision'
+      || (ns === 'qualified' && before === 'brief_sent' && kind === 'brief')
+      || (['lost_price', 'lost_concept'].includes(ns) && ['concept_sent', 'revision'].includes(before));
+    if (!ok) { out.notes.push('kept ' + before + ' (never move backwards)'); ns = null; }
+  }
+  if (ns === 'qualified' && before !== 'brief_sent') ns = 'interested';
+  if (ns && ns !== before) { setStatus(l, ns, { by: 'doorbell', note: String(r.summary || '').slice(0, 120) }); out.after = ns; }
+  else if (ns === before && r.summary) { l.history = l.history || []; l.history.push({ s: before, at: now, by: 'doorbell', note: String(r.summary).slice(0, 120) }); }
+
+  const reason = REASONS.includes(r.reason) ? r.reason : null;
+  if (reason && ['lost_no', 'lost_price', 'lost_concept', 'recontact'].includes(l.status)) l.reason = reason;
+
+  if (l.status === 'recontact' && (ns === 'recontact')) {
+    const min = ymd(new Date(Date.now() + 864e5));
+    let d = /^\d{4}-\d{2}-\d{2}$/.test(r.recontactAt || '') ? r.recontactAt : ymd(new Date(Date.now() + 30 * 864e5));
+    if (d < min) d = ymd(new Date(Date.now() + 30 * 864e5));
+    l.recontactAt = d; l.recontactDraftAt = null; out.recontactAt = d;
+  }
+
+  if (ns === 'qualified') {                            // brief answered by email
+    l.briefFilledAt = now; l.briefForm = 'email'; l.briefNotifiedAt = now;
+    if (r.briefAnswers && typeof r.briefAnswers === 'object') l.briefAnswers = r.briefAnswers;
+  }
+
+  // ----- the "no" question: once, only for a plain no without a reason, never for dnc -----
+  if (l.status === 'lost_no' && !reason && !l.reason && !l.noQuestionAt && kind === 'no') {
+    const already = dq.some((x) => x.leadId === l.id && x.kind === 'noq' && x.status !== 'failed');
+    if (!already) {
+      const subj = String(rp.subject || '').replace(/^(re|atb|aw):\s*/i, '');
+      dq.push({ qid: uid(), leadId: l.id, to: String(l.email).toLowerCase(), threadId: rp.threadId || '', subject: 'Re: ' + subj,
+        body: buildDraft(settings.replyRules, l, 'noq'), kind: 'noq', status: 'pending', at: now, by: 'doorbell' });
+      l.noQuestionAt = now; out.draft = 'noq';
+    }
+  }
+
+  // ----- ntfy -----
+  const head = { interested: '🔥', qualified: '📋', dnc: '✋', lost_no: '👎', recontact: '⏸', revision: '✏️', lost_price: '💸', lost_concept: '👎' }[out.after] || '📩';
+  let msg = head + ' ' + out.company + ': ' + (r.summary || kind);
+  if (go) msg = '🎉 ' + out.company + ' said GO – send next steps and mark Won when paid';
+  else if (out.after !== before) msg += ' → ' + (LABEL[out.after] || out.after);
+  if (out.recontactAt) msg += ' (check back ' + out.recontactAt + ')';
+  if (reason) msg += ' · reason: ' + reason;
+  if (out.draft) msg += ' · "why no?" draft coming to Gmail Drafts';
+  if (out.after === 'interested' && !go) msg += ' · answer yourself + make a brief link';
+  if (out.after === 'qualified') msg += ' · make 2 concepts within 48 h';
+  const hot = ['interested', 'qualified'].includes(out.after) || go;
+  out.notify = ['reply', msg, hot ? '🔥 Swiftprime – hot reply' : '📩 Swiftprime – reply sorted'];
+  return out;
+}
+
+export { markDone };
