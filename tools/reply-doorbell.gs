@@ -15,14 +15,13 @@
  * Optional: MODEL  – overrides the model set in the panel
  */
 
-var PANEL = 'https://swiftprimedesign.com/api/data?src=task';
+var PANELS = ['https://swiftprimedesign.com/api/data?src=task', 'https://swiftprime-design.netlify.app/api/data?src=task'];
 var MAX_PER_RUN = 6;
 
 function checkReplies() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   try {
-    var p = PropertiesService.getScriptProperties();
     if (!key_('PANEL_KEY') || !key_('CLAUDE_API_KEY')) throw new Error('PANEL_KEY or CLAUDE_API_KEY missing in Script properties');
     var data = panelGet_('&doorbell=1');
     if (!data.rules || data.rules.enabled === false || !data.rules.classifier) return;   // switched off in the panel
@@ -85,8 +84,7 @@ function coldIndex_(email, replyThreadId) {
 }
 
 function classify_(data, lead, msg) {
-  var p = PropertiesService.getScriptProperties();
-  var model = p.getProperty('MODEL') || data.rules.model || 'claude-sonnet-5-5';
+  var model = key_('MODEL') || data.rules.model || 'claude-sonnet-5-5';
   var input = {
     today: data.today,
     lead: { company: lead.company || '', firstName: lead.firstName || '', campaign: lead.campaign || '', country: lead.country || '',
@@ -118,18 +116,25 @@ function classify_(data, lead, msg) {
   return out;
 }
 
+// The main address first; if Google can't reach it, the backup Netlify address (same panel).
+function panelFetch_(q, opts) {
+  opts.muteHttpExceptions = true;
+  opts.headers = { 'x-api-key': key_('PANEL_KEY') };
+  for (var i = 0; i < PANELS.length; i++) {
+    try { return UrlFetchApp.fetch(PANELS[i] + q, opts); }
+    catch (e) { if (i === PANELS.length - 1 || !/Address unavailable|DNS|resolve/i.test(e.message)) throw e; }
+  }
+}
+
 function panelGet_(q) {
-  var r = UrlFetchApp.fetch(PANEL + q, { headers: { 'x-api-key': key_('PANEL_KEY') }, muteHttpExceptions: true });
+  var r = panelFetch_(q, {});
+  if (r.getResponseCode() === 401) throw new Error('panel GET 401 – PANEL_KEY in Script properties is not the panel key');
   if (r.getResponseCode() !== 200) throw new Error('panel GET ' + r.getResponseCode());
   return JSON.parse(r.getContentText());
 }
 
 function panelPost_(actions) {
-  var r = UrlFetchApp.fetch(PANEL, {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-api-key': key_('PANEL_KEY') },
-    payload: JSON.stringify({ actions: actions })
-  });
+  var r = panelFetch_('', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ actions: actions }) });
   var j = {};
   try { j = JSON.parse(r.getContentText()); } catch (e) {}
   if (r.getResponseCode() !== 200) throw new Error('panel POST ' + r.getResponseCode() + ' ' + (j.error || ''));
@@ -160,4 +165,16 @@ function testConnections() {
   var fake = { getSubject: function () { return 'Re: test'; }, getPlainBody: function () { return 'Thanks, not interested.'; } };
   var out = classify_(data, { company: 'TEST', status: 'contacted' }, fake);
   console.log('Claude OK – a plain "not interested" was sorted as: ' + JSON.stringify(out));
+}
+
+/** Read-only connection check: shows which addresses Google can reach. */
+function diag() {
+  PANELS.concat(['https://api.anthropic.com/v1/models']).forEach(function (u) {
+    try {
+      var r = UrlFetchApp.fetch(u + (u.indexOf('api/data') > 0 ? '&doorbell=1' : ''), { muteHttpExceptions: true, headers: { 'x-api-key': key_('PANEL_KEY') } });
+      console.log(u + '  →  ' + r.getResponseCode());
+    } catch (e) { console.log(u + '  →  FAILED: ' + e.message); }
+  });
+  var k = key_('PANEL_KEY');
+  console.log('PANEL_KEY length: ' + k.length + ' (the panel key is 40)');
 }
