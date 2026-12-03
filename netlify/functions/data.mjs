@@ -288,6 +288,25 @@ export default async (req) => {
   if (req.method === 'POST') {
     let body = {};
     try { body = await req.json(); } catch {}
+    const acts = Array.isArray(body.actions) ? body.actions : [];
+    const WM_ONLY = ['wmRefresh', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
+    if (acts.length && acts.every((x) => WM_ONLY.includes(x.type))) {   // these save their own data – never wrap them in the leads write
+      try {
+        let out = null;
+        for (const x of acts) {
+          if (x.type === 'wmRefresh') out = await hourly();
+          else if (x.type === 'wmBalanceNow') { const snap = await readJSON('wm-snapshot', null); out = snap ? await pipeline(snap, { forceBalance: true }) : { error: 'no snapshot yet' }; }
+          else if (x.type === 'emergencyPause') out = await emergencyPause(String(x.reason || 'stopped by ' + (task ? 'task' : 'you')).slice(0, 300), task ? 'task' : 'you');
+          else if (x.type === 'emergencyResume') out = await emergencyResume(task ? 'task' : 'you');
+          else if (x.type === 'wmSetLimit') {
+            if (!WM_CAMPS[x.campaignId] || !(Number(x.limit) >= 1 && Number(x.limit) <= 50)) { out = { error: 'bad campaign or limit' }; continue; }
+            await wmApi('/campaigns/' + x.campaignId, { method: 'PATCH', body: { dailyLimit: Number(x.limit) } });
+            const c = await wmApi('/campaigns/' + x.campaignId); out = { dailyLimit: (c.campaign || c).dailyLimit };
+          }
+        }
+        return json({ ok: true, push: out });
+      } catch (e) { return json({ error: String(e.message || e) }, 400); }
+    }
     try {
       const n = await applyActions(Array.isArray(body.actions) ? body.actions : [], task ? 'task' : 'you');
       return json({ ok: true, leads: n, push: pushResult });

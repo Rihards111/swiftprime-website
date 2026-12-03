@@ -234,69 +234,49 @@ function wmLead(l, group, links) {
   return o;
 }
 
-async function waitingRoom(settings) {
-  if (settings.wmWaitingRoom) {
-    try { const c = await wm('/campaigns/' + settings.wmWaitingRoom); if ((c.campaign || c).status === 'draft') return settings.wmWaitingRoom; } catch (e) { if (e.status !== 404) throw e; }
-  }
-  const c = await wm('/campaigns', { method: 'POST', body: { name: '⏳ Waiting room – NEVER START (cloud checks addresses here)' } });
-  settings.wmWaitingRoom = (c.campaign || c).id;
-  return settings.wmWaitingRoom;
+// Verify page result → Rihards' four labels
+function label(r) {
+  const st = String(r.status || '').toLowerCase();
+  if (st === 'valid' || st === 'deliverable' || st === 'safe') return 'Safe';
+  if (st === 'invalid' || st === 'undeliverable' || st === 'disposable') return "Don't send";
+  if (st === 'unknown') return 'Unknown';
+  return 'Caution';                                               // risky, catch_all, accept_all …
 }
 
-// approved leads → waiting room (Warmerly checks each address on import)
-async function importApproved(leads, settings, links, log) {
-  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && !l.wmQueuedAt && groupOf(l));
-  if (!todo.length) return;
-  const wr = await waitingRoom(settings);
-  for (let i = 0; i < todo.length; i += 50) {
-    const batch = todo.slice(i, i + 50);
-    const r = await wm('/campaigns/' + wr + '/leads', { method: 'POST', body: { leads: batch.map((l) => wmLead(l, groupOf(l), links)) } });
-    const now = new Date().toISOString();
-    batch.forEach((l) => { l.wmQueuedAt = now; l.wmGroup = groupOf(l); });
-    log.push('waiting room: +' + (r.added || 0) + (r.rejected ? ', rejected ' + r.rejected : '') + (r.skipped ? ', skipped ' + r.skipped : ''));
-  }
-}
-
-// waiting room verdicts → real campaign / on hold / bad lead
-async function processWaitingRoom(leads, settings, links, log, alerts) {
-  if (!settings.wmWaitingRoom) return;
-  const byEmail = Object.fromEntries(leads.filter((l) => l.email).map((l) => [l.email.toLowerCase(), l]));
-  const wrLeads = ((await wm('/campaigns/' + settings.wmWaitingRoom + '/leads?limit=1000')).leads) || [];
-  const inWr = new Set(wrLeads.map((x) => x.email.toLowerCase()));
+// approved → Warmerly Verify (same check as the Verify page) → Safe: into its campaign · otherwise Rihards' rule
+async function verifyAndImport(leads, links, log, alerts) {
+  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && groupOf(l)).slice(0, 40);
   const now = new Date().toISOString();
-  // rejected outright at import: queued but not in the waiting room
-  for (const l of leads.filter((x) => x.wmQueuedAt && !x.exportedAt && x.status === 'approved' && !inWr.has(x.email.toLowerCase()))) {
-    if (Date.now() - new Date(l.wmQueuedAt).getTime() < 5 * 60e3) continue;
-    l.wmVerdict = 'rejected';
-    if (NEVER_CHANGE.includes(l.email.toLowerCase())) { alerts.push(['warn', l.company + ': Warmerly rejected the address – left approved (exception list)']); continue; }
-    setStatus(l, 'bad_lead', 'Warmerly import check: address rejected (invalid)');
-    log.push(l.company + ' → bad lead (rejected)');
-  }
-  let moved = 0;
-  for (const x of wrLeads) {
-    const l = byEmail[x.email.toLowerCase()];
-    const v = x.verificationStatus;
-    if (!v) continue;                                            // not checked yet – next hour
-    if (!l || l.status !== 'approved') { await wm('/campaigns/' + settings.wmWaitingRoom + '/leads/' + x.id, { method: 'DELETE' }); continue; }
-    l.wmVerdict = v + (x.verificationReason ? ' (' + x.verificationReason + ')' : '');
-    const group = l.wmGroup || groupOf(l);
-    if (v === 'valid') {
-      const r = await wm('/campaigns/' + NAME_TO_ID[group] + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links)] } });
-      if ((r.added || 0) + (r.skipped || 0) < 1) { alerts.push(['warn', l.company + ': could not be added to ' + group + ' (' + JSON.stringify(r) + ')']); continue; }
-      l.exportedAt = now; l.campaign = group; l.verify = 'Safe (cloud: valid)';
-      moved++;
-    } else if (NEVER_CHANGE.includes(l.email.toLowerCase())) {
-      alerts.push(['warn', l.company + ': Warmerly says ' + l.wmVerdict + ' – left approved (exception list)']); continue;
-    } else if (v === 'invalid') {
-      setStatus(l, 'bad_lead', 'Warmerly import check: ' + l.wmVerdict); l.verify = "Don't send (cloud)";
-    } else {                                                     // risky / catch_all / unknown → Rihards' Caution rule
-      const st = Number(l.score) >= 3 ? 'on_hold' : 'bad_lead';
-      setStatus(l, st, 'Warmerly import check: ' + l.wmVerdict + ' + score ' + (l.score || '?')); l.verify = 'Caution (cloud: ' + v + ')';
+  for (const l of todo) {
+    // verify (reuse an earlier result; retry "Unknown – retryable" once a day, max 3 tries)
+    if (!l.verify || (l.verifyRetry && l.verifyRetry.next <= now)) {
+      const res = (await wm('/verify', { method: 'POST', body: { email: l.email } })).result || {};
+      const lab = label(res);
+      const tries = ((l.verifyRetry && l.verifyRetry.n) || 0) + 1;
+      l.verifyDetail = { status: res.status, confidence: res.confidence, reason: res.reason, at: now, tries };
+      if (lab === 'Unknown' && res.retryable && tries < 3) {
+        l.verifyRetry = { n: tries, next: new Date(Date.now() + 22 * 3600e3).toISOString() };
+        log.push((l.company || l.email) + ': Unknown (' + res.reason + ') – retry tomorrow (' + tries + '/3)');
+        continue;
+      }
+      delete l.verifyRetry;
+      l.verify = lab; l.wmVerdict = lab + ' (' + (res.reason || res.status) + ', ' + (res.confidence ?? '?') + '%)';
     }
-    await wm('/campaigns/' + settings.wmWaitingRoom + '/leads/' + x.id, { method: 'DELETE' });
-    log.push(l.company + ' → ' + (v === 'valid' ? group : l.status) + ' (' + l.wmVerdict + ')');
+    if (l.verifyRetry) continue;
+    const group = groupOf(l);
+    if (l.verify === 'Safe') {
+      const r = await wm('/campaigns/' + NAME_TO_ID[group] + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links)] } });
+      if ((r.added || 0) + (r.skipped || 0) < 1) { alerts.push(['warn', (l.company || l.email) + ': Warmerly did not take it into ' + group + ' (' + JSON.stringify(r) + ')']); continue; }
+      l.exportedAt = now; l.campaign = group;
+      log.push((l.company || l.email) + ' → ' + group);
+      continue;
+    }
+    if (NEVER_CHANGE.includes(l.email.toLowerCase())) { alerts.push(['warn', (l.company || l.email) + ': verify says ' + l.verify + ' – left approved (exception list)']); continue; }
+    // Rihards' rule (same as the 12:37 sync had): Caution/Unknown + score 3 → on hold · Caution/Unknown + score 2 or Don't send → bad lead
+    const st = l.verify !== "Don't send" && Number(l.score) >= 3 ? 'on_hold' : 'bad_lead';
+    setStatus(l, st, 'Warmerly verification: ' + l.wmVerdict + ' + score ' + (l.score || '?'));
+    log.push((l.company || l.email) + ' → ' + st + ' (' + l.wmVerdict + ')');
   }
-  if (moved) log.push('moved ' + moved + ' into campaigns');
 }
 
 // sending progress from Warmerly → panel (forward only; replies and bounces are NOT decided here)
@@ -401,8 +381,7 @@ export async function pipeline(snap, { forceBalance = false } = {}) {
   const stopped = settings.emergencyPaused && (settings.emergencyPaused.ids || []).length;
   await step('progress', async () => progressSync(leads, snap, log, alerts));
   if (!stopped) {
-    await step('import', () => importApproved(leads, settings, links, log));
-    await step('waiting room', () => processWaitingRoom(leads, settings, links, log, alerts));
+    if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));
   } else log.push('emergency stop active – no imports, no limit changes');
   // merge only what this run changed into FRESH copies (a worker may have saved in the meantime)
@@ -422,7 +401,7 @@ export async function pipeline(snap, { forceBalance = false } = {}) {
     await writeJSON('leads', fresh);
   }
   const fs2 = await readJSON('settings', {});
-  for (const k of ['wmWaitingRoom', 'wmBalanceDone', 'wmBalance']) if (settings[k] !== undefined) fs2[k] = settings[k];
+  for (const k of ['wmBalanceDone', 'wmBalance']) if (settings[k] !== undefined) fs2[k] = settings[k];
   await writeJSON('settings', fs2);
   const newCodes = Object.keys(links).filter((k) => !linksBefore.has(k));
   if (newCodes.length) { const fl = await readJSON('brief-links', {}); newCodes.forEach((k) => { fl[k] = links[k]; }); await writeJSON('brief-links', fl); }
