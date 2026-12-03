@@ -289,12 +289,13 @@ export default async (req) => {
     let body = {};
     try { body = await req.json(); } catch {}
     const acts = Array.isArray(body.actions) ? body.actions : [];
-    const WM_ONLY = ['wmRefresh', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
+    const WM_ONLY = ['wmRefresh', 'wmFinderNow', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
     if (acts.length && acts.every((x) => WM_ONLY.includes(x.type))) {   // these save their own data – never wrap them in the leads write
       try {
         let out = null;
         for (const x of acts) {
           if (x.type === 'wmRefresh') out = await hourly();
+          else if (x.type === 'wmFinderNow') { const snap = await readJSON('wm-snapshot', null); out = snap ? await pipeline(snap, { forceFinder: true }) : { error: 'no snapshot yet' }; }
           else if (x.type === 'wmBalanceNow') { const snap = await readJSON('wm-snapshot', null); out = snap ? await pipeline(snap, { forceBalance: true }) : { error: 'no snapshot yet' }; }
           else if (x.type === 'emergencyPause') out = await emergencyPause(String(x.reason || 'stopped by ' + (task ? 'task' : 'you')).slice(0, 300), task ? 'task' : 'you');
           else if (x.type === 'emergencyResume') out = await emergencyResume(task ? 'task' : 'you');

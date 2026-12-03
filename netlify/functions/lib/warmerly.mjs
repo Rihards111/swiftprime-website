@@ -280,7 +280,7 @@ async function verifyAndImport(leads, links, log, alerts) {
 }
 
 // sending progress from Warmerly → panel (forward only; replies and bounces are NOT decided here)
-function progressSync(leads, snap, log, alerts) {
+async function progressSync(leads, snap, log, alerts) {
   const byEmail = Object.fromEntries(leads.filter((l) => l.email).map((l) => [l.email.toLowerCase(), l]));
   for (const c of Object.values(snap.campaigns || {})) {
     if (!c.settings || c.settings.status === 'draft') continue;
@@ -293,7 +293,22 @@ function progressSync(leads, snap, log, alerts) {
         if (unhandled && Date.now() - new Date(x.repliedAt || snap.at).getTime() > 3 * 3600e3) alerts.push(['warn', 'Reply from ' + (l.company || l.email) + ' not handled yet (Warmerly saw it ' + String(x.repliedAt || '').slice(0, 16) + ')']);
         continue;
       }
-      if (x.bouncedAt || x.status === 'bounced') { if (!l.wmBouncedAt) { l.wmBouncedAt = x.bouncedAt || snap.at; alerts.push(['warn', (l.company || l.email) + ' bounced – the 17:53 reply check reads the reason in Gmail']); } continue; }
+      if (x.bouncedAt || x.status === 'bounced') {
+        if (!l.wmBouncedAt) {
+          // Bad address or blocked sending? Re-check the address: invalid = bad lead; still fine = WE were blocked.
+          l.wmBouncedAt = x.bouncedAt || snap.at;
+          let res = {};
+          try { res = (await wm('/verify', { method: 'POST', body: { email: l.email } })).result || {}; } catch (e) { res = { status: 'error' }; }
+          l.bounceCheck = { status: res.status, reason: res.reason, at: new Date().toISOString() };
+          if (String(res.status).toLowerCase() === 'invalid' && !PROTECTED.includes(l.status) && !NEVER_CHANGE.includes(l.email.toLowerCase())) {
+            setStatus(l, 'bad_lead', 'Warmerly: bounced – address does not exist (Verify: ' + (res.reason || 'invalid') + ')');
+            log.push((l.company || l.email) + ' → bad lead (bounced, address invalid)');
+          } else {
+            alerts.push(['stop', (l.company || l.email) + ' bounced but the address checks out (' + (res.status || '?') + ') – probably OUR sending was blocked. Check domain/DNS. Lead kept.']);
+          }
+        }
+        continue;
+      }
       if (PROTECTED.includes(l.status)) continue;
       let target = null;
       if (x.status === 'unsubscribed') target = 'dnc';
@@ -372,17 +387,19 @@ async function dailyBalance(snap, settings, log, force = false) {
 }
 
 // The hourly pipeline after the snapshot. Leads are re-read and written once.
-export async function pipeline(snap, { forceBalance = false } = {}) {
+export async function pipeline(snap, { forceBalance = false, forceFinder = false } = {}) {
   const [leads, settings, links] = await Promise.all([readJSON('leads', []), readJSON('settings', {}), readJSON('brief-links', {})]);
   const before = Object.fromEntries(leads.map((l) => [l.id, JSON.stringify(l)]));
   const linksBefore = new Set(Object.keys(links));
   const log = [], alerts = [], errors = [];
   const step = async (name, fn) => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.message || e)); } };
   const stopped = settings.emergencyPaused && (settings.emergencyPaused.ids || []).length;
-  await step('progress', async () => progressSync(leads, snap, log, alerts));
+  if (settings.cloudHolidays !== false) await step('holidays', () => holidays(settings, log, alerts));
+  await step('progress', () => progressSync(leads, snap, log, alerts));
   if (!stopped) {
     if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));
+    if (settings.cloudFinder !== false) await step('lead finder', () => leadFinder(leads, settings, log, alerts, { force: forceFinder }));
   } else log.push('emergency stop active – no imports, no limit changes');
   // merge only what this run changed into FRESH copies (a worker may have saved in the meantime)
   const changed = leads.filter((l) => before[l.id] !== JSON.stringify(l));
@@ -401,7 +418,7 @@ export async function pipeline(snap, { forceBalance = false } = {}) {
     await writeJSON('leads', fresh);
   }
   const fs2 = await readJSON('settings', {});
-  for (const k of ['wmBalanceDone', 'wmBalance']) if (settings[k] !== undefined) fs2[k] = settings[k];
+  for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone']) if (settings[k] !== undefined) fs2[k] = settings[k];
   await writeJSON('settings', fs2);
   const newCodes = Object.keys(links).filter((k) => !linksBefore.has(k));
   if (newCodes.length) { const fl = await readJSON('brief-links', {}); newCodes.forEach((k) => { fl[k] = links[k]; }); await writeJSON('brief-links', fl); }
@@ -409,4 +426,107 @@ export async function pipeline(snap, { forceBalance = false } = {}) {
   for (const e of errors) await addAlert('warn', 'Cloud sync error – ' + e);
   if (log.length) await logChange('Warmerly', 'Cloud sync ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC: ' + log.join(' · '));
   return { log, errors };
+}
+
+// ======================= STEP 3 (3 Dec 2026): lead finder → panel waiting list (weekdays, once a day) =======================
+const KEYWORDS = ['skincare', 'cosmetics', 'soap', 'candles', 'coffee', 'tea', 'honey', 'hot sauce', 'spices', 'snacks', 'chocolate', 'jam', 'granola', 'olive oil', 'pet treats', 'craft beer'];
+const domOf = (u) => String(u || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+const SKIP_WORDS = /amazon|walmart|ebay|etsy|target\.com|marketplace|wholesale|distribut|pharma|medical|clinic|salon|spa\b|restaurant|cafe|agency|consult/i;
+
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const head = rows.shift() || [];
+  return rows.filter((r) => r.length > 1).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+
+export async function leadFinder(leads, settings, log, alerts, { force = false } = {}) {
+  const now = new Date(), day = now.toISOString().slice(0, 10);
+  if (!force && ([0, 6].includes(now.getUTCDay()) || now.getUTCHours() !== 10 || settings.finderDay === day)) return;
+  const quota = await wm('/leads/quota');
+  if ((quota.used || 0) >= 480) { alerts.push(['warn', 'Warmerly lead exports almost used up (' + quota.used + '/' + quota.limit + ') – lead finder skipped']); settings.finderDay = day; return; }
+  const fi = await readJSON('finder-inbox', []);
+  const known = new Set(), doms = new Set();
+  leads.forEach((x) => { if (x.email) known.add(x.email.toLowerCase()); if (x.website) doms.add(domOf(x.website)); });
+  fi.forEach((x) => { known.add(x.email); if (x.website) doms.add(domOf(x.website)); });
+  const start = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5) % KEYWORDS.length;
+  const picked = [], used = [];
+  for (let k = 0; k < 3 && picked.length < 20; k++) {
+    const kw = KEYWORDS[(start + k) % KEYWORDS.length]; used.push(kw);
+    const res = await wm('/leads/search?q=' + encodeURIComponent(kw) + '&country=US&cat=onlinestores&limit=100');
+    for (const r of res.rows || []) {
+      const d = domOf(r.domain || r.websiteUrl), em = String(r.contactEmail || '').toLowerCase();
+      if (!d || !em.includes('@') || doms.has(d) || known.has(em) || SKIP_WORDS.test((r.companyName || '') + ' ' + (r.industry || '') + ' ' + d)) continue;
+      if (picked.find((p) => p.d === d)) continue;
+      picked.push({ d, kw, city: r.city || '' });
+      if (picked.length >= 20) break;
+    }
+  }
+  if (!picked.length) { log.push('lead finder: nothing new (' + used.join(', ') + ')'); settings.finderDay = day; return; }
+  const csv = await wm('/leads/export', { method: 'POST', body: { domains: picked.map((p) => p.d) }, raw: true });
+  let added = 0;
+  for (const row of parseCsv(csv)) {
+    const d = domOf(row.domain || row.website_url), em = String(row.email || '').trim().toLowerCase();
+    if (!em.includes('@') || known.has(em) || doms.has(d)) continue;
+    const p = picked.find((x) => x.d === d) || {};
+    fi.push({ email: em, company: String(row.company_name || '').slice(0, 160), website: row.website_url || ('https://' + d), city: String(row.city || p.city || '').slice(0, 80), country: 'US', search: (p.kw || used[0]) + ' · US · Online stores', at: now.toISOString() });
+    known.add(em); doms.add(d); added++;
+  }
+  await writeJSON('finder-inbox', fi);
+  settings.finderDay = day;
+  log.push('lead finder: exported ' + picked.length + ' (' + used.join(', ') + ') → ' + added + ' new in the waiting list (' + fi.length + ' waiting)');
+}
+
+// ======================= STEP 4 (3 Dec 2026): holiday pause / resume through the API =======================
+const GROUPS = {
+  LV: ['6d27b0ae-2788-492b-8a2f-a00f36db76da', '11c0a815-203f-4390-bc7a-2a7742c1edc0'],
+  US: ['b61b6287-27e4-4292-9ee5-da52aaf7698f', 'bfe0ece0-6879-43a0-a661-9dead184ffa5'],
+  EU: ['fa9cf352-f985-4dbd-bebc-b90e8b3b0882']
+};
+GROUPS.all = [...GROUPS.LV, ...GROUPS.US, ...GROUPS.EU];
+export const HOLIDAYS = [
+  ['2026-12-18', 'pause', ['all'], 'Christmas/New Year'], ['2027-01-05', 'resume', ['all'], 'Christmas over'],
+  ['2027-03-25', 'pause', ['LV', 'EU'], 'Easter'], ['2027-03-30', 'resume', ['LV', 'EU'], 'Easter over'],
+  ['2027-05-03', 'pause', ['LV'], '4 May holiday'], ['2027-05-05', 'resume', ['LV'], '4 May over'],
+  ['2027-06-22', 'pause', ['LV'], 'Līgo/Jāņi'], ['2027-06-25', 'resume', ['LV'], 'Jāņi over'],
+  ['2027-07-02', 'pause', ['US'], 'July 4'], ['2027-07-06', 'resume', ['US'], 'July 4 over'],
+  ['2027-11-17', 'pause', ['LV'], '18 Nov holiday'], ['2027-11-19', 'resume', ['LV'], '18 Nov over'],
+  ['2027-11-24', 'pause', ['US'], 'Thanksgiving + Black Friday'], ['2027-11-29', 'resume', ['US'], 'Thanksgiving over'],
+  ['2027-12-17', 'pause', ['all'], 'Christmas/New Year'], ['2028-01-04', 'resume', ['all'], 'Christmas over']
+];
+
+// runs at 05:00 UTC (06:00 Stockholm) on the date – before any campaign starts sending
+export async function holidays(settings, log, alerts, { force = false, date = null } = {}) {
+  const now = new Date(), day = date || now.toISOString().slice(0, 10);
+  const h = HOLIDAYS.find((x) => x[0] === day);
+  if (!h || (!force && (now.getUTCHours() !== 5 || settings.holidayDone === day))) return;
+  const ids = [...new Set(h[2].flatMap((g) => GROUPS[g]))];
+  const done = [], failed = [];
+  settings.holidayPaused = settings.holidayPaused || [];
+  for (const id of ids) {
+    try {
+      if (h[1] === 'pause') {
+        const c = await wm('/campaigns/' + id);
+        if ((c.campaign || c).status !== 'active') continue;
+        await wm('/campaigns/' + id + '/pause', { method: 'POST' });
+        if (!settings.holidayPaused.includes(id)) settings.holidayPaused.push(id);
+        done.push(CAMPAIGNS[id].name);
+      } else if (settings.holidayPaused.includes(id)) {
+        await wm('/campaigns/' + id + '/resume', { method: 'POST' });
+        settings.holidayPaused = settings.holidayPaused.filter((x) => x !== id);
+        done.push(CAMPAIGNS[id].name);
+      }
+    } catch (e) { failed.push(CAMPAIGNS[id].name + ': ' + (e.message || e)); }
+  }
+  settings.holidayDone = day;
+  const txt = 'Holiday ' + h[1] + ' (' + h[3] + '): ' + (done.join(', ') || 'nothing to do');
+  log.push(txt);
+  alerts.push([failed.length ? 'stop' : 'warn', (h[1] === 'pause' ? '🎄 Paused ' : '▶ Resumed ') + (done.join(', ') || 'nothing') + ' – ' + h[3] + (failed.length ? ' · FAILED: ' + failed.join('; ') + ' – do it in Warmerly yourself' : '')]);
 }
