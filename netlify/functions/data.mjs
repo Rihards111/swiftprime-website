@@ -6,7 +6,7 @@ import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } fro
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS } from './lib/warmerly.mjs';
+import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays } from './lib/warmerly.mjs';
 
 // Encrypted inbox: the daily task commits panel-inbox/inbox.enc to GitHub (the repo is public, so it is
 // encrypted with PANEL_API_KEY). Each deploy bundles it; new batches are applied once.
@@ -280,6 +280,48 @@ async function applyActions(actions, who) {
   return leads.length;
 }
 
+// ---- live tests (3 Dec 2026): prove stop / automatic stop / holidays / bounce / ntfy work ----
+async function campStatuses() {
+  const out = {};
+  for (const [id, c] of Object.entries(WM_CAMPS)) { try { const r = await wmApi('/campaigns/' + id); out[c.name] = (r.campaign || r).status; } catch (e) { out[c.name] = 'error'; } }
+  return out;
+}
+async function runTest(kind) {
+  const res = { kind, steps: [] };
+  const step = (name, data) => res.steps.push({ name, ...data });
+  if (kind === 'ntfy') { step('push', { ok: await ntfy('info', '✅ Test: ntfy works – Swiftprime alerts will arrive here.', 'Swiftprime test') }); return res; }
+  if (kind === 'bounce') {
+    for (const l of [{ company: 'TEST bad address', email: 'no-such-person-7731@swiftprimedesign.com', status: 'contacted' }, { company: 'TEST real address', email: 'grundejsr@gmail.com', status: 'contacted' }]) {
+      const log = [], alerts = [];
+      const outcome = await handleBounce(l, log, alerts);   // test leads only – nothing is saved
+      step(l.company, { outcome, verify: l.bounceCheck, statusAfter: l.status, alert: alerts.map((a) => a[1]) });
+    }
+    return res;
+  }
+  const before = await campStatuses(); step('before', { campaigns: before });
+  if (kind === 'stop') {
+    step('pause', await emergencyPause('TEST – manual stop (not a real problem)', 'test'));
+    step('while stopped', { campaigns: await campStatuses() });
+    step('resume', await emergencyResume('test'));
+  } else if (kind === 'autostop') {
+    const r = await hourly({ inject: { level: 'stop', code: 'test', text: 'TEST – automatic stop drill (not a real problem)' }, skipPipeline: true });
+    step('hourly check', { problems: r.problems.map((p) => p.code), stopped: r.stopped });
+    step('while stopped', { campaigns: await campStatuses() });
+    step('resume', await emergencyResume('test'));
+  } else if (kind === 'holiday') {
+    let st = await readJSON('settings', {}); const log = [], al = [];
+    await holidays(st, log, al, { force: true, entry: ['TEST', 'pause', ['all'], 'TEST holiday drill'] }); await writeJSON('settings', st);
+    step('holiday pause', { log, holidayPaused: st.holidayPaused });
+    step('while paused', { campaigns: await campStatuses() });
+    st = await readJSON('settings', {}); const log2 = [];
+    await holidays(st, log2, al, { force: true, entry: ['TEST', 'resume', ['all'], 'TEST holiday drill'] }); st.holidayDone = null; await writeJSON('settings', st);
+    step('holiday resume', { log: log2, holidayPaused: st.holidayPaused });
+  } else return { error: 'unknown test' };
+  const after = await campStatuses(); step('after', { campaigns: after });
+  res.passed = Object.keys(before).every((k) => before[k] === after[k]);
+  return res;
+}
+
 export default async (req) => {
   const url = new URL(req.url);
   const task = url.searchParams.get('src') === 'task';
@@ -289,12 +331,13 @@ export default async (req) => {
     let body = {};
     try { body = await req.json(); } catch {}
     const acts = Array.isArray(body.actions) ? body.actions : [];
-    const WM_ONLY = ['wmRefresh', 'wmFinderNow', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
+    const WM_ONLY = ['wmTest', 'wmRefresh', 'wmFinderNow', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
     if (acts.length && acts.every((x) => WM_ONLY.includes(x.type))) {   // these save their own data – never wrap them in the leads write
       try {
         let out = null;
         for (const x of acts) {
-          if (x.type === 'wmRefresh') out = await hourly();
+          if (x.type === 'wmTest') out = await runTest(x.kind);
+          else if (x.type === 'wmRefresh') out = await hourly();
           else if (x.type === 'wmFinderNow') { const snap = await readJSON('wm-snapshot', null); out = snap ? await pipeline(snap, { forceFinder: true }) : { error: 'no snapshot yet' }; }
           else if (x.type === 'wmBalanceNow') { const snap = await readJSON('wm-snapshot', null); out = snap ? await pipeline(snap, { forceBalance: true }) : { error: 'no snapshot yet' }; }
           else if (x.type === 'emergencyPause') out = await emergencyPause(String(x.reason || 'stopped by ' + (task ? 'task' : 'you')).slice(0, 300), task ? 'task' : 'you');

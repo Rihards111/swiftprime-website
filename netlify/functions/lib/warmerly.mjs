@@ -82,8 +82,8 @@ export async function snapshot() {
 }
 
 // Problems: 'stop' = pause sending now; 'warn' = tell Rihards.
-export function problems(s, prev) {
-  const out = [];
+export function problems(s, prev, inject) {
+  const out = inject ? [inject] : [];
   const add = (level, code, text) => out.push({ level, code, text });
   const m = s.mailbox;
   if (!m) add('warn', 'no_account', 'Could not read the mailbox from Warmerly');
@@ -161,15 +161,31 @@ export async function addAlert(level, text) {
   const al = await readJSON('alerts', []);
   const recent = al.find((x) => x.text === text && Date.now() - new Date(x.at).getTime() < 12 * 3600e3);
   if (recent) return;
-  al.unshift({ id: uid(), at: new Date().toISOString(), level, text: String(text).slice(0, 300), pushed: false });
+  const item = { id: uid(), at: new Date().toISOString(), level, text: String(text).slice(0, 300), pushed: false };
+  if (await ntfy(level, item.text)) item.pushed = true;          // instant push to Rihards' phone (ntfy app)
+  al.unshift(item);
   await writeJSON('alerts', al.slice(0, 100));
 }
 
+// ntfy.sh push (topic kept in panel settings, never in this public code)
+export async function ntfy(level, text, title) {
+  try {
+    const st = await readJSON('settings', {});
+    if (!st.ntfyTopic) return false;
+    const pr = { stop: '5', reply: '4', warn: '3', info: '2' }[level] || '3';
+    const r = await fetch('https://ntfy.sh/' + encodeURIComponent(st.ntfyTopic), {
+      method: 'POST', body: String(text).slice(0, 1000),
+      headers: { Title: title || ({ stop: '⛔ Swiftprime – action needed', reply: '📩 Swiftprime – new reply', warn: '⚠️ Swiftprime', info: 'Swiftprime' }[level] || 'Swiftprime'), Priority: pr, Tags: level }
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
 // The hourly job: snapshot → store → daily history → check → auto-stop on hard problems.
-export async function hourly() {
+export async function hourly({ inject = null, skipPipeline = false } = {}) {
   const prev = await readJSON('wm-snapshot', null);
   const s = await snapshot();
-  const probs = problems(s, prev);
+  const probs = problems(s, prev, inject);
   s.problems = probs;
   await writeJSON('wm-snapshot', s);
   // one compact row per day for trends (stats worker / Improver)
@@ -193,7 +209,7 @@ export async function hourly() {
     stopped = await emergencyPause(stops.map((p) => p.text).join(' · '), 'auto');
   }
   let pipe = null;
-  try { pipe = await pipeline(s); } catch (e) { pipe = { errors: [String(e.message || e)] }; }
+  if (!skipPipeline) try { pipe = await pipeline(s); } catch (e) { pipe = { errors: [String(e.message || e)] }; }
   return { at: s.at, problems: probs, stopped, errors: s.errors, pipeline: pipe };
 }
 
@@ -279,6 +295,20 @@ async function verifyAndImport(leads, links, log, alerts) {
   }
 }
 
+// Bad address or blocked sending? Re-check the address: invalid = bad lead; still fine = WE were blocked.
+export async function handleBounce(l, log, alerts) {
+  let res = {};
+  try { res = (await wm('/verify', { method: 'POST', body: { email: l.email } })).result || {}; } catch (e) { res = { status: 'error' }; }
+  l.bounceCheck = { status: res.status, reason: res.reason, at: new Date().toISOString() };
+  if (String(res.status).toLowerCase() === 'invalid' && !PROTECTED.includes(l.status) && !NEVER_CHANGE.includes(String(l.email).toLowerCase())) {
+    setStatus(l, 'bad_lead', 'Warmerly: bounced – address does not exist (Verify: ' + (res.reason || 'invalid') + ')');
+    log.push((l.company || l.email) + ' → bad lead (bounced, address invalid)');
+    return 'bad_lead';
+  }
+  alerts.push(['stop', (l.company || l.email) + ' bounced but the address checks out (' + (res.status || '?') + ') – probably OUR sending was blocked. Check domain/DNS. Lead kept.']);
+  return 'blocked_alert';
+}
+
 // sending progress from Warmerly → panel (forward only; replies and bounces are NOT decided here)
 async function progressSync(leads, snap, log, alerts) {
   const byEmail = Object.fromEntries(leads.filter((l) => l.email).map((l) => [l.email.toLowerCase(), l]));
@@ -288,25 +318,17 @@ async function progressSync(leads, snap, log, alerts) {
       const l = byEmail[(x.email || '').toLowerCase()];
       if (!l) continue;
       l.wm = { status: x.status, step: x.currentStep, sent: x.sentCount, lastSentAt: x.lastSentAt, nextRunAt: x.nextRunAt, repliedAt: x.repliedAt, bouncedAt: x.bouncedAt, at: snap.at };
+      if ((x.repliedAt || x.status === 'replied') && l.wmReplyPinged !== (x.repliedAt || 'yes')) {
+        l.wmReplyPinged = x.repliedAt || 'yes';
+        await ntfy('reply', 'New reply from ' + (l.company || l.email) + ' (' + c.name + ')' + ' – open Gmail; sorting + draft at 17:53.');
+      }
       if (x.repliedAt || x.status === 'replied') {                // reply belongs to Gmail – only the safety alarm here
         const unhandled = ['approved', 'contacted', 'followup1', 'followup2', 'lost_silent'].includes(l.status);
         if (unhandled && Date.now() - new Date(x.repliedAt || snap.at).getTime() > 3 * 3600e3) alerts.push(['warn', 'Reply from ' + (l.company || l.email) + ' not handled yet (Warmerly saw it ' + String(x.repliedAt || '').slice(0, 16) + ')']);
         continue;
       }
       if (x.bouncedAt || x.status === 'bounced') {
-        if (!l.wmBouncedAt) {
-          // Bad address or blocked sending? Re-check the address: invalid = bad lead; still fine = WE were blocked.
-          l.wmBouncedAt = x.bouncedAt || snap.at;
-          let res = {};
-          try { res = (await wm('/verify', { method: 'POST', body: { email: l.email } })).result || {}; } catch (e) { res = { status: 'error' }; }
-          l.bounceCheck = { status: res.status, reason: res.reason, at: new Date().toISOString() };
-          if (String(res.status).toLowerCase() === 'invalid' && !PROTECTED.includes(l.status) && !NEVER_CHANGE.includes(l.email.toLowerCase())) {
-            setStatus(l, 'bad_lead', 'Warmerly: bounced – address does not exist (Verify: ' + (res.reason || 'invalid') + ')');
-            log.push((l.company || l.email) + ' → bad lead (bounced, address invalid)');
-          } else {
-            alerts.push(['stop', (l.company || l.email) + ' bounced but the address checks out (' + (res.status || '?') + ') – probably OUR sending was blocked. Check domain/DNS. Lead kept.']);
-          }
-        }
+        if (!l.wmBouncedAt) { l.wmBouncedAt = x.bouncedAt || snap.at; await handleBounce(l, log, alerts); }
         continue;
       }
       if (PROTECTED.includes(l.status)) continue;
@@ -514,9 +536,9 @@ export const HOLIDAYS = [
 ];
 
 // runs at 05:00 UTC (06:00 Stockholm) on the date – before any campaign starts sending
-export async function holidays(settings, log, alerts, { force = false, date = null } = {}) {
+export async function holidays(settings, log, alerts, { force = false, date = null, entry = null } = {}) {
   const now = new Date(), day = date || now.toISOString().slice(0, 10);
-  const h = HOLIDAYS.find((x) => x[0] === day);
+  const h = entry || HOLIDAYS.find((x) => x[0] === day);
   if (!h || (!force && (now.getUTCHours() !== 5 || settings.holidayDone === day))) return;
   const ids = [...new Set(h[2].flatMap((g) => GROUPS[g]))];
   const done = [], failed = [];
