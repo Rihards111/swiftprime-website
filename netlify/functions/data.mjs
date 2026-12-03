@@ -6,6 +6,7 @@ import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } fro
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { hourly, emergencyPause, emergencyResume, snapshot, problems } from './lib/warmerly.mjs';
 
 // Encrypted inbox: the daily task commits panel-inbox/inbox.enc to GitHub (the repo is public, so it is
 // encrypted with PANEL_API_KEY). Each deploy bundles it; new batches are applied once.
@@ -247,6 +248,15 @@ async function applyActions(actions, who) {
         if (q) { q.status = a.error ? 'failed' : 'done'; q.doneAt = new Date().toISOString(); if (a.error) q.error = String(a.error).slice(0, 300); if (a.draftId) q.draftId = a.draftId; }
         break;
       }
+      case 'emergencyPause': { pushResult = await emergencyPause(String(a.reason || 'stopped by ' + who).slice(0, 300), who); break; }
+      case 'emergencyResume': { pushResult = await emergencyResume(who); break; }
+      case 'wmRefresh': { pushResult = await hourly(); break; }
+      case 'alertsPushed': {                      // a Claude worker pushed these alerts to Rihards' phone
+        const al = await readJSON('alerts', []);
+        const ids = new Set(a.ids || []);
+        al.forEach((x) => { if (ids.has(x.id)) x.pushed = true; });
+        await writeJSON('alerts', al); break;
+      }
       case 'ig': ig = ig || await readJSON('ig', {}); ig[today()] = { ...(ig[today()] || {}), ...(a.counts || {}) }; break;
     }
   }
@@ -283,6 +293,14 @@ export default async (req) => {
     return json({ draftQueue: dqAll.filter((x) => x.status === 'pending'), draftFailed: dqAll.filter(recentFail) });
   }
 
+  if (task && url.searchParams.get('health') === '1') {   // morning check: fresh look at mailbox / DNS / website / bounces
+    const prev = await readJSON('wm-snapshot', null);
+    const s = await snapshot();
+    const probs = problems(s, prev);
+    const settings = await readJSON('settings', {});
+    return json({ at: s.at, problems: probs, mailbox: s.mailbox, dns: s.dns, site: s.site, errors: s.errors, emergencyPaused: settings.emergencyPaused || null, backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null });
+  }
+
   await applyInbox();
   const month = today().slice(0, 7);
   const prev = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 7);
@@ -291,9 +309,10 @@ export default async (req) => {
     readJSON('warmerly', null), readJSON('ig', {}), readJSON('clicks-' + prev, {}), readJSON('clicks-' + month, {}),
     cached('cache-cf2', 3 * 3600e3, cloudflare), cached('cache-clarity', 3 * 3600e3, clarity), readJSON('runs', []), readJSON('briefs-unmatched', []), readJSON('finder-inbox', [])
   ]);
+  const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };

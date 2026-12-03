@@ -362,12 +362,34 @@
   }
 
   function renderHealth() {
-    var h = D.health || {}, w = D.warmerly;
-    $('#health').innerHTML =
-      '<table><tr><th>Mailbox</th><th>Health</th></tr>' +
-      ['rihards@swiftprimedesign.com', 'rihards@scribtly.com'].map(function (mb) { var v = (h.mailboxes || {})[mb]; return '<tr><td>' + mb + '</td><td>' + (v != null ? esc(v) + ' / 100' : '–') + '</td></tr>'; }).join('') + '</table>' +
-      '<p class="s muted">Spam rate: ' + (h.spamRate != null ? esc(h.spamRate) + '%' : '–') + (h.updatedAt ? ' · updated ' + since(h.updatedAt) + ' day(s) ago' : '') + '</p>' +
-      (w && w.campaigns ? '<table><tr><th>Campaign</th><th>Sent</th><th>Replies</th><th>Bounced</th></tr>' + Object.keys(w.campaigns).map(function (k) { var c = w.campaigns[k].emails || {}; return '<tr><td>' + esc(k) + '</td><td>' + (c.sent || 0) + '</td><td>' + (c.replied || 0) + '</td><td>' + (c.bounced || 0) + '</td></tr>'; }).join('') + '</table>' : '<p class="empty">Warmerly: ' + esc((w && w.error) || 'no data yet') + '</p>');
+    var S = D.wmSnapshot, ep = (D.settings || {}).emergencyPaused, al = D.alerts || [];
+    var ok = function (v) { return v === 'pass' || v === true ? '✅' : (v === 'warn' ? '⚠️' : (v == null ? '–' : '❌')); };
+    var h = '';
+    if (ep && (ep.ids || []).length) {
+      h += '<div class="item" style="background:#fde8e8;border-radius:8px;padding:10px;margin-bottom:10px"><div class="grow"><div class="t">⛔ Campaigns stopped (' + esc(ep.by || '') + ', ' + esc((ep.at || '').slice(0, 16).replace('T', ' ')) + ')</div><div class="s">' + esc(ep.reason || '') + '</div></div><button class="btn small" id="wm-resume">Resume</button></div>';
+    }
+    var recent = al.filter(function (x) { return Date.now() - new Date(x.at).getTime() < 3 * 864e5; }).slice(0, 6);
+    if (recent.length) h += '<div class="list" style="margin-bottom:10px">' + recent.map(function (x) { return '<div class="item"><span class="mono muted">' + esc(x.at.slice(5, 16).replace('T', ' ')) + '</span><div class="grow"><div class="t">' + (x.level === 'stop' ? '⛔ ' : '⚠️ ') + esc(x.text) + '</div></div></div>'; }).join('') + '</div>';
+    if (!S) { $('#health').innerHTML = h + '<p class="empty">Warmerly data not loaded yet – first hourly check pending.</p>'; bindHealth(); return; }
+    var m = S.mailbox || {}, d = S.dns || {}, pl = (S.placement && S.placement.summary) || {};
+    h += '<table><tr><th>Check</th><th>Now</th></tr>' +
+      '<tr><td>Website / domain</td><td>' + (S.site && S.site.ok ? '✅ answering' : '❌ not answering') + '</td></tr>' +
+      '<tr><td>Mailbox ' + esc(m.email || '') + '</td><td>' + (m.needsReconnect ? '❌ needs reconnect' : '✅ connected') + ' · ' + esc(m.status || '?') + ' · health ' + esc(m.lastHealthScore != null ? m.lastHealthScore : '–') + '/100 · failed sends ' + esc(m.consecutiveFailures || 0) + '</td></tr>' +
+      '<tr><td>SPF · DKIM · DMARC · MX</td><td>' + ok(d.spf) + ' ' + ok(d.dkim) + ' ' + ok(d.dmarc) + ' ' + ok(d.mx) + '</td></tr>' +
+      '<tr><td>Inbox placement (spam test)</td><td>' + (pl.latestScore != null ? esc(pl.latestScore) + ' · ' + esc(pl.latestStatus || '') + (pl.latestDegraded ? ' ⚠️ worse' : '') : 'no test yet') + '</td></tr>' +
+      '<tr><td>Checked</td><td>' + esc((S.at || '').slice(0, 16).replace('T', ' ')) + ' UTC' + ((S.errors || []).length ? ' · ⚠️ ' + esc(S.errors.length) + ' read error(s)' : '') + '</td></tr></table>';
+    h += '<table style="margin-top:10px"><tr><th>Campaign</th><th>Status</th><th>Limit/day</th><th>Queued</th><th>In progress</th><th>Sent</th><th>Replied</th><th>Bounced</th></tr>' +
+      Object.keys(S.campaigns || {}).map(function (id) { var c = S.campaigns[id], st = c.stats || {}, L = st.leads || {}, E = st.emails || {}, se = c.settings || {};
+        return '<tr><td>' + esc(c.name) + '</td><td>' + esc(se.status || '?') + '</td><td>' + esc(se.dailyLimit != null ? se.dailyLimit : '–') + '</td><td>' + (L.queued || 0) + '</td><td>' + (L.active || 0) + '</td><td>' + (E.sent || 0) + '</td><td>' + (E.replied || 0) + '</td><td>' + (E.bounced || 0) + '</td></tr>'; }).join('') + '</table>';
+    h += '<div class="row" style="margin-top:10px;gap:8px"><button class="btn small" id="wm-refresh">Check now</button>' + (ep && (ep.ids || []).length ? '' : '<button class="btn small" id="wm-stop">⛔ Stop all campaigns</button>') + '</div>';
+    $('#health').innerHTML = h;
+    bindHealth();
+  }
+  function bindHealth() {
+    var r = $('#wm-resume'), s = $('#wm-stop'), f = $('#wm-refresh');
+    if (r) r.onclick = function () { if (confirm('Resume the campaigns the emergency stop paused?')) act([{ type: 'emergencyResume' }], 'Campaigns resumed'); };
+    if (s) s.onclick = function () { var why = prompt('Why stop all campaigns?'); if (why) act([{ type: 'emergencyPause', reason: why }], 'All campaigns stopped'); };
+    if (f) f.onclick = function () { f.disabled = true; act([{ type: 'wmRefresh' }], 'Checked'); };
   }
 
   function renderChanges() {
