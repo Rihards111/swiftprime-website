@@ -249,7 +249,8 @@ async function verifyAndImport(leads, links, log, alerts) {
   const now = new Date().toISOString();
   for (const l of todo) {
     // verify (reuse an earlier result; retry "Unknown – retryable" once a day, max 3 tries)
-    if (!l.verify || (l.verifyRetry && l.verifyRetry.next <= now)) {
+    if (l.verifyRetry && l.verifyRetry.next > now) continue;        // waiting for tomorrow's retry
+    if (!l.verify || l.verifyRetry) {
       const res = (await wm('/verify', { method: 'POST', body: { email: l.email } })).result || {};
       const lab = label(res);
       const tries = ((l.verifyRetry && l.verifyRetry.n) || 0) + 1;
@@ -262,7 +263,6 @@ async function verifyAndImport(leads, links, log, alerts) {
       delete l.verifyRetry;
       l.verify = lab; l.wmVerdict = lab + ' (' + (res.reason || res.status) + ', ' + (res.confidence ?? '?') + '%)';
     }
-    if (l.verifyRetry) continue;
     const group = groupOf(l);
     if (l.verify === 'Safe') {
       const r = await wm('/campaigns/' + NAME_TO_ID[group] + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links)] } });
@@ -460,7 +460,12 @@ export async function leadFinder(leads, settings, log, alerts, { force = false }
   const picked = [], used = [];
   for (let k = 0; k < 3 && picked.length < 20; k++) {
     const kw = KEYWORDS[(start + k) % KEYWORDS.length]; used.push(kw);
-    const res = await wm('/leads/search?q=' + encodeURIComponent(kw) + '&country=US&cat=onlinestores&limit=100');
+    let res = null;
+    for (const lim of [50, 25]) {                                   // big searches can time out (503) – narrow and retry
+      try { res = await wm('/leads/search?q=' + encodeURIComponent(kw) + '&country=US&cat=onlinestores&limit=' + lim); break; }
+      catch (e) { if (e.status !== 503) throw e; }
+    }
+    if (!res) { log.push('lead finder: "' + kw + '" timed out'); continue; }
     for (const r of res.rows || []) {
       const d = domOf(r.domain || r.websiteUrl), em = String(r.contactEmail || '').toLowerCase();
       if (!d || !em.includes('@') || doms.has(d) || known.has(em) || SKIP_WORDS.test((r.companyName || '') + ' ' + (r.industry || '') + ' ' + d)) continue;
