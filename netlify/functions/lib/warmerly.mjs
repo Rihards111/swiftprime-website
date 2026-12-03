@@ -169,16 +169,19 @@ export async function addAlert(level, text) {
 
 // ntfy.sh push (topic kept in panel settings, never in this public code)
 export async function ntfy(level, text, title) {
+  // JSON publish: titles/messages may contain emoji and "–" (HTTP headers can't carry those)
   try {
     const st = await readJSON('settings', {});
     if (!st.ntfyTopic) return false;
-    const pr = { stop: '5', reply: '4', warn: '3', info: '2' }[level] || '3';
-    const r = await fetch('https://ntfy.sh/' + encodeURIComponent(st.ntfyTopic), {
-      method: 'POST', body: String(text).slice(0, 1000),
-      headers: { Title: title || ({ stop: '⛔ Swiftprime – action needed', reply: '📩 Swiftprime – new reply', warn: '⚠️ Swiftprime', info: 'Swiftprime' }[level] || 'Swiftprime'), Priority: pr, Tags: level }
+    const pr = { stop: 5, reply: 4, warn: 3, info: 2 }[level] || 3;
+    const r = await fetch('https://ntfy.sh/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: st.ntfyTopic, message: String(text).slice(0, 1000), priority: pr, tags: [level],
+        title: title || ({ stop: '⛔ Swiftprime – action needed', reply: '📩 Swiftprime – new reply', warn: '⚠️ Swiftprime', info: 'Swiftprime' }[level] || 'Swiftprime') })
     });
+    if (!r.ok) console.log('ntfy failed', r.status);
     return r.ok;
-  } catch { return false; }
+  } catch (e) { console.log('ntfy error', e.message); return false; }
 }
 
 // The hourly job: snapshot → store → daily history → check → auto-stop on hard problems.
