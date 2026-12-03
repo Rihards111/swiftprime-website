@@ -23,7 +23,7 @@ function checkReplies() {
   if (!lock.tryLock(5000)) return;
   try {
     var p = PropertiesService.getScriptProperties();
-    if (!p.getProperty('PANEL_KEY') || !p.getProperty('CLAUDE_API_KEY')) throw new Error('PANEL_KEY or CLAUDE_API_KEY missing in Script properties');
+    if (!key_('PANEL_KEY') || !key_('CLAUDE_API_KEY')) throw new Error('PANEL_KEY or CLAUDE_API_KEY missing in Script properties');
     var data = panelGet_('&doorbell=1');
     if (!data.rules || data.rules.enabled === false || !data.rules.classifier) return;   // switched off in the panel
 
@@ -101,7 +101,7 @@ function classify_(data, lead, msg) {
   for (var attempt = 0; attempt < 3; attempt++) {
     r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { 'x-api-key': p.getProperty('CLAUDE_API_KEY'), 'anthropic-version': '2023-06-01' },
+      headers: { 'x-api-key': key_('CLAUDE_API_KEY'), 'anthropic-version': '2023-06-01' },
       payload: JSON.stringify(body)
     });
     code = r.getResponseCode();
@@ -119,7 +119,7 @@ function classify_(data, lead, msg) {
 }
 
 function panelGet_(q) {
-  var r = UrlFetchApp.fetch(PANEL + q, { headers: { 'x-api-key': PropertiesService.getScriptProperties().getProperty('PANEL_KEY') }, muteHttpExceptions: true });
+  var r = UrlFetchApp.fetch(PANEL + q, { headers: { 'x-api-key': key_('PANEL_KEY') }, muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error('panel GET ' + r.getResponseCode());
   return JSON.parse(r.getContentText());
 }
@@ -127,13 +127,18 @@ function panelGet_(q) {
 function panelPost_(actions) {
   var r = UrlFetchApp.fetch(PANEL, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-api-key': PropertiesService.getScriptProperties().getProperty('PANEL_KEY') },
+    headers: { 'x-api-key': key_('PANEL_KEY') },
     payload: JSON.stringify({ actions: actions })
   });
   var j = {};
   try { j = JSON.parse(r.getContentText()); } catch (e) {}
   if (r.getResponseCode() !== 200) throw new Error('panel POST ' + r.getResponseCode() + ' ' + (j.error || ''));
   return j;
+}
+
+// Reads a key from Script properties and strips spaces, line breaks and invisible characters.
+function key_(name) {
+  return String(PropertiesService.getScriptProperties().getProperty(name) || '').replace(/[^\x21-\x7E]/g, '');
 }
 
 function addr_(from) {
