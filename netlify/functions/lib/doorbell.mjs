@@ -66,13 +66,31 @@ function coldStep(l, idx) {
   return { contacted: 'email1', followup1: 'fu1', followup2: 'fu2', lost_silent: 'after' }[l.status] || 'email1';
 }
 
-export function buildDraft(rules, l, kind) {
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function fmtDate(ymd, lv) {
+  const [y, m, d] = String(ymd || '').split('-').map(Number);
+  if (!y || !m || !d) return ymd || '';
+  return lv ? String(d).padStart(2, '0') + '.' + String(m).padStart(2, '0') + '.' + y : d + ' ' + MONTHS[m - 1] + ' ' + y;
+}
+
+// queue one approved draft (once per lead + kind), as a reply in the lead's thread
+export function queueApproved(dq, rules, l, kind, rp, vars = {}) {
+  if (l.status === 'dnc') return false;
+  if (dq.some((x) => x.leadId === l.id && x.kind === kind && x.status !== 'failed' && kind !== 'later_ack')) return false;
+  const subj = String((rp && rp.subject) || '').replace(/^(re|atb|aw|sv):\s*/i, '');
+  dq.push({ qid: uid(), leadId: l.id, to: String(l.email).toLowerCase(), threadId: (rp && rp.threadId) || '', subject: subj ? 'Re: ' + subj : '',
+    body: buildDraft(rules, l, kind, vars), kind, status: 'pending', at: new Date().toISOString(), by: 'doorbell' });
+  return true;
+}
+
+export function buildDraft(rules, l, kind, vars = {}) {
   const lv = isLV(l);
   const t = rules && rules.texts && rules.texts[kind] && rules.texts[kind][lv ? 'lv' : 'en'];
   if (!t) throw new Error('no approved text for ' + kind);
   const fn = String(l.firstName || '').trim();
   const real = fn && fn.toLowerCase() !== 'there';
   let body = t;
+  for (const k of Object.keys(vars)) body = body.split('{{' + k + '}}').join(vars[k]);
   if (real) body = body.replace(/\{\{firstName\}\}/g, fn);
   else body = body.replace(/^Hi \{\{firstName\}\},/m, 'Hi,').replace(/^Labdien, \{\{firstName\}\}!/m, 'Labdien!');
   const lines = body.replace(/\s+$/, '').split('\n');
@@ -137,6 +155,14 @@ export function applyReply(l, a, ctx) {
     if (r.briefAnswers && typeof r.briefAnswers === 'object') l.briefAnswers = r.briefAnswers;
   }
 
+  // ----- polite drafts (approved 4 Dec 2026): thank-you after an answer to "why no?" or to the day-10 concept question,
+  //       acknowledgment of a "later", confirmation of a brief sent by email. Each once per lead; never for dnc. -----
+  const rules = settings.replyRules || {};
+  const answeredQuestion = kind === 'reason' && (before === 'lost_no' || l.noQuestionAt || l.conceptFU10At);
+  if (answeredQuestion && !l.thanksAt && l.status !== 'dnc' && queueApproved(dq, rules, l, 'thanks', rp)) { l.thanksAt = now; out.draft = 'thanks'; }
+  else if (ns === 'recontact' && before !== 'recontact' && l.recontactAt && queueApproved(dq, rules, l, 'later_ack', rp, { date: fmtDate(l.recontactAt, isLV(l)) })) { l.laterAckAt = now; out.draft = 'later_ack'; }
+  if (ns === 'qualified' && !l.briefAckAt && queueApproved(dq, rules, l, 'brief_ack', rp)) { l.briefAckAt = now; out.draft = 'brief_ack'; }
+
   // ----- the "no" question: once, only for a plain no without a reason, never for dnc -----
   if (l.status === 'lost_no' && !reason && !l.reason && !l.noQuestionAt && kind === 'no') {
     const already = dq.some((x) => x.leadId === l.id && x.kind === 'noq' && x.status !== 'failed');
@@ -155,7 +181,7 @@ export function applyReply(l, a, ctx) {
   else if (out.after !== before) msg += ' → ' + (LABEL[out.after] || out.after);
   if (out.recontactAt) msg += ' (check back ' + out.recontactAt + ')';
   if (reason) msg += ' · reason: ' + reason;
-  if (out.draft) msg += ' · "why no?" draft coming to Gmail Drafts';
+  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"' }[out.draft] || '') + ' draft coming to Gmail Drafts';
   if (out.after === 'interested' && !go) msg += ' · answer yourself + make a brief link';
   if (out.after === 'qualified') msg += ' · make 2 concepts within 48 h';
   const hot = ['interested', 'qualified'].includes(out.after) || go;

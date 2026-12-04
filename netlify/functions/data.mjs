@@ -253,8 +253,7 @@ async function applyActions(actions, who) {
         dq = dq || await readJSON('draft-queue', []);
         const q = dq.find((x) => x.qid === a.qid);
         if (q) { q.status = a.error ? 'failed' : 'done'; q.doneAt = new Date().toISOString(); if (a.error) q.error = String(a.error).slice(0, 300); if (a.draftId) q.draftId = a.draftId;
-          const who = (byId[q.leadId] && (byId[q.leadId].company || byId[q.leadId].email)) || q.to;
-          notifyQueue.push(a.error ? ['warn', '⚠️ Draft for ' + who + ' could not be written: ' + String(a.error).slice(0, 120)] : ['warn', '✍️ Draft for ' + who + ' (' + (q.kind || 'reply') + ') is in Gmail Drafts – check and press Send.', '✍️ Swiftprime – draft ready']); }
+          /* 4 Dec 2026: the Gmail draft writer pushes "draft ready" / "draft failed" itself */ }
         break;
       }
       case 'replyApply': {                        // reply doorbell: Claude sorted a new reply – check it and save it

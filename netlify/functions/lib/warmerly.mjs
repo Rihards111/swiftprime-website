@@ -19,8 +19,16 @@ export async function wm(path, { method = 'GET', body, raw = false } = {}) {
   if (!key) throw new Error('WARMERLY_API_KEY missing');
   const headers = { 'X-Api-Key': key, 'X-Project-Id': WM_PROJECT };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const r = await fetch(WM + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
+  // up to 3 tries when Warmerly has a hiccup (network error, 429 or 5xx) – 4 Dec 2026, after the holiday drill failed once
+  let r, text;
+  for (let i = 0; ; i++) {
+    try {
+      r = await fetch(WM + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      text = await r.text();
+      if (r.ok || !(r.status === 429 || r.status >= 500) || i >= 2) break;
+    } catch (err) { if (i >= 2) throw err; }
+    await new Promise((res) => setTimeout(res, 1000 * (i + 1)));
+  }
   if (!r.ok) { const e = new Error('Warmerly ' + r.status + ' ' + method + ' ' + path + ': ' + text.slice(0, 200)); e.status = r.status; throw e; }
   if (raw) return text;
   try { return JSON.parse(text); } catch { return text; }
@@ -554,7 +562,8 @@ export const HOLIDAYS = [
 export async function holidays(settings, log, alerts, { force = false, date = null, entry = null } = {}) {
   const now = new Date(), day = date || now.toISOString().slice(0, 10);
   const h = entry || HOLIDAYS.find((x) => x[0] === day);
-  if (!h || (!force && (now.getUTCHours() !== 5 || settings.holidayDone === day))) return;
+  // runs at 06:00 Stockholm; if anything failed it tries again every hour until 11:00 (UTC 5–10) – 4 Dec 2026
+  if (!h || (!force && (now.getUTCHours() < 5 || now.getUTCHours() > 10 || settings.holidayDone === day))) return;
   const ids = [...new Set(h[2].flatMap((g) => GROUPS[g]))];
   const done = [], failed = [];
   settings.holidayPaused = settings.holidayPaused || [];
@@ -572,6 +581,11 @@ export async function holidays(settings, log, alerts, { force = false, date = nu
         done.push(CAMPAIGNS[id].name);
       }
     } catch (e) { failed.push(CAMPAIGNS[id].name + ': ' + (e.message || e)); }
+  }
+  const lastTry = force || now.getUTCHours() >= 10;
+  if (failed.length && !lastTry) {           // not done yet: next hour tries the ones still missing
+    log.push('Holiday ' + h[1] + ' (' + h[3] + '): ' + (done.join(', ') || 'none yet') + ' · will retry next hour: ' + failed.join('; '));
+    return;
   }
   settings.holidayDone = day;
   const txt = 'Holiday ' + h[1] + ' (' + h[3] + '): ' + (done.join(', ') || 'nothing to do');

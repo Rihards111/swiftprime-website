@@ -1,6 +1,8 @@
 // Called by a small Google Apps Script on each brief form when someone submits it.
 // Body: {email, form, answers?}. answers = {question: answer} from the form (version 2 script). Only marks a lead that matches the email; never creates or deletes anything.
 import { readJSON, writeJSON, json } from './lib/common.mjs';
+import { queueApproved } from './lib/doorbell.mjs';
+import { ntfy } from './lib/warmerly.mjs';
 
 const OPEN = ['found', 'approved', 'contacted', 'followup1', 'followup2', 'replied', 'interested', 'brief_sent', 'lost_brief', 'recontact'];
 
@@ -32,7 +34,16 @@ export default async (req) => {
   l.history = l.history || [];
   if (OPEN.includes(l.status)) { l.status = 'qualified'; l.history.push({ s: 'qualified', at, note: 'filled the brief (' + (form || 'form') + ')', by: 'brief form' }); }
   else l.history.push({ s: l.status, at, note: 'filled the brief again (' + (form || 'form') + ')', by: 'brief form' });
+  // 4 Dec 2026: "brief received" draft (once per lead) + push to Rihards
+  let queued = false;
+  try {
+    if (!l.briefAckAt && l.status !== 'dnc') {
+      const [dq, st] = await Promise.all([readJSON('draft-queue', []), readJSON('settings', {})]);
+      if (queueApproved(dq, st.replyRules || {}, l, 'brief_ack', null)) { l.briefAckAt = at; queued = true; await writeJSON('draft-queue', dq); }
+    }
+  } catch (e) { console.log('brief_ack failed', e.message || e); }
   await writeJSON('leads', leads);
+  try { await ntfy('reply', '📋 ' + (l.company || email) + ' filled the brief – make 2 concepts within 48 h' + (queued ? ' · "brief received" draft coming to Gmail Drafts' : ''), '🔥 Swiftprime – brief in'); } catch (e) {}
   return json({ ok: true, matched: true });
 };
 

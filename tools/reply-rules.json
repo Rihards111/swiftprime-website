@@ -6,6 +6,18 @@
   "noq": {
    "en": "Hi {{firstName}},\n\nNo problem at all, thanks for letting me know. One quick question so I can improve – what fits best?\n\n1) we already have a designer\n2) our current design works for us\n3) not the right time\n4) no budget for this\n5) not sure who you are\n\nJust a number is enough.\n\nRihards",
    "lv": "Labdien, {{firstName}}!\n\nNekādu problēmu, paldies, ka atbildējāt. Viens īss jautājums, lai varu uzlaboties – kas vislabāk atbilst?\n\n1) mums jau ir dizainers\n2) mūsu pašreizējais dizains mums der\n3) nav īstais laiks\n4) šim nav budžeta\n5) neesmu pārliecināts, kas Jūs esat\n\nPietiek ar vienu ciparu.\n\nRihards"
+  },
+  "thanks": {
+   "en": "Hi {{firstName}},\n\nThank you for taking the time to answer – it really helps me improve.\n\nRihards",
+   "lv": "Labdien, {{firstName}}!\n\nPaldies, ka veltījāt laiku atbildei – tas man ļoti palīdz uzlaboties.\n\nRihards"
+  },
+  "later_ack": {
+   "en": "Hi {{firstName}},\n\nThanks for letting me know – I'll get back to you around {{date}}.\n\nRihards",
+   "lv": "Labdien, {{firstName}}!\n\nPaldies, ka atbildējāt – atkal sazināšos ap {{date}}.\n\nRihards"
+  },
+  "brief_ack": {
+   "en": "Hi {{firstName}},\n\nThank you – I've got your brief. You'll have 2 concepts within 48 hours.\n\nRihards",
+   "lv": "Labdien, {{firstName}}!\n\nPaldies – brīfu saņēmu. 48 stundu laikā saņemsiet 2 koncepcijas.\n\nRihards"
   }
  },
  "signoff": {

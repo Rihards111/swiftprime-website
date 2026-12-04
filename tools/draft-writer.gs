@@ -6,7 +6,8 @@
 
 var PANELS = ['https://swiftprime-design.netlify.app/api/data?src=task', 'https://swiftprimedesign.com/api/data?src=task'];
 var KIND = { noq: '"Why no?" question', brief_r1: 'Brief reminder 1', brief_r2: 'Brief reminder 2', concept_fu1: 'Concept follow-up (day 2)',
-             concept_fu2: 'Concept follow-up (day 5)', concept_fu3: 'Concept follow-up (day 10)', later: '"Later" check-in' };
+             concept_fu2: 'Concept follow-up (day 5)', concept_fu3: 'Concept follow-up (day 10)', later: '"Later" check-in',
+             thanks: 'Thank-you', later_ack: '"Talk later" reply', brief_ack: '"Brief received" reply' };
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
