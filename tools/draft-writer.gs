@@ -1,63 +1,77 @@
-// Swiftprime – Gmail draft writer (fixed 4 Dec 2026)
-// Official copy. The live copy runs in rihards@swiftprimedesign.com (script.google.com → the draft writer project).
-// Writes the queued follow-up drafts straight in Gmail, so the links stay clean. It never sends anything – drafts only.
-// Key goes in Project Settings → Script Properties as PANEL_API_KEY. Then run setup() once.
-// 4 Dec fix: talks to the panel through the backup address first (Google often can't reach swiftprimedesign.com),
-// remembers every draft it wrote (never writes the same one twice) and retries the "done" report.
+// Swiftprime – Gmail draft writer (4 Dec 2026, v2) – official copy; live copy runs in rihards@swiftprimedesign.com
+// Writes the queued follow-up drafts straight in Gmail (clean links). Never sends anything – drafts only.
+// Script properties: PANEL_API_KEY, NTFY_TOPIC. Run setup() once.
+// v2: pushes "draft ready" to the ntfy app itself, right after the draft exists in Gmail.
+//     Backup address first, never writes the same draft twice, retries the "done" report.
 
 var PANELS = ['https://swiftprime-design.netlify.app/api/data?src=task', 'https://swiftprimedesign.com/api/data?src=task'];
+var KIND = { noq: '"Why no?" question', brief_r1: 'Brief reminder 1', brief_r2: 'Brief reminder 2', concept_fu1: 'Concept follow-up (day 2)',
+             concept_fu2: 'Concept follow-up (day 5)', concept_fu3: 'Concept follow-up (day 10)', later: '"Later" check-in' };
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'writeDrafts') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('writeDrafts').timeBased().everyMinutes(10).create();
-  writeDrafts(); // first run now (this is also when Google asks for permission)
+  writeDrafts();
 }
 
 function writeDrafts() {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return;            // a run is still busy – never two at once
+  if (!lock.tryLock(5000)) return;
   try {
-    var key = key_();
-    if (!key) throw new Error('Add PANEL_API_KEY in Project Settings → Script Properties');
+    if (!key_('PANEL_API_KEY')) throw new Error('Add PANEL_API_KEY in Project Settings → Script Properties');
     var props = PropertiesService.getScriptProperties();
 
-    // 1) reports that failed last time: send them again first
     var pending = JSON.parse(props.getProperty('UNREPORTED') || '[]');
     if (pending.length && report_(pending)) { pending = []; props.setProperty('UNREPORTED', '[]'); }
 
-    // 2) read the queue
     var res = panel_('&drafts=1', null);
     if (res.getResponseCode() !== 200) throw new Error('Panel answered ' + res.getResponseCode());
     var queue = JSON.parse(res.getContentText()).draftQueue || [];
     if (!queue.length) return;
 
-    var written = JSON.parse(props.getProperty('WRITTEN') || '{}');   // qid → draftId of drafts already made
+    var written = JSON.parse(props.getProperty('WRITTEN') || '{}');
     var done = [];
     queue.forEach(function (q) {
-      if (written[q.qid]) { done.push({ type: 'draftDone', qid: q.qid, draftId: written[q.qid].d }); return; }  // already written: only report it
+      if (written[q.qid]) { done.push({ type: 'draftDone', qid: q.qid, draftId: written[q.qid].d }); return; }
       try {
         var msg = findLastFrom(q);
         var opts = { htmlBody: toHtml(q.body) };
         var d = msg ? msg.createDraftReply(q.body, opts)
                     : GmailApp.createDraft(q.to, q.subject || 'Re:', q.body, opts);
         written[q.qid] = { d: d.getId(), t: Date.now() };
+        props.setProperty('WRITTEN', JSON.stringify(written));   // saved at once: never written twice
         done.push({ type: 'draftDone', qid: q.qid, draftId: d.getId() });
+        push_('✍️ Draft ready in Gmail: ' + (KIND[q.kind] || q.kind || 'reply') + ' to ' + q.to + ' – check it and press Send.', '✍️ Swiftprime – draft ready', 3);
       } catch (e) {
         done.push({ type: 'draftDone', qid: q.qid, error: String(e) });
+        push_('⚠️ Draft for ' + q.to + ' could not be written: ' + String(e).slice(0, 120), '⚠️ Swiftprime – draft failed', 4);
       }
     });
 
-    // forget remembered drafts older than 30 days
     Object.keys(written).forEach(function (k) { if (Date.now() - written[k].t > 30 * 864e5) delete written[k]; });
     props.setProperty('WRITTEN', JSON.stringify(written));
 
-    // 3) report "done" (3 tries); if it still fails, keep it for the next run
     if (!report_(done)) props.setProperty('UNREPORTED', JSON.stringify(pending.concat(done)));
   } finally {
     lock.releaseLock();
   }
+}
+
+// push to the ntfy app (3 tries)
+function push_(text, title, priority) {
+  var topic = key_('NTFY_TOPIC');
+  if (!topic) return false;
+  for (var i = 0; i < 3; i++) {
+    try {
+      var r = UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        payload: JSON.stringify({ topic: topic, title: title, message: text, priority: priority || 3 }) });
+      if (r.getResponseCode() === 200) return true;
+    } catch (e) {}
+    Utilities.sleep(2000);
+  }
+  return false;
 }
 
 function report_(actions) {
@@ -72,9 +86,8 @@ function report_(actions) {
   return false;
 }
 
-// backup address first, main address if the backup fails
 function panel_(q, payload) {
-  var opts = { headers: { 'x-api-key': key_() }, muteHttpExceptions: true };
+  var opts = { headers: { 'x-api-key': key_('PANEL_API_KEY') }, muteHttpExceptions: true };
   if (payload) { opts.method = 'post'; opts.contentType = 'application/json'; opts.payload = payload; }
   var last;
   for (var i = 0; i < PANELS.length; i++) {
@@ -83,11 +96,10 @@ function panel_(q, payload) {
   throw last;
 }
 
-function key_() {
-  return String(PropertiesService.getScriptProperties().getProperty('PANEL_API_KEY') || '').replace(/[^\x21-\x7E]/g, '');
+function key_(name) {
+  return String(PropertiesService.getScriptProperties().getProperty(name) || '').replace(/[^\x21-\x7E]/g, '');
 }
 
-// newest message FROM the lead, in the given thread or anywhere in the mailbox
 function findLastFrom(q) {
   var best = null;
   function scan(thread) {
@@ -100,7 +112,6 @@ function findLastFrom(q) {
   return best;
 }
 
-// plain text → simple HTML with real, clean links
 function toHtml(text) {
   var esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   esc = esc.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
