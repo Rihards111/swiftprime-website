@@ -430,7 +430,9 @@
   function renderRuns() {
     var r = D.runs || [];
     var fiN = (D.finderInbox || []).length;
-    var fiLine = '<p class="s" style="margin:0 0 8px">Warmerly lead finder: <b>' + fiN + '</b> compan' + (fiN === 1 ? 'y' : 'ies') + ' waiting – the next nightly run checks each website, scores it and writes the personal line (or drops it).</p>';
+    var fiAll = D.finderInbox || [], cnt = function (st) { return fiAll.filter(function (x) { return x.site && x.site.status === st; }).length; };
+    var fiRead = cnt('ok') + cnt('nophotos'), fiBad = cnt('unreachable'), fiTodo = fiN - fiRead - fiBad;
+    var fiLine = '<p class="s" style="margin:0 0 8px">Warmerly lead finder: <b>' + fiN + '</b> waiting · <b>' + fiRead + '</b> websites read' + (cnt('nophotos') ? ' (' + cnt('nophotos') + ' without product photos)' : '') + ' · ' + fiBad + ' not reachable · ' + fiTodo + ' still to read. The server reads each website (text + up to 4 product photos); the 04:37 nightly run looks at them, scores the labels and writes the personal line (or drops it).</p>';
     $('#runs-list').innerHTML = fiLine + (r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
       var src = x.sources ? Object.keys(x.sources).map(function (k) { return k + ' ' + x.sources[k]; }).join(', ') : '';
       var dr = x.dropped != null ? x.dropped + (x.droppedReasons ? ' (' + Object.keys(x.droppedReasons).map(function (k) { return k + ' ' + x.droppedReasons[k]; }).join(', ') + ')' : '') : '';

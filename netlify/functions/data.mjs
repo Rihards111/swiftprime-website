@@ -6,6 +6,7 @@ import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } fro
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { claimReply, releaseReply, applyReply, markDone } from './lib/doorbell.mjs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays } from './lib/warmerly.mjs';
 
@@ -170,6 +171,7 @@ async function applyActions(actions, who) {
       case 'finderDone': {                        // nightly run: remove companies it turned into leads or dropped
         fi = fi || await readJSON('finder-inbox', []);
         const done = new Set((a.emails || []).map((e) => String(e).toLowerCase()));
+        await cleanupPhotos(fi.filter((x) => done.has(x.email)), leads);   // dropped companies' photos go; added leads keep theirs
         fi = fi.filter((x) => !done.has(x.email));
         pushResult = { finderWaiting: fi.length }; break;
       }
@@ -357,6 +359,9 @@ export default async (req) => {
         return json({ ok: true, push: out });
       } catch (e) { return json({ error: String(e.message || e) }, 400); }
     }
+    if (acts.length === 1 && acts[0].type === 'siteReadNow') {   // read the next waiting websites now (manual / test)
+      try { return json({ ok: true, push: await siteReader({ force: true }) }); } catch (e) { return json({ error: String(e.message || e) }, 400); }
+    }
     const WM_ONLY = ['wmTest', 'wmRefresh', 'wmFinderNow', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
     if (acts.length && acts.every((x) => WM_ONLY.includes(x.type))) {   // these save their own data – never wrap them in the leads write
       try {
@@ -388,6 +393,13 @@ export default async (req) => {
     const dqAll = await readJSON('draft-queue', []);
     const recentFail = (x) => x.status === 'failed' && Date.now() - new Date(x.doneAt || x.at).getTime() < 3 * 864e5;
     return json({ draftQueue: dqAll.filter((x) => x.status === 'pending'), draftFailed: dqAll.filter(recentFail) });
+  }
+
+  if (task && url.searchParams.get('photo')) {             // a stored website photo for the nightly run (key-protected)
+    const key = url.searchParams.get('photo');
+    const r = await sitePhotos().getWithMetadata(key, { type: 'arrayBuffer' });
+    if (!r || !r.data) return json({ error: 'no such photo' }, 404);
+    return new Response(r.data, { headers: { 'Content-Type': (r.metadata && r.metadata.type) || 'image/jpeg', 'Cache-Control': 'no-store' } });
   }
 
   if (task && url.searchParams.get('doorbell') === '1') {   // fast path for the Gmail reply doorbell
