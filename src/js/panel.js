@@ -126,7 +126,16 @@
     if (!rows.length) { el.innerHTML = ''; return; }
     el.innerHTML = '<h3 style="font-size:13px;margin:14px 0 6px">By stage (who replies better)</h3><table><tr><th>Stage</th><th>Contacted</th><th>Replied</th><th>Interested</th><th>Brief in</th><th>Concept</th><th>Paid</th></tr>' +
       rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + r[1] + '</td>' + [2, 3, 4, 5, 6].map(function (i) { return '<td>' + r[i] + (r[1] ? ' <span class="muted">(' + pct(r[i], r[1]) + '%)</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
-      '</table><p class="s muted">% = of contacted. Compare only when each stage has about 300 contacted' + (rows.some(function (r) { return r[1] < 300; }) ? ' – too early for now' : '') + '.</p>';
+      '</table><p class="s muted">% = of contacted. Compare only when each stage has about 300 contacted' + (rows.some(function (r) { return r[1] < 300; }) ? ' – too early for now' : '') + '.</p>' + proofLine(leads);
+  }
+  // new / running from recorded proof (server check, 5 Dec rule) – the 100 new vs 100 running test counts these
+  function proofLine(leads) {
+    var live = leads.filter(function (l) { return ['bad_lead', 'dnc'].indexOf(l.status) < 0; });
+    var n = live.filter(function (l) { return l.stageCheckedAt && l.stage === 'new'; }).length;
+    var r = live.filter(function (l) { return l.stageCheckedAt && l.stage === 'running'; }).length;
+    var x = live.filter(function (l) { return l.stageCheckedAt && !l.stage; }).length;
+    var w = live.filter(function (l) { return !l.stageCheckedAt; }).length;
+    return '<p class="s"><b>New / running (proof check):</b> 🌱 new ' + n + ' · 🏪 running ' + r + ' · ❔ no proof yet ' + x + (w ? ' · ⏳ still to check ' + w : '') + '</p>';
   }
 
   // ---------- follow-ups: every email after the first, what it brought ----------
@@ -304,7 +313,7 @@
     var f = D.leads.filter(function (l) { return l.status === 'found'; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
     $('#approve-list').innerHTML = f.length ? f.map(function (l) {
       return '<div class="item"><span class="score s' + esc(l.score) + '">Score ' + esc(l.score || '?') + '</span><div class="grow"><div class="t">' + esc(l.company) + ' <span class="s">· ' + esc([l.niche, l.country, l.campaign].filter(Boolean).join(' · ')) + '</span></div>' +
-        '<div class="s">' + (l.verify ? '<b>Email: ' + esc(l.verify) + '</b> · ' : '') + esc(l.scoreReasons || '') + (l.website ? ' · <a href="' + esc(l.website) + '" target="_blank" rel="noopener">site ↗</a>' : '') + (l.shop ? ' · <a href="' + esc(l.shop) + '" target="_blank" rel="noopener">products ↗</a>' : '') + (l.instagram ? ' · <a href="https://instagram.com/' + esc(String(l.instagram).replace('@', '')) + '" target="_blank" rel="noopener">IG ↗</a>' : '') + '</div>' +
+        '<div class="s">' + (l.stageCheckedAt ? (l.stage ? '<b>' + (l.stage === 'new' ? '🌱 New' : '🏪 Running') + '</b> – ' + esc(l.stageProof || '') : '<b>❔ No proof yet</b> – ' + esc(l.stageNote || '')) + '<br>' : '') + (l.verify ? '<b>Email: ' + esc(l.verify) + '</b> · ' : '') + esc(l.scoreReasons || '') + (l.website ? ' · <a href="' + esc(l.website) + '" target="_blank" rel="noopener">site ↗</a>' : '') + (l.shop ? ' · <a href="' + esc(l.shop) + '" target="_blank" rel="noopener">products ↗</a>' : '') + (l.instagram ? ' · <a href="https://instagram.com/' + esc(String(l.instagram).replace('@', '')) + '" target="_blank" rel="noopener">IG ↗</a>' : '') + '</div>' +
         '<textarea data-line="' + esc(l.id) + '" aria-label="Personal line for ' + esc(l.company) + '">' + esc(l.personalLine || '') + '</textarea></div>' +
         '<div class="row" style="flex-direction:column"><button type="button" class="btn light small" data-approve="' + esc(l.id) + '">Approve</button><button type="button" class="btn small" data-reject="' + esc(l.id) + '">Reject</button></div></div>';
     }).join('') : '<p class="empty">No new leads waiting. The daily task adds them here with a score and a personal line.</p>';

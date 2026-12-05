@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
+import { stageCheck } from './lib/stagecheck.mjs';
 import { claimReply, releaseReply, applyReply, markDone } from './lib/doorbell.mjs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays } from './lib/warmerly.mjs';
 
@@ -360,6 +361,9 @@ export default async (req) => {
     }
     if (acts.length === 1 && acts[0].type === 'siteReadNow') {   // read the next waiting websites now (manual / test)
       try { return json({ ok: true, push: await siteReader({ force: true }) }); } catch (e) { return json({ error: String(e.message || e) }, 400); }
+    }
+    if (acts.length === 1 && acts[0].type === 'stageCheckNow') {   // new/running proof check now (manual / test); ids = only these leads
+      try { return json({ ok: true, push: await stageCheck({ force: true, ids: Array.isArray(acts[0].ids) ? acts[0].ids.slice(0, 6) : null }) }); } catch (e) { return json({ error: String(e.message || e) }, 400); }
     }
     const WM_ONLY = ['wmTest', 'wmRefresh', 'wmFinderNow', 'wmBalanceNow', 'emergencyPause', 'emergencyResume', 'wmSetLimit'];
     if (acts.length && acts.every((x) => WM_ONLY.includes(x.type))) {   // these save their own data – never wrap them in the leads write
