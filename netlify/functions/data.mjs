@@ -2,6 +2,7 @@
 // GET  /api/data             (logged in)  -> everything the panel shows
 // POST /api/data             (logged in)  -> panel actions (status change, reason tag, change log …)
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
+import { applyAngles } from './lib/angles.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -149,6 +150,7 @@ async function applyActions(actions, who) {
         if (!t) { t = { id: f.id || uid(), createdAt: new Date().toISOString(), status: 'found', history: [{ s: 'found', at: new Date().toISOString() }] }; leads.push(t); byId[t.id] = t; }
         const { status, ...rest } = f;
         Object.assign(t, rest);
+        if (rest.facts || rest.factsAuto) applyAngles(t);   // B2 angle points (6 Dec) – recounted whenever facts arrive
         if (status && status !== t.status) setStatus(t, status, { by: who });
         break;
       }

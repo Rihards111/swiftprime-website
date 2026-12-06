@@ -5,6 +5,7 @@
 // no proof found = no stage; the lead gets stageNote saying exactly what could not be matched (shown in the panel).
 // Plain code on the website server – no AI. A few leads per run, so the free public sources are not overloaded.
 import { readJSON, writeJSON } from './common.mjs';
+import { applyAngles } from './angles.mjs';
 import firstNames from './first-names.json' with { type: 'json' };
 const FIRST_NAMES = new Set(firstNames);   // 5,190 real first names (MIT list), non-name words removed
 
@@ -212,14 +213,14 @@ export function nameFromEmail(email) {
 // letter · date · source · text. The nightly run adds the rest (B website text, A own shop + competitors, D reviews).
 export function autoFacts(l, out, html, size, now = new Date()) {
   const today = now.toISOString().slice(0, 10), f = [];
-  if (out.newest) f.push({ letter: 'C', date: out.newest.date, source: 'shop product list', text: out.newest.title ? 'newest product added: "' + out.newest.title + '"' : 'newest product added' });
+  if (out.newest) f.push({ letter: 'C', date: out.newest.date, source: 'shop product list', kind: 'new-product', text: out.newest.title ? 'newest product added: "' + out.newest.title + '"' : 'newest product added' });
   if (out.tsdr) {
     const t = out.tsdr;
-    if (t.curItu && !t.use) f.push({ letter: 'C', date: t.filed, source: 'USPTO record', text: 'trademark "' + t.mark + '" filed as intent to use – launch coming' });
-    else if (t.filed) f.push({ letter: 'C', date: t.filed, source: 'USPTO record', text: 'trademark "' + t.mark + '" filed' + (t.use ? ' (selling since ' + t.use + ')' : '') });
+    if (t.curItu && !t.use) f.push({ letter: 'C', date: t.filed, source: 'USPTO record', kind: 'filing', text: 'trademark "' + t.mark + '" filed as intent to use – launch coming' });
+    else if (t.filed) f.push({ letter: 'C', date: t.filed, source: 'USPTO record', kind: 'filing', text: 'trademark "' + t.mark + '" filed' + (t.use ? ' (selling since ' + t.use + ')' : '') });
   }
-  if (html) { const m = plain(html).match(CHAIN_RE); if (m) { const tx = plain(html); f.push({ letter: 'A', date: today, source: 'own website', text: '"' + tx.slice(Math.max(0, m.index - 40), m.index + m[0].length + 30).trim() + '"' }); } }
-  if (size && size.size === 'big') f.push({ letter: 'D', date: today, source: 'size check', text: 'big producer – ' + size.sizeProof });
+  if (html) { const m = plain(html).match(CHAIN_RE); if (m) { const tx = plain(html); f.push({ letter: 'A', date: today, source: 'own website', kind: 'chains', text: '"' + tx.slice(Math.max(0, m.index - 40), m.index + m[0].length + 30).trim() + '"' }); } }
+  if (size && size.size === 'big') f.push({ letter: 'D', date: today, source: 'size check', kind: 'big', text: 'big producer – ' + size.sizeProof });
   return f;
 }
 
@@ -267,7 +268,7 @@ export async function stageCheck({ force = false, ids = null } = {}) {
   const done = Object.keys(results);
   if (done.length) {   // write only the stage fields onto a fresh copy, so nothing else is overwritten
     const fresh = await readJSON('leads', []); const at = new Date().toISOString();
-    for (const f of fresh) if (results[f.id]) Object.assign(f, results[f.id], { stageCheckedAt: at });
+    for (const f of fresh) if (results[f.id]) { Object.assign(f, results[f.id], { stageCheckedAt: at }); applyAngles(f); }   // B2 points follow every fact change
     await writeJSON('leads', fresh);
   }
   const left = leads.filter((l) => due(l, now)).length - done.length;
