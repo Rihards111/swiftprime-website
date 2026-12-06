@@ -14,7 +14,7 @@ import { checkEmail } from './wording.mjs';
 const CODES = [['PAS', /\bPAS\b/], ['BAB', /\bBAB\b/], ['AIDA', /\bAIDA\b/], ['VF', /Value-First/], ['SP', /Social Proof/], ['DQ', /Direct Question/]];
 export const MOVES = { PAS: ['problem', 'agitate', 'solve'], BAB: ['before', 'after', 'bridge'], AIDA: ['attention', 'interest', 'desire', 'action'],
   VF: ['value'], SP: ['proof'], DQ: ['question'] };
-const NEUTRAL = ['greeting', 'personal', 'intro', 'cta', 'signoff'];
+const NEUTRAL = ['greeting', 'personal', 'intro', 'cta', 'signoff', 'sample'];   // sample = the unsolicited concept + tracked link (C9)
 // Rihards' forbidden hybrid pairs
 export const FORBIDDEN_PAIRS = [['PAS', 'BAB'], ['PAS', 'AIDA'], ['BAB', 'AIDA'], ['VF', 'SP'], ['VF', 'DQ'], ['SP', 'DQ']];
 
@@ -47,8 +47,10 @@ export function checkMoves(email, fw) {
   });
   for (const [a, b] of FORBIDDEN_PAIRS) if (used.has(a) && used.has(b)) hits.push('forbidden mix inside the email: ' + a + ' + ' + b);
   // pure "Social Proof / Direct Question" needs one of the two; a mix needs both of its parts
-  const need = / \/ /.test(fw) ? [] : allowed;
-  if (/ \/ /.test(fw) && !allowed.some((c) => used.has(c))) hits.push('no ' + fw + ' move in the email');
+  // the moves of the framework must all be in email 1; follow-ups continue the same lane and may use fewer (C9)
+  const first = !email.step || email.step === 'email1';
+  const need = !first || / \/ /.test(fw) ? [] : allowed;
+  if (first && / \/ /.test(fw) && !allowed.some((c) => used.has(c))) hits.push('no ' + fw + ' move in the email');
   for (const c of need) if (!used.has(c)) hits.push(fw + ': no ' + c + ' move in the email');
   return { hits, used: [...used] };
 }
@@ -81,13 +83,43 @@ export function fieldsOf(lead) {
 }
 export const render = (t, f) => String(t || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in f && f[k] !== '' ? f[k] : m));
 
+// C9: follow-up slots may carry several approved options ({ step: 'fu1', options: [{ subject, body, parts }, …] });
+// every option is checked as if it were the email (option n is tagged fu1#n)
+export function emailsOf(tpl) {
+  const out = [];
+  for (const e of (tpl && tpl.emails) || []) {
+    if (Array.isArray(e.options) && e.options.length) e.options.forEach((o, i) => out.push({ ...o, step: e.step, tag: e.step + '#' + (i + 1) }));
+    else out.push(e);
+  }
+  return out;
+}
+
+// C9 (Rihards, 6 Dec 2026, 18:54): the job of each slot, same lane as email 1.
+// email 1 has a subject (FLAG = the writer could not make one ≤ 30 – needs Rihards); follow-up 1 = proof / concept
+// step with the tracked link and a "sample" sentence; follow-up 2 = short nudge: only neutral sentences, ends in a question.
+export function checkJob(e) {
+  const hits = [], sn = split(e.body), parts = e.parts || [];
+  if (e.step === 'email1' && !String(e.subject || '').trim()) hits.push('email 1 has no subject');
+  if (String(e.subject || '').trim().toUpperCase() === 'FLAG') hits.push('subject is FLAG – no subject fits in 30 characters, needs Rihards');
+  if (e.step === 'fu1') {
+    if (!/\{\{\s*example_link\s*\}\}/.test(e.body)) hits.push('follow-up 1 has no tracked sample link {{example_link}}');
+    if (!parts.includes('sample')) hits.push('follow-up 1 has no sample / concept sentence');
+  }
+  if (e.step === 'fu2') {
+    const moves = parts.filter((p) => !NEUTRAL.includes(p));
+    if (moves.length) hits.push('follow-up 2 must be a short nudge – no framework moves (' + moves.join(', ') + ')');
+    if (!/\?\s*$/.test(sn[sn.length - 1] || '')) hits.push('follow-up 2 must end with a yes / no question');
+  }
+  return hits;
+}
+
 // One lead, one batch half: render every email and run every check on the rendered text.
 export function checkLead(tpl, fw, angle, lead) {
   const f = fieldsOf(lead), on = lead.personalLineOn !== false && /\bBAB\b|Value-First/.test(fw), out = [];
   const line = String((lead.personalLines && lead.personalLines[angle]) || '').trim();
   if (on && !hasLine(lead, angle)) out.push('personal line ' + (line ? 'is flagged – fix it first' : 'is empty'));
-  for (const e of tpl.emails || []) {
-    const tag = (e.step || 'email') + ': ', raw = [e.subject, e.body, e.ps].join('\n');
+  for (const e of emailsOf(tpl)) {
+    const tag = (e.tag || e.step || 'email') + ': ', raw = [e.subject, e.body, e.ps].join('\n');
     const subject = render(e.subject, f), body = render(e.body, f), ps = render(e.ps, f);
     for (const t of [subject, body, ps]) { const left = String(t).match(/\{\{[^}]*\}\}/g); if (left) out.push(tag + 'not filled in: ' + [...new Set(left)].join(', ')); }
     if (on && e.step === 'email1' && line && !body.includes(line)) out.push(tag + 'the personal line is not in the email');
@@ -109,7 +141,8 @@ export function checkLead(tpl, fw, angle, lead) {
 export function checkHalf(tpl, fw, angle, leads) {
   const tplFails = [...checkFramework(fw, angle)];
   if (!tpl || !(tpl.emails || []).length) return { tplFails: ['no template for this half yet'], leadFails: {} };
-  for (const e of tpl.emails) tplFails.push(...checkMoves(e, fw).hits.map((h) => (e.step || 'email') + ': ' + h));
+  for (const e of emailsOf(tpl)) tplFails.push(...[...checkMoves(e, fw).hits, ...checkJob(e)].map((h) => (e.tag || e.step || 'email') + ': ' + h));
+  for (const s of ['email1', 'fu1', 'fu2']) if (!tpl.emails.some((e) => e.step === s)) tplFails.push(s + ' missing');
   const leadFails = {};
   for (const l of leads) { const f = checkLead(tpl, fw, angle, l); if (f.length) leadFails[l.id] = f; }
   const ids = Object.keys(leadFails);
@@ -119,6 +152,20 @@ export function checkHalf(tpl, fw, angle, leads) {
   }
   return { tplFails: [...new Set(tplFails)], leadFails };
 }
+
+// C9: subject per batch. 'shared' = one neutral subject in both halves (subject not part of the test);
+// 'per-angle' = each half its own angle-fitting subject, and the test is logged as testing angle + subject.
+export function checkSubjects(b) {
+  const t = b.templates || {}, [a1, a2] = b.angles || [];
+  const s = (a) => { const e = ((t[a] || {}).emails || []).find((x) => x.step === 'email1'); return e ? String(e.subject || '').trim() : null; };
+  if (!b.subjectMode) return ['choose the subject mode: shared or per angle'];
+  if (b.subjectMode === 'shared' && s(a1) !== null && s(a2) !== null && s(a1) !== s(a2)) return ['subject mode is shared but the halves have different subjects ("' + s(a1) + '" / "' + s(a2) + '")'];
+  return [];
+}
+export const testedLabel = (b) => (b.subjectMode === 'per-angle' ? 'angle + subject' : 'angle');
+// a half is locked once its first email is out (any lead of the half past "approved" or already in Warmerly)
+const SENT = ['contacted', 'followup1', 'followup2', 'replied', 'interested', 'brief_sent', 'qualified', 'won', 'lost', 'lost_brief', 'recontact', 'bad'];
+export const halfLocked = (leads, b, a) => leads.some((l) => l.batch === b.id && String(l.batchHalf) === String(a) && (SENT.includes(l.status) || l.wmAdded || l.exportedAt));
 
 // Store the result on the batch and on each of its leads (called after routing).
 export function runSelfCheck(leads, batches) {
@@ -136,3 +183,9 @@ export function runSelfCheck(leads, batches) {
 }
 // the hourly import: a batch lead goes out only with a clean self-check
 export const selfCheckOk = (l) => !l.batch || !!(l.selfCheck && l.selfCheck.fails && l.selfCheck.fails.length === 0);
+// can Go be pressed: both halves written, no template-level fail, subject mode fine
+export function goBlockers(b) {
+  const out = [...checkSubjects(b)];
+  for (const a of b.angles || []) { const sc = (b.selfCheck || {})[a]; if (!sc) out.push('angle ' + a + ': not checked yet'); else out.push(...sc.tplFails.map((h) => 'angle ' + a + ': ' + h)); }
+  return out;
+}

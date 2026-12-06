@@ -9,7 +9,9 @@ const lead = (o = {}) => ({ id: 'L1', company: 'Acme', firstName: 'Anna', countr
 const body = "{{greeting}} {{personal_line}} Today the jar tells it alone. A label built on that story says it at a glance. " +
   INTRO.en + " I could show {{companyName}} a version like {{proof_name}}: {{example_link}}. Worth a look?";
 const parts = ['greeting', 'personal', 'BAB:before', 'BAB:after', 'intro', 'BAB:bridge', 'cta'];
-const tpl = { emails: [{ step: 'email1', subject: 'A label for Acme', body, parts }] };
+const FU1 = { step: 'fu1', subject: '', body: 'One more thing on the label idea for {{companyName}}. Here is a {{proof_name}} concept I made unasked, to show the kind of story label I mean: {{example_link}}. Want one for you?', parts: ['BAB:bridge', 'sample', 'cta'] };
+const FU2 = { step: 'fu2', subject: '', body: 'Last note from me on this. If a story-led label for {{companyName}} could be useful at some point, should I send a first sketch over?', parts: ['greeting', 'cta'] };
+const tpl = { emails: [{ step: 'email1', subject: 'A label for Acme', body, parts }, FU1, FU2] };
 
 t(checkFramework('BAB', 2).length === 0, 'BAB allowed for angle 2');
 t(checkFramework('PAS', 2).length === 1, 'PAS not allowed for angle 2', checkFramework('PAS', 2));
@@ -40,11 +42,11 @@ t(selfCheckOk(leads[0]), 'clean batch lead → import allowed');
 t(!selfCheckOk(leads[1]) && /no template/.test(leads[1].selfCheck.fails[0]), 'half without a template → not imported');
 t(selfCheckOk(leads[2]), 'lead outside batches → import as today');
 import { checkMarkers } from '../../netlify/functions/lib/selfcheck.mjs';
-const FU = (b) => ({ emails: [tpl.emails[0], { step: 'fu1', subject: '', body: b, parts: b.split(/(?<=[.!?])\s+/).map((_, i, a) => i === a.length - 1 ? 'cta' : 'BAB:bridge') }] });
+const FU = (b) => ({ emails: [tpl.emails[0], FU1, { step: 'fu2', subject: '', body: b, parts: b.split(/(?<=[.!?])\s+/).map(() => 'cta') }] });
 const fu30 = 'Quick follow-up on the label idea for {{companyName}}. The {{proof_name}} concept shows the kind of story label I mean, and it took two days. Want me to sketch one for you?';
 t(checkLead(FU(fu30), 'BAB', 2, lead()).length === 0, 'follow-up of ~30 words passes (20–45)', checkLead(FU(fu30), 'BAB', 2, lead()));
-t(checkLead(FU('Any thoughts?'), 'BAB', 2, lead()).some((h) => /^fu1: 2 words – must be 20–45/.test(h)), 'follow-up too short flagged');
-t(checkLead(FU(fu30 + ' ' + fu30), 'BAB', 2, lead()).some((h) => /^fu1: \d+ words – must be 20–45/.test(h)), 'follow-up over 45 flagged');
+t(checkLead(FU('Any thoughts?'), 'BAB', 2, lead()).some((h) => /^fu2: 2 words – must be 20–45/.test(h)), 'follow-up too short flagged');
+t(checkLead(FU(fu30 + ' ' + fu30), 'BAB', 2, lead()).some((h) => /^fu2: \d+ words – must be 20–45/.test(h)), 'follow-up over 45 flagged');
 t(checkMarkers('There is a risk the label fails.', 'BAB', false, 2).some((h) => /PAS/.test(h)), '"risk" in a BAB email (angle 2) flagged');
 t(checkMarkers('The risk is a missing Drug Facts panel.', 'Social Proof / Direct Question', false, 4).length === 0, '"risk" on angle 4 not flagged');
 t(checkMarkers('Production is stuck.', 'Value-First', false, 3).length === 1, '"stuck" flagged outside PAS');
@@ -54,4 +56,17 @@ t(checkMarkers('Here is a case study.', 'Mix 8 (BAB + Social Proof)', false, 2).
 t(checkMarkers('Līdzīgi ražotāji to jau dara.', 'BAB', true, 2).length === 1, 'LV "līdzīgi ražotāji" flagged outside Social Proof');
 t(checkMarkers('Here is a sample I made for MILL Coffee & Roasters.', 'BAB', false, 2).length === 0, 'MILL as a sample not flagged');
 t(checkMarkers('MILL Coffee & Roasters, a client of mine, loved it.', 'Mix 8 (BAB + Social Proof)', false, 2).some((h) => /never a client/.test(h)), 'MILL as a client flagged even in Social Proof');
+import { checkJob, checkSubjects, halfLocked, goBlockers, emailsOf } from '../../netlify/functions/lib/selfcheck.mjs';
+t(checkJob({ step: 'fu1', body: 'Here it is.', parts: ['sample'] }).some((h) => /example_link/.test(h)), 'follow-up 1 without the tracked link fails');
+t(checkJob({ step: 'fu2', body: 'Right now it is hard. Want a sketch?', parts: ['PAS:problem', 'cta'] }).some((h) => /no framework moves/.test(h)), 'follow-up 2 with a framework move fails');
+t(checkJob({ step: 'fu2', body: 'Should I send a sketch.', parts: ['cta'] }).some((h) => /yes \/ no question/.test(h)), 'follow-up 2 not ending in a question fails');
+t(checkJob({ step: 'email1', subject: 'FLAG', body: 'x', parts: [] }).some((h) => /FLAG/.test(h)), 'subject FLAG goes to Rihards');
+const opts = { emails: [tpl.emails[0], { step: 'fu1', options: [FU1, { ...FU1, body: FU1.body.replace('One more thing', 'A quick add') }] }, FU2] };
+t(emailsOf(opts).length === 4 && checkHalf(opts, 'BAB', 2, [lead()]).tplFails.length === 0, 'two approved follow-up 1 options – both checked, both pass');
+const b2 = (m, s2) => ({ id: 'b1', angles: [2, 3], subjectMode: m, templates: { 2: tpl, 3: { emails: [{ ...tpl.emails[0], subject: s2 }] } } });
+t(checkSubjects(b2('shared', 'Other subject')).length === 1, 'shared mode with different subjects fails');
+t(checkSubjects(b2('per-angle', 'Other subject')).length === 0, 'per-angle mode allows different subjects');
+t(checkSubjects(b2(undefined, 'x')).length === 1, 'subject mode must be chosen');
+t(halfLocked([lead({ status: 'contacted' })], { id: 'b1' }, 2) && !halfLocked([lead()], { id: 'b1' }, 2), 'half locks after its first email is sent');
+t(goBlockers({ ...b2('per-angle', 'x'), selfCheck: { 2: { tplFails: [] } } }).some((h) => /angle 3: not checked/.test(h)), 'Go blocked until both halves pass');
 console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);

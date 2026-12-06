@@ -276,8 +276,14 @@ function label(r) {
 }
 
 // approved → Warmerly Verify (same check as the Verify page) → Safe: into its campaign · otherwise Rihards' rule
-async function verifyAndImport(leads, links, log, alerts) {
-  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && groupOf(l) && selfCheckOk(l)).slice(0, 40);   // C8: batch leads only with a clean email check
+// C9: a batch lead goes into its half's own Warmerly campaign – only after Go and once that campaign id is set
+function batchTarget(l, settings) {
+  const b = ((settings && settings.batches) || []).find((x) => x.id === l.batch);
+  const id = b && b.goAt && b.status !== 'closed' && (b.wmCampaign || {})[l.batchHalf];
+  return id ? { id, group: (b.lang === 'lv' ? 'LV' : 'EN') + ' batch ' + b.id + ' angle ' + l.batchHalf } : null;
+}
+async function verifyAndImport(leads, links, log, alerts, settings = {}) {
+  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && selfCheckOk(l) && (l.batch ? batchTarget(l, settings) : groupOf(l))).slice(0, 40);   // C8: batch leads only with a clean email check
   const now = new Date().toISOString();
   for (const l of todo) {
     // verify (reuse an earlier result; retry "Unknown – retryable" once a day, max 3 tries)
@@ -295,9 +301,9 @@ async function verifyAndImport(leads, links, log, alerts) {
       delete l.verifyRetry;
       l.verify = lab; l.wmVerdict = lab + ' (' + (res.reason || res.status) + ', ' + (res.confidence ?? '?') + '%)';
     }
-    const group = groupOf(l);
+    const bt = l.batch ? batchTarget(l, settings) : null, group = bt ? bt.group : groupOf(l);
     if (l.verify === 'Safe') {
-      const r = await wm('/campaigns/' + NAME_TO_ID[group] + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links)] } });
+      const r = await wm('/campaigns/' + (bt ? bt.id : NAME_TO_ID[group]) + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links)] } });
       if ((r.added || 0) + (r.skipped || 0) < 1) { alerts.push(['warn', (l.company || l.email) + ': Warmerly did not take it into ' + group + ' (' + JSON.stringify(r) + ')']); continue; }
       l.exportedAt = now; l.campaign = group;
       log.push((l.company || l.email) + ' → ' + group);
@@ -447,7 +453,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   if (settings.cloudHolidays !== false) await step('holidays', () => holidays(settings, log, alerts));
   await step('progress', () => progressSync(leads, snap, log, alerts));
   if (!stopped) {
-    if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts));
+    if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts, settings));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));
     if (settings.cloudFinder !== false) await step('lead finder', () => leadFinder(leads, settings, log, alerts, { force: forceFinder }));
   } else log.push('emergency stop active – no imports, no limit changes');

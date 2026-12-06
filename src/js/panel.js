@@ -363,7 +363,7 @@
   var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
   function batches() { return ((D.settings || {}).batches || []); }
   function batchById(id) { return batches().filter(function (b) { return b.id === id; })[0]; }
-  function batchLabel(b) { return (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1]; }
+  function batchLabel(b) { return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1]; }
   function isUnclear(l) { return l.status === 'on_hold' && /^(TYPE|NICHE) UNCLEAR/.test(l.scoreReasons || ''); }
   function angleCounts(niche, cohort) {
     var n = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -373,6 +373,21 @@
   function renderBatches() {
     var bs = batches(), live = bs.filter(function (b) { return b.status !== 'closed'; });
     var html = live.length ? live.map(function (b) {
+      function tplBlock(b) {      // C9: both halves side by side, subject mode, Warmerly campaign per half, Go
+        var t = b.templates || {}, cols = b.angles.map(function (a) {
+          var x = t[a], em = (x && x.emails) || [];
+          var body = em.length ? em.map(function (e) {
+            var opts = e.options && e.options.length ? e.options : [e];
+            return opts.map(function (o, i) { return '<div class="s"><b>' + esc(e.step + (opts.length > 1 ? ' option ' + (i + 1) : '')) + '</b>' + (o.subject ? ' – subject: ' + esc(o.subject) : '') + '<div style="white-space:pre-wrap">' + esc(o.body || '') + '</div></div>'; }).join('');
+          }).join('') : '<p class="s muted">Not written yet.</p>';
+          var camp = (b.wmCampaign || {})[a];
+          return '<td style="vertical-align:top;width:50%"><b>Angle ' + a + ' ' + ANGLE_NAME[a] + '</b>' + body +
+            '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="campaign id" size="14"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
+        }).join('');
+        var mode = '<select data-subject-mode="' + esc(b.id) + '"><option value="">subject mode…</option><option value="shared"' + (b.subjectMode === 'shared' ? ' selected' : '') + '>shared subject (tests the angle)</option><option value="per-angle"' + (b.subjectMode === 'per-angle' ? ' selected' : '') + '>subject per angle (tests angle + subject)</option></select>';
+        var go = b.goAt ? '<span class="s">✓ Go ' + esc(String(b.goAt).slice(0, 16).replace('T', ' ')) + ' – testing ' + esc(b.tested || '') + '</span>' : '<button type="button" class="btn small" data-tpl-go="' + esc(b.id) + '">Go</button>';
+        return '<details style="margin-top:6px"><summary class="s">Emails of this batch (email 1 + follow-ups)</summary><table><tr>' + cols + '</tr></table><div class="row">' + mode + ' ' + go + '</div></details>';
+      }
       function tplNote(b, a) {   // C8: template-level fails block Go for this half
         var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
         return t && t.length ? '<br><span class="s bad">⚠ Email check: ' + esc(t.join(' · ')) + ' – Go blocked</span>' : '';
@@ -386,7 +401,7 @@
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +
         '<button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="' + (b.status === 'paused' ? 'open' : 'paused') + '">' + (b.status === 'paused' ? 'Resume' : 'Pause') + '</button> <button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="closed">Close</button></div>' +
-        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table></div>';
+        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table>' + tplBlock(b) + '</div>';
     }).join('') : '<p class="empty">No batch open – new leads go to “Leads to approve” as before. Open a batch when the Improver\'s email for it is ready.</p>';
     // Queue summary, grouped by reason; click to see the leads
     var q = D.leads.filter(function (l) { return l.status === 'queued' || isUnclear(l); }), by = {};
@@ -400,6 +415,7 @@
     var nf = NICHES[0][0], cf = 'running', cnt = angleCounts(nf, cf);
     var form = '<h3 style="font-size:13px;margin:12px 0 6px">Open a batch</h3><form id="batch-form" class="row wrap">' +
       '<label>Niche <select name="niche">' + NICHES.map(function (n) { return '<option value="' + esc(n[0]) + '">' + n[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Language <select name="lang"><option value="en">English</option><option value="lv">Latvian</option></select></label>' +
       '<label>Cohort <select name="cohort"><option value="running">running</option><option value="new">new</option></select></label>' +
       '<label>Angle <select name="a1">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
       '<label>vs angle <select name="a2">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
@@ -430,13 +446,15 @@
     e.preventDefault(); var f = e.target;
     if (f.a1.value === f.a2.value) { toast('Pick two different angles'); return; }
     var fws = {}; fws[f.a1.value] = f.f1.value; fws[f.a2.value] = f.f2.value;
-    act([{ type: 'batchOpen', niche: f.niche.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], frameworks: fws, size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
+    act([{ type: 'batchOpen', niche: f.niche.value, lang: f.lang.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], frameworks: fws, size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
   });
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (t.dataset.batchShow) { approveFilter = t.dataset.batchShow; renderApprove(); var s = $('#approve'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }
     if (t.dataset.approveAll) { approveFilter = null; renderApprove(); }
     if (t.dataset.queueShow) { queueOpen = queueOpen === t.dataset.queueShow ? null : t.dataset.queueShow; renderBatches(); }
+    if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }
+    if (t.dataset.campSave) { var inp = document.querySelector('[data-camp-id="' + t.dataset.campSave + '"][data-angle="' + t.dataset.angle + '"]'); if (inp && inp.value.trim()) act([{ type: 'batchCampaign', id: t.dataset.campSave, angle: +t.dataset.angle, campaignId: inp.value.trim() }], 'Campaign saved'); }
     if (t.dataset.batchSet) {
       if (t.dataset.to === 'closed' && !confirm('Close this batch? It takes no more leads; leads not yet approved go back to the Queue. Leads already sent finish their emails.')) return;
       act([{ type: 'batchSet', id: t.dataset.batchSet, status: t.dataset.to }], t.dataset.to === 'closed' ? 'Batch closed' : 'Saved');

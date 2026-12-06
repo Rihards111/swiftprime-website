@@ -14,7 +14,7 @@ const ROUTABLE = new Set(['found', 'queued']);
 const iso = (t) => new Date(t).toISOString();
 
 export function batchName(b) {
-  return (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1];
+  return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1];
 }
 
 function setStatus(lead, status, note, now) {
@@ -56,7 +56,7 @@ export function routeLeads(leads, batches, now = Date.now()) {
       syncLine(l);                                                 // C1: older leads get their line in slot 1
       const fwOf = (b, a) => (b.frameworks || {})[a] || DEFAULT_FRAMEWORK[a];
       // C2: a test angle needs a personal line only if its framework sends one
-      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && b.angles.every((a) => (l.angleScores[a] || 0) >= 2 && (!lineOn(fwOf(b, a)) || hasLine(l, a))));
+      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && (b.lang || 'en') === (l.country === 'LV' ? 'lv' : 'en') && b.angles.every((a) => (l.angleScores[a] || 0) >= 2 && (!lineOn(fwOf(b, a)) || hasLine(l, a))));
       if (fit) {
         const [a, b] = fit.angles, na = half[fit.id + '|' + a] || 0, nb = half[fit.id + '|' + b] || 0;
         l.batch = fit.id; l.batchHalf = na <= nb ? a : b; half[fit.id + '|' + l.batchHalf] = (half[fit.id + '|' + l.batchHalf] || 0) + 1;

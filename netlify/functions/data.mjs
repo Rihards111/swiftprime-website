@@ -4,7 +4,7 @@
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
 import { routeLeads } from './lib/batches.mjs';
-import { runSelfCheck } from './lib/selfcheck.mjs';
+import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
 import { mergeLines, syncLine, editLine, lineToSend } from './lib/lines.mjs';
 import { FRAMEWORKS, DEFAULT_FRAMEWORK, lineAngles } from './lib/frameworks.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
@@ -196,14 +196,45 @@ async function applyActions(actions, who) {
         for (const x of angles) { const f = (a.frameworks || {})[x]; frameworks[x] = FRAMEWORKS[x].includes(f) ? f : DEFAULT_FRAMEWORK[x]; }
         if (!niche || !cohort || angles.length !== 2) throw new Error('batch needs a niche, a cohort and two different angles');
         settings.batches = settings.batches || [];
-        if (settings.batches.some((b) => b.status !== 'closed' && b.niche === niche && b.cohort === cohort)) throw new Error('a batch for this niche and cohort is already open – close it first');
-        settings.batches.push({ id: uid(), niche, cohort, angles, frameworks, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
+        const lang = a.lang === 'lv' ? 'lv' : 'en';     // C9: one template = one language
+        if (settings.batches.some((b) => b.status !== 'closed' && b.niche === niche && b.cohort === cohort && (b.lang || 'en') === lang)) throw new Error('a batch for this niche, cohort and language is already open – close it first');
+        settings.batches.push({ id: uid(), niche, cohort, lang, angles, frameworks, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
         break;
       }
       case 'batchSet': {                          // open ↔ paused, or closed (closed batches take no leads; their unapproved leads go back to the Queue)
         settings = settings || await readJSON('settings', {});
         const b = (settings.batches || []).find((x) => x.id === a.id);
         if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') { b.status = a.status; b[a.status + 'At'] = new Date().toISOString(); }
+        break;
+      }
+      case 'tplSave': {                           // C9: the Improver (or Rihards) saves the template of one half – email 1 + follow-ups 1–2
+        settings = settings || await readJSON('settings', {});
+        const b = (settings.batches || []).find((x) => x.id === a.id), ang = Number(a.angle);
+        if (!b || b.status === 'closed' || !(b.angles || []).includes(ang)) throw new Error('no open batch with that angle');
+        if (halfLocked(leads, b, ang)) throw new Error('angle ' + ang + ' half already sent its first email – template locked; a change needs a new batch');
+        const emails = (a.template && a.template.emails) || [];
+        if (!emails.length) throw new Error('template has no emails');
+        b.templates = b.templates || {}; b.templates[ang] = { emails, savedAt: new Date().toISOString(), by: a.by || 'Improver' };
+        if (a.subjectMode) b.subjectMode = a.subjectMode === 'shared' ? 'shared' : 'per-angle';
+        delete b.goAt;                                // any change needs a new Go
+        break;
+      }
+      case 'tplGo': {                             // C9: Rihards presses Go – only when every check passes for both halves
+        settings = settings || await readJSON('settings', {});
+        const b = (settings.batches || []).find((x) => x.id === a.id);
+        if (!b) throw new Error('no such batch');
+        if (a.subjectMode) b.subjectMode = a.subjectMode === 'shared' ? 'shared' : 'per-angle';
+        runSelfCheck(leads, settings.batches);
+        const block = goBlockers(b);
+        if (block.length) throw new Error('Go blocked: ' + block.join(' · '));
+        b.goAt = new Date().toISOString(); b.tested = testedLabel(b);
+        break;
+      }
+      case 'batchCampaign': {                     // C9: the Warmerly campaign (draft) of one half – its id, set once
+        settings = settings || await readJSON('settings', {});
+        const b = (settings.batches || []).find((x) => x.id === a.id), ang = Number(a.angle);
+        if (!b || !(b.angles || []).includes(ang) || !/^[\w-]{4,64}$/.test(String(a.campaignId || ''))) throw new Error('need batch, angle and a Warmerly campaign id');
+        b.wmCampaign = { ...(b.wmCampaign || {}), [ang]: String(a.campaignId) };
         break;
       }
       case 'health': health = { ...(await readJSON('health', {})), ...(a.health || {}), updatedAt: new Date().toISOString() }; break;
