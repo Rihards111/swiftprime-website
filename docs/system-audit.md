@@ -1,0 +1,313 @@
+# Swiftprime – system audit
+
+Dec 2, 2026 · @Rihards
+
+## At a glance
+
+The lead-to-reply machine runs by itself today; the Improver is designed but not built, and needs about 8 pieces built first. It should be built after the first 300 contacted, around mid to late January (estimate).
+
+- **Runs today:** lead search (04:37), your approval, cloud sync on the website server (hourly: import, progress, daily split, safety stop, holidays; lead finder weekdays 11:00), website reader (:10/:30/:50), 5 campaigns, reply doorbell + Gmail draft writer (every 10 min), evening safety check (17:53), stats (14:23) and the monthly report (1st of the month).
+- **The Improver adds:** a weekly loop. The playbook's diagnosis finds the leak; System part one writes the fix with fixed rules (fact → angle → framework → offer); the subject check limits it to 30 characters; you approve; an A/B test proves it; the winner stays.
+- **Biggest gaps:** the 27 items in "Improver – work list" (A/B tracking, facts A–D, new / running on every lead, batch lock and queues, measuring per version, the diagnosis step). Open tracking stays blind until Warmerly's tracking domain works.
+
+## Today: how one lead moves
+
+A lead needs only one act from you before any email, your approval; everything else runs on a schedule (Stockholm time).
+
+1. **Found** (04:37, nightly lead search): new brands from USPTO trademark filings, plus the Warmerly lead-finder waiting list (US online stores, websites read by the website server since 4 Dec). Novada Garša is used up and Kickstarter is offline. Each lead gets a score (2–3) and a personal line; without email + score + line it is dropped. New / running: from proof by the website server (built 5 Dec, not deployed yet).
+2. **Approved (you, before 12:37):** panel → Leads to approve.
+3. **Imported** (hourly, cloud sync on the website server since 3 Dec – no laptop): email checked with Warmerly's Verify; Safe → imported with its personal example link; Unknown → retried daily up to 3 times; otherwise on hold or bad lead. The lead finder exports up to 20 US companies on weekdays at 11:00. The 12:37 Chrome check is only a second opinion during the test week (3–11 Dec).
+4. **Emailed** (Warmerly): email 1, follow-up 1 (with the tracked MILL example link), follow-up 2. Warmerly allows up to 30 campaign emails a day on the mailbox (follow-ups included; 15 allowed on 5 Dec); the daily split shares them half LV / half EN. Starter plan: no monthly cap.
+5. **Reply** (doorbell, every 10 minutes since 3 Dec): sorts yes / no / later / stop, saves their words, sets reasons, queues the "why no?" draft and pushes to ntfy. The 17:53 evening check is the safety net and also does prices, brief reminders, concept follow-ups, the "later" check-in and silent → lost. The Gmail draft writer writes each draft within 10 minutes; you press Send.
+6. **Yes → you take over:** brief link from the panel → brief form → concepts within 48 h → concept link → price → paid.
+7. **Reported (14:23 daily, stats):** alerts at 100 and 300 contacted per campaign; the monthly report on the 1st.
+
+## Data: where it comes from and who uses it
+
+All data lands in the panel; the stats, the monthly report and the Improver only read the panel, and the Improver checks it against Gmail and Warmerly first.
+
+| Data | Comes from | Status | Used for |
+| --- | --- | --- | --- |
+| Score, source, stage | Nightly lead search | Collected | Targeting split, stage test |
+| Personal line | Nightly lead search | Collected | Email 1; line review |
+| Facts A–D with source letter | Nightly lead search | **Not built** (only the website today) | System part one, steps 1–2 |
+| Email check (Safe / Caution) | Warmerly sync | Collected | List quality |
+| Steps sent (1 / 2 / 3 of 3) | Warmerly sync | Collected | Funnel: contacted |
+| Bounces, spam test | Warmerly | Read when needed | Reply checklist lines 0–1 |
+| Opens | Warmerly | **Not tracked** (paused; check 15 Dec) | Reply checklist lines 2–3 |
+| Reply, which email it answered | Reply check | Collected | "Which email works" |
+| Their own words (quote) | Reply check | Collected | Ideas, angle choice |
+| Why-no reason (1–5) | Reply check | Collected | Reply → interested checklist |
+| Later date | Reply check | Collected | Check-in draft |
+| Brief answers incl. budget | Brief forms | Collected | Price vs budget |
+| Brief / concept / example link opens | Tracked links | Collected | Brief and concept checklists |
+| Price quoted / paid | Reply check / you | Collected | Money, price check |
+| Your speed | Panel, from link times | Collected | Your-speed check |
+| A or B version per lead | Warmerly + panel | **Not built** | Every A/B test |
+| Change log | All workers | Collected | "Never judge a step mid-change" |
+
+## How the Improver works (agreed 5 Dec)
+
+The Improver is not built yet; this is the agreed design, start to end. Each part has one owner, so nothing is decided twice. The status of every piece is in "Improver – work list" below.
+
+**1. Nightly run – finds and prepares every lead (owner: nightly run + website server)**
+
+- Finds leads: USPTO trademark filings, Warmerly lead finder (US online shops), Latvian producers (Novada Garša).
+- Scores the label: 3 = home-made / basic, 2 = semi-pro, 1 = professional → dropped. Running businesses only from a product photo where the label is visible; startups by their filing and email (no product yet).
+- New or running from proof only (website server, no AI): USPTO record · Latvian company register + Novada Garša · shop product dates. A lead without proof is named in the panel, never guessed.
+- Facts A–D, each with letter, date and source: A shelf & competitors · B brand image · C news & speed (new product, launch, filing) · D complaints & trust (reviews, registers, large / cautious producer). Nothing found in a source = left empty.
+- Angle (1 of 4) from the strongest fact: 1 Money / shelf · 2 Status / brand · 3 Time / speed · 4 Risk / mistakes. Tie → 1, 3, 2, 4 (open point B2: "fit to the offer").
+- Big or small producer (open point A2), niche group, first name only from a matching source, personal line written to fit the angle.
+- Where the lead goes: angle = the batch's locked angle → "Leads to approve"; other angle → Queue (re-checked after 21 days); no facts → Queue (re-checked every 30 days).
+
+**2. You approve → cloud import (owner: website server)**
+
+- You approve in the panel. The hourly import verifies the email and imports only leads of the locked batch, half with version A and half with version B, and records which one each got.
+
+**3. Sending and replies (owner: Warmerly, doorbell)**
+
+- Warmerly sends the batch template: email 1, follow-up 1, follow-up 2, with each lead's fields filled in.
+- Replies: the doorbell sorts them within 10 minutes (yes / no / later / stop + their words); the 17:53 check is the safety net.
+
+**4. Measuring (owner: panel)**
+
+- Per email, per version A/B and per cohort (new / running): sent, answered, yes, no, later, stop, clients, plus bounces, spam placement, opens, reply reasons and your line reviews.
+
+**5. Diagnosis – once a week (owner: Improver)**
+
+- Data check: 5 random leads, panel vs Gmail and Warmerly; any mismatch stops it.
+- Find the leak: the funnel step furthest below its target (replied 4% of contacted, interested 30% of replies, brief 50% of interested, concept 90% of briefs, paid 30% of concepts). Too few leads = "too early", no change.
+- Checks in order, stop at the first that fails: 0 list quality (bounce over 2%) · 1 spam · 2 opens · 3 opened but no reply · 4 personal line accuracy · 5 targeting · 6 which email. If the cause is not the email (spam, targeting, brief form, speed), the fix is that, not new text.
+- Writes "which email + why" into the panel.
+
+**6. Writing version B (owner: Improver, System part one rules)**
+
+- One batch = one language + one cohort + one angle (+ size for angle 4) (open point B1).
+- Framework from the angle, offer from the framework; proof matches the niche, otherwise portfolio only.
+- Personal line kept for #3 BAB and #4 Value-First, cleared for all others.
+- Intro line (System part one wording) right before the offer, never sentence 1.
+- Wording by cohort: never as if a startup's product already exists; claims only about what is visible.
+- One template per batch: email 1 + follow-up 1 + follow-up 2; per lead only the lead fields. A and B differ in one tested part.
+- Self-check in code: 50–70 words (45–55 Direct Question) with the fields filled in, subject 30 characters or fewer (counted in code; FLAG goes to you), no forbidden mix, personal line on/off, cohort wording.
+
+**7. You decide (owner: you)**
+
+- In the panel's Improvements section: old and new side by side with the data behind it. Go, or say what to change; it rewrites until Go.
+
+**8. A/B test → winner stays → repeat**
+
+- About 100 sent per version at the same time (about one month per round at 30 emails a day), judged on replies, positive replies and "stop"s. The winner stays; then the next leak, one change at a time.
+
+**What the Improver never does:** search for leads, score or drop them, guess facts, send email, or change Warmerly on its own.
+
+## Progress plan
+
+Each phase starts on a trigger in the data, not on a date; the dates are estimates from the mailbox limit (Warmerly allows up to 30 campaign emails a day, follow-ups included). The pieces to build are listed in "Improver – work list".
+
+| Phase | Trigger | What happens | Estimate |
+| --- | --- | --- | --- |
+| 1. Collect | Now | Campaigns send, replies are sorted, all data lands in the panel. No changes to emails. | Dec |
+| 2. Early warning | 100 contacted in a campaign | Stats sends an alarm only if replies are near zero (run a spam test) or clearly great. | Mid–late Dec |
+| 3. Build | Before 300 contacted | Build the missing pieces (audit section): A/B tracking, facts A–D, angle queues, subject check, Improvements section in the panel. | Late Dec – Jan |
+| 4. First verdict | 300 contacted in a campaign | Stats verdict: reply rate vs 4%, message vs targeting split, top "no" reasons, stage test. | Mid–late Jan |
+| 5. Improver live | Verdict + build done | First diagnosis; first version B written by System part one; you approve. | Late Jan |
+| 6. First test | \~100 sent per version | A vs B judged; winner stays; table row scores. | Feb |
+| 7. Repeat | Every finished test | Next leak, next single change. Stage test result when two stages reach 300 each. | Monthly |
+
+The monthly report on the 1st shows where you are in this table.
+
+## Audit
+
+The collect-and-sort part is solid; 9 pieces must be built before the Improver can run without guessing.
+
+**Solid today**
+
+- One place for all data (the panel); stats, report and Improver all count the same way.
+- Replies sorted the same way every time, with the lead's own words saved.
+- Drafts only, never sent by a worker; clean links through the Gmail script.
+- Legal footer, "stop" handling, privacy policy in EN and LV.
+- Test data removed; change log records every change.
+
+**Must be built before the Improver is live**
+
+| # | Piece | Why it is needed |
+| --- | --- | --- |
+| 1 | A/B version tracking (which lead got A or B) | Without it no test can be judged |
+| 2 | Fact collection A → B → C → D in the nightly run, saved with letter and date | System part one starts from facts |
+| 3 | Angle per lead, batch lock, queues, 21-day and 30-day re-checks | Keeps batches single-angle and facts current |
+| 4 | Subject check with code counting and FLAG handling | Enforces the 30-character rule |
+| 5 | Panel section "Improvements" (old vs new, Approve / Reject) | Your approval step |
+| 6 | Line review buttons (Good / Generic / Wrong product) | Check 4 of the reply checklist |
+| 7 | Version B through a lead field (decided 3 Dec), so Warmerly's own "winner takes over" is never used | Otherwise Warmerly may switch versions before 100 |
+| 8 | Remove the playbook's old "Idea bank" and "Writing and checks" | Only one writing method |
+| 9 | Reply doorbell (Gmail script + Claude API) – built 3 Dec | Drafts within \~10 min instead of at 17:53 |
+
+**Risks**
+
+- **Opens not tracked:** reply checklist lines 2–3 stay "can't tell" until Warmerly's custom tracking domains return.
+- **Volume:** one mailbox, shared by all campaigns; tests take weeks, not days.
+- **Facts A, C, D for new brands:** many pre-launch brands have nothing yet, so more leads will wait under the 30-day rule.
+- **Latvian consent:** 34 of 41 LV leads use personal-style addresses; the DVI answer is pending.
+- Christmas pause on 18 Dec: the holiday retry is built but not live – it must be deployed before 18 Dec, or one Warmerly error that morning means the campaigns don't pause.
+
+## Decisions still open
+
+Rihards decided four points on 3 Dec 2026; two are still open, and neither blocks today's sending.
+
+**Decided 3 Dec 2026**
+
+- **Reply doorbell:** built and live. A Gmail script sorts each reply within 10 minutes with Sonnet 5.5; notifications go to ntfy, not email. The 17:53 evening check is the safety net: it handles only replies that are 30+ minutes old and still unhandled, and claims each one first.
+- **Version B into Warmerly:** Warmerly's own versions are not used, because the version with the most replies takes over on its own. The tested part (opener or subject) sits in a lead field, like the personal line. Step 1 gets that field once, with Rihards' OK. The Improver writes version B into the panel; Rihards presses Go or says what to change, and it rewrites until Go. After Go, the cloud import gives half the new leads A and half B and records which one each got.
+- **Length:** the greeting counts toward the 50–70 words (45–55 for the Direct Question); sign-off, footer and P.S. do not.
+- **Build order:** 1. A/B through the lead field, with tracking per version · 2. facts A → B → C → D with letter and date, plus the 30-day and 21-day re-checks · 3. subject check in code with FLAG · 4. the "Improvements" section in the panel; the playbook's old sections are removed only at go-live · 5. line review buttons.
+- **Product photo is a must (decided 5 Dec):** a lead can only be qualified (scored) from a product photo where the label can be seen. A logo, banner, lifestyle shot or unlabelled product doesn't count. Today such leads get score 2 "labels not visible" as a placeholder; that ends with the clean-up: the website reader learns to pick real product photos (more product pages, single-product shots, also on non-Shopify shops). Still to decide: what happens to a lead that still has no usable product photo (drop or hold).
+- **Photo rule is for running businesses only (decided 5 Dec):** a startup before launch (e.g. a USPTO filing) has no product yet, so it qualifies by its filing and email, without a photo.
+- **Who does what – nightly vs. Improver (decided 5 Dec):** the nightly run owns score, facts A–D (with letter and date), angle and stage (new / running). The Improver does no searching and no scoring or dropping: it reads those and only chooses framework → offer → personal line on/off → writes.
+- **Personal line (decided 5 Dec):** the nightly run always writes it. The Improver keeps it when the batch framework needs it (#3 BAB, #4 Value-First) and clears the field otherwise. The Warmerly email of a "no personal line" batch has no `{{personal_line}}` in it, so a cleared field leaves no gap.
+- **Cohort new / running – proof only, no guessing (decided 5 Dec, 17:08; replaces the Wayback rule):** every lead gets new or running from a recorded date, never from a guess. **USPTO:** the trademark record. Filed "intent to use" with no statement of use = not selling yet → **new**; a first-use date under 12 months ago → **new**; 12 months or more → **running**. **Latvian companies** (Novada Garša, LV emails – all already selling): the public company register date. Registered under 12 months ago → **new**, 12 months or more → **running**. **Warmerly lead finder** (US online shops – all already selling): the oldest product publish date in the shop (Shopify / WooCommerce), otherwise the US state company register date. Under 12 months → **new**, 12 months or more → **running**. Any product or proof older than 12 months = running. The website server checks this for every lead (no AI) and stores the stage, the proof (e.g. "USPTO: intent to use, filed 25 Jul 2026") and the check date. A lead it cannot match to a record is named in the panel, never guessed. Wayback website age is not used to decide. Still open: which Warmerly campaign gets which cohort, and the counter in the panel (new X/100 · running X/100).
+- **Every change is saved to GitHub at once (decided 5 Dec):** after each code change it is pushed to the GitHub branch "waiting", so nothing is lost if a chat session ends. That branch is never built (Netlify, checked 5 Dec: only main is deployed; previews only for pull requests, and none are opened). Deploy day = merge "waiting" into main, only with Rihards' OK (15 credits).
+- **Saved in the same reply (decided 5 Dec, 17:26):** every decision goes into this doc in the same reply where Rihards makes it, and every reply that changes something ends with one line "Saved: …". Code changes go to GitHub "waiting" at the same time.
+- **Queue (decided 5 Dec):** when the nightly run finds a lead whose angle isn't the batch's locked angle, or a lead with no facts, it goes straight into a Queue section in the panel, not into "Leads to approve". Angle waiting → re-check after 21 days; no facts → re-check every 30 days (the nightly run redoes the facts). The import takes only leads of the locked batch angle.
+- **What the Improver writes (decided 5 Dec):** per batch, one template (email 1 + follow-up 1 + follow-up 2) = version B, sent to Rihards for Go. Per lead, only the lead fields (personal line if on, and any per-lead fact line). A and B differ in one tested part; half the leads get each. Word count (50–70 / 45–55) is checked on each lead's email with its fields filled in.
+- **Intro line (decided 5 Dec):** the wording agreed in System part one is used; the live emails change to it only with Rihards' OK.
+
+**Still open**
+
+- [ ] **Follow-ups:** System part one writes email 1. When the diagnosis points at follow-up 1 or 2, does the same system write that email too?
+- [ ] **DVI question:** sent? The answer decides the 34 Latvian leads with personal-style addresses.
+- [x] **Cohort check for USPTO leads (from the 5 Dec samples):** Wayback marked all 14 checked sites "running", even USPTO "early brands" (Klar & Co site since 2021). Proposal: USPTO leads use the trademark filing basis (TSDR): intent-to-use = new, a first-use date over 12 months ago = running; Wayback for all other leads. Example: Bees' Pantry was scored "likely pre-launch", but TSDR shows first use Jan 2024.
+- [ ] **Angle tie-break vs. fit:** the tie-break (Money → Time → Status → Risk) puts almost every startup in angle 3, because a filing is always a C fact. Angles 2 and 4 only won in the samples where fit to the offer was judged by hand (Klar & Co, Sunbug). Decide: make "fit to the offer" a written rule, or keep the tie-break as it is.
+- [ ] **"Big producer" rule:** "more than 30 products" makes a one-person herbalist (Kerstin's, 81 products) a big producer. Needs a better test (e.g. retail chains / private label / staff size).
+- [ ] **Nightly labels can be wrong:** Klar & Co was called an "early brand"; its site says it makes private-label lines for major retail chains.
+- [ ] **Old personal lines:** every current personal line ends with "…stand out even more on the shelf" (angle 1 wording), also for startups with no shelf. They must follow the lead's angle.
+- [ ] **First names (worker review):** all 6 sample leads had no first name, so every greeting falls back. Proposal: the nightly run fills the first name only from a source tied to that email: the email's own name part (joseph@… → Joseph), the trademark filing's signatory, or the website's About/contact page. No sure match → fallback greeting (EN "Hi there," / LV "Labdien!"), never a guess.
+- [ ] **Proof must match the niche (worker review):** MILL coffee is weak proof for a sunscreen brand. Proposal: Social Proof uses a sample piece from the same niche group (food & drink / cosmetics & skin care / other); if none exists, the offer is the portfolio only. Rihards decides whether to make one sample piece per niche group.
+- [ ] **Wording by cohort (worker review):** for new / intent-to-use leads never write as if the product already exists or sells ("on a jar" → "how Ferment To Be could look on a label"). For brand facts say only what the site visibly shows ("your site shows…"), never who uses it unless the site says so. Add both to the self-check (step 6).
+- [ ] **Score on paper vs. real replies (worker review):** the samples are judged on paper only; the 100 new vs. 100 running test decides what really works.
+
+**Idea for later (3 Dec 2026)**
+
+- **Gated brief form:** the first answer (e.g. product type) decides which questions, examples and wording the client sees next. Start when there are enough filled briefs (about 30 per product type) to see which questions and answers matter, and once targeting is decided. Google Forms can do it with "go to section based on answer"; our own form on swiftprimedesign.com would also show where people quit.
+
+**Next deploy – waiting list** (one deploy, 15 credits, Rihards is asked before it goes out; must be live before 18 Dec)
+
+- [ ] Warmerly retry + Christmas pause retry: every Warmerly request retried up to 3 times; the holiday pause only counts as done when every campaign paused, otherwise retried hourly until 11:00, then the ⛔ push
+- [ ] Thank-you draft after a "why no?" answer (approved 4 Dec): once per lead, never after "stop", draft only. EN: "Hi {{firstName}}, / Thank you for taking the time to answer – it really helps me improve. / Rihards" · LV: "Labdien, {{firstName}}! / Paldies, ka veltījāt laiku atbildei – tas man ļoti palīdz uzlaboties. / Rihards" (sign-off and footer added as on every draft)
+- [ ] Remove the panel's own "draft ready" push (the Gmail draft writer sends it itself since 4 Dec) so it never comes twice
+- [ ] "Talk later" draft when a reply moves the lead to "later" (approved 4 Dec): once per lead, never for stop. EN: "Hi {{firstName}}, / Thanks for letting me know – I'll get back to you around {{date}}. / Rihards" · LV: "Labdien, {{firstName}}! / Paldies, ka atbildējāt – atkal sazināšos ap {{date}}. / Rihards" (LV date like 30.03.2027)
+- [ ] "Brief received" draft when a lead becomes "Brief in" (approved 4 Dec): EN: "Hi {{firstName}}, / Thank you – I've got your brief. You'll have 2 concepts within 48 hours. / Rihards" · LV: "Labdien, {{firstName}}! / Paldies – brīfu saņēmu. 48 stundu laikā saņemsiet 2 koncepcijas. / Rihards"
+- [ ] "Brief filled" push to the phone: "📋 \<company> filled the brief – make 2 concepts within 48 h"
+- [ ] New / running proof check (A1, built 5 Dec)
+- [ ] After the deploy: save the three new texts in the panel's reply rules; Rihards updates one line (KIND labels) in the Gmail draft writer; the 17:53 check learns the new drafts; the nightly run stops setting the stage itself
+- [ ] Code for all of the above is on GitHub branch "waiting" (commits up to 649eb16); deploy = merge into main with Rihards' OK
+
+## Improver – work list (5 Dec)
+
+The full list of what makes the batches and emails stronger, in the agreed order. Status is kept up to date here. Decisions behind each item are in Decisions above.
+
+**Rihards' final Improver prompt (5 Dec) – what changed after review:** the writing part stays (fact → angle → framework → offer → personal line → intro → 50–70 words → subject ≤ 30 in code). Moved out of the Improver to the nightly run: scoring, dropping, intake checks, facts A–D, angle, stage. Changed: the Improver writes one template per batch (email 1 + follow-up 1 + follow-up 2) plus lead fields, not full emails per lead, so the A/B test stays clean. Removed: the 60 emails/month cap (not a Warmerly limit; Starter = no monthly cap, Warmerly allows up to 30 campaign emails a day on the mailbox; the daily split owns sending limits).
+
+**A. Lead data – decides which batch a lead lands in**
+
+- [ ] A1 New / running from proof only (USPTO record · Latvian register + Novada Garša · shop product dates) – BUILT, on GitHub "waiting", not deployed. Open holes: Klar & Co comes out new (fixed by A3), US shops without public product dates, Mežinieki needs its reg. nr
+- [ ] A2 "Big producer" from proof only (decided 6 Dec, 11:02): Latvian company with 10+ employees (latest annual report, official open data) = big; US company = big only when its own site says it sells in retail chains, makes private label or does manufacturing for others. No proof = small. Product count is no longer used. Status: BUILT 6 Dec, on GitHub "waiting" (54fe68c), not deployed. Real data: 25 of 33 Latvian companies have official employee numbers, 1 is big (ZS Kotiņi, 37 employees in 2025); 8 file no annual report (mostly farms) = small. US: Klar & Co comes out big (its site: "Private label for major retail chains").
+- [ ] A3 Company type from proof (decided 6 Dec, 11:21 + 11:25): only own product brands get in. Dropped: resellers / shops of other brands, service businesses (salon, agency, spa, consultant) and manufacturers / private label (e.g. Klar & Co) – no separate list, so the system stays simple. Type not clear from the site = Queue, never guessed. The nightly run quotes the sentence it based the type on; USPTO leads without a website = own brand when the filing lists goods. The three signs: own brand (who gets in) · early or established from A1 (which batch) · big or small from A2 (only angle 4: Direct Question vs Social Proof). A and B are two email versions inside one batch, half the leads each. Status: decisions taken, not built
+- [ ] A4 First names only from a matching source (email name part, trademark signer, About page); otherwise the fallback greeting
+- [ ] A5 Niche group on every lead (food & drink / cosmetics & skin care / other)
+- [ ] A6 Facts A–D saved with letter, date and source on every lead
+- [ ] A7 Fact sources the cloud can reach (bigger website reader, official APIs, Apify) – LAST, after everything else for the Improver
+
+**B. Batch rules – make a test mean something**
+
+- [ ] B1 Batch lock = language + cohort + angle (+ size for angle 4)
+- [ ] B2 Decide "fit to the offer" vs. the strict tie-break (today almost every startup lands in angle 3)
+- [ ] B3 Leads go to the Queue section when their angle does not match the batch or they have no facts
+
+**C. Email rules – how good each email reads**
+
+- [ ] C1 Personal lines follow the lead's angle (today all say "…on the shelf")
+- [ ] C2 The Improver clears the personal line when the framework does not use it
+- [ ] C3 Proof matches the niche (same-niche sample, otherwise portfolio only)
+- [ ] C4 Rihards decides whether to make one sample piece per niche group (cosmetics first)
+- [ ] C5 Wording by cohort: never write as if a startup's product already exists or sells
+- [ ] C6 Claims only about what is visible ("your site shows…")
+- [ ] C7 Intro line in the System part one wording in the live emails
+- [ ] C8 Self-check in code: words, subject ≤ 30, no forbidden mix, personal line, cohort wording
+- [ ] C9 One template per batch for email 1 + follow-ups 1–2; decide whether System part one also writes the follow-ups
+
+**D. Measuring – what the Improver needs to improve the emails**
+
+- [ ] D1 Numbers per email split by version A/B and by cohort (needs the A/B field and the stage on every lead)
+- [ ] D2 Bounce rate per batch connected to the diagnosis (check 0)
+- [ ] D3 Spam placement score and the DNS "warn" checked (check 1)
+- [ ] D4 Open tracking on – tracking domain verified (checks 2–3)
+- [ ] D5 Line review buttons – Rihards marks wrong personal lines (check 4)
+- [ ] D6 Reply reasons counted per batch (check 5: wrong leads vs. wrong email)
+- [ ] D7 One diagnosis step that runs checks 0–6 in order and writes "which email + why" into the panel – the Improver's input
+
+**E. The test**
+
+- [ ] E1 100 new vs. 100 running, then the A/B versions (about one month per round at 30 emails a day)
+
+The per-email table with sent / answered / yes / no / later / stop and a verdict already exists in the panel; D1–D7 connect it to the diagnosis.
+
+**Other things found in the 5 Dec audit (not decided yet – for the clean-up after the test week)**
+
+- Holidays are handled in 4 places (server 06:00, 12:41 Chrome worker, 08:35 and 19:13 reminders); the server should be the only one.
+- Stale reminders: 08:35 "laptop on for 12:37", 19:13 "laptop at 12:41", and the Warmerly checks of 4 Dec and 8 Dec still assume the Free plan.
+- The 12:37 test-week check compares nothing (it looks for cloud verdicts that only appear after a final verdict).
+- Three fields for one result: verify / wmVerdict / verifyCheck.
+- Two push channels: ntfy (server) and the Claude app (scheduled tasks); proposal: all alerts through ntfy.
+- Reply texts live in two places: the 17:53 prompt and the panel's reply rules.
+- "approved" means two things: 104 of 110 approved leads are already in Warmerly; proposal: a status "in Warmerly".
+- Kickstarter / Indiegogo are dead sources; old code paths (CSV export, push to Warmerly, old finder add, panel inbox tool) can go.
+- Live emails break System part one limits: US email 1 about 86 words, follow-up 2 subjects 42–45 characters, intro line worded differently.
+- Score meaning differs by source (USPTO = email type, lead finder / Novada = labels); 5 leads with score 1 sit in the panel.
+- Website reader picks logos or unlabelled photos on non-Shopify shops (11 of 13 score-2 leads on 5 Dec).
+- Brief form scripts' code has never been seen.
+- Still to test: doorbell steps yes / later / stop from the test address, then delete the test lead test-doorbell-2 (ask first); first real Safe import; real holidays on 18 Dec.
+
+**Sample emails from real leads (5 Dec, rated good by Rihards and his worker)** – reference for the Improver. Intro line = System part one wording. Worker's fixes still to apply: first names, proof per niche (Sunbug), "could look on a label" for startups, "your site shows…" for DMglamour.
+
+- Running · LV · angle 1 · #1 PAS · Sabiles Sidrs · subject "Jūsu sidrs plauktā" · 59 words: "Labdien! Redzēju, ka Sabiles un Gardener's sidri ir nopērkami lielajos tirdzniecības tīklos. Veikala plauktā pircējs izvēlas dažās sekundēs, un pat lielisks produkts var palikt nepamanīts, ja etiķeti nenolasa ātri. Esmu Rihards, dizainers, kas veido etiķetes un iepakojumus maziem ražotājiem. Varu bez maksas sagatavot 3 punktu plaukta mini-auditu vienai pudelei: ko pircējs ierauga pirmo, otro un trešo. Vai tas noderētu?"
+- Running · EN · angle 2 · #3 BAB · DMglamour · subject "Before and after" · 68 words: "Hi {{firstName}}, Your Diamond Top Coat and 5in1 Rhinestone Gel are made for nail artists who work on clients every day. Before: pros choose DM once they've tried the gels. After: they recognise it as a pro brand at first glance, before they've tried anything. I'm Rihards, a designer who makes labels and packaging for small producers. Can I send you a few before/after examples from small producers?"
+- Running · EN · angle 3 · #4 Value-First · Kerstin's Nature Products · subject "2 label ideas in 48h" · 63 words: "Hi {{firstName}}, I saw the new Wild Lettuce capsules you added in October. With over 80 remedies, every new product also needs its own label, and that step can slow a launch down. I'm Rihards, a designer who makes labels and packaging for small producers. I can make 2 initial label concepts for the capsules within 48 hours, with no obligation. Should I?"
+- Running · EN · angle 4 big · #6 Direct Question · Klar & Co · subject "Quick question" · 53 words: "Hi {{firstName}}, I saw Klar & Co filed the DERMAÉON skin care trademark this summer, and that you develop private label lines for major retail chains. I'm Rihards, a label designer. When a new line or retail program starts, who handles the label and packaging design: your own team or an outside agency?"
+- New · EN · angle 3 · #4 Value-First · Ferment To Be · subject "Labels before launch" · 70 words: "Hi {{firstName}}, I saw you filed the Ferment To Be trademark for fermented vegetables in July. Before the first jar reaches a shelf, the label is often one of the last things ready. I'm Rihards, a designer who makes labels and packaging for small producers. I can make 2 initial label concepts within 48 hours, with no obligation, so you see Ferment To Be on a jar early. Shall I?"
+- New · EN · angle 4 small · #5 Social Proof · Sunbug · subject "Sunbug's first label" · 67 words: "Hi {{firstName}}, I saw you filed the Sunbug trademark for sunscreen in July. In the US, sunscreen is an over-the-counter drug, so its label needs an FDA Drug Facts panel, and a mistake means a costly reprint. I'm Rihards, a designer who makes labels and packaging for small producers. I can share a concept piece I made for MILL Coffee & Roasters and my portfolio. Want them?"
+- Not filled with reachable facts: running angle 4 small (no D facts – reviews are on Amazon / Etsy) and new angle 2 (startup brand facts are on Instagram / TikTok).
+
+## Change log
+
+Every change, addition and decision to the system is recorded here, newest first; this doc is the source of truth when the Improver is built.
+
+| Date | What changed | Why / effect |
+| --- | --- | --- |
+| 6 Dec | A3: manufacturers / private label are dropped too (no separate list) | They would need their own batch and offer; mixing them in would slow and muddy the own-brand A/B tests. Rihards wants the system simple |
+| 6 Dec | A3 decided: own product brands are the target; resellers dropped; service businesses dropped; unclear type → Queue. Manufacturers / private label still open | Klar & Co was labelled an early brand but makes private label for retail chains. Own brands are where size and stage can be read correctly and the offer fits best |
+| 6 Dec | A2 built (NOT deployed, GitHub "waiting" 54fe68c): the server's new/running check now also sets big/small with its proof – LV employees from the official annual report data (data.gov.lv), US from the company's own site (retail chains, private label, manufacturing; also one "where to buy / stockists" page). Panel shows 🏭 Big / Small with the proof | Tested: 16 of 16 cases right on real data (10 new/running + 6 big/small). 33 Latvian companies checked: 1 big (Kotiņi, 37), 24 with 1–6 employees, 8 without a report = small |
+| 6 Dec | A2 decided: big producer = Latvian company with 10+ employees; US = own site says retail chains / private label / manufacturing; no proof = small. Replaces "more than 30 products" | Product count made a one-person herbalist (81 products) "big". Big decides Direct Question vs Social Proof in angle 4 |
+| 5 Dec | Doc checked against everything agreed today: "How the Improver works" written start to end (replaces "With the Improver live"); outdated facts fixed (import is the hourly cloud sync, replies by the doorbell, 30 emails a day, stage from proof, 18 Dec risk); deploy waiting list completed (talk-later and brief-received drafts with texts, brief-filled push, new/running check, after-deploy steps); 5 Dec audit findings and the 6 real-lead sample emails added; "Saved:" rule added | Rihards asked for proof that nothing agreed is lost; these were only in the chat or out of date |
+| 5 Dec | All undeployed code pushed to the GitHub branch "waiting" (5 commits: the waiting bundle + the new/running check); main unchanged | Code in the chat's workspace could be lost if the session ends; GitHub keeps it. No deploy, no credits |
+| 5 Dec | New/running proof check built (NOT deployed – in the waiting bundle): server checks 6 leads every :20/:40 (skips 04:xx), sources = USPTO record, Novada Garša data (reg. nr + selling since), Latvian company register (data.gov.lv), Shopify/WordPress product dates. Panel shows the stage with its proof and a counter (new · running · no proof yet). A lead without proof is named with the reason. Push once a day if USPTO records can't be read from the server | Tested on real data: all 33 Latvian reg. numbers matched the register; 10/10 test cases right. Known limits: the USPTO check judges the filed brand (Klar & Co comes out new); US shops not on Shopify/WordPress have no public product dates; Mežinieki needs its reg. nr (3 companies with that name) |
+| 5 Dec | Cohort rule decided: proof only (USPTO trademark record · Latvian company register date · shop product dates or US company register), no unknowns guessed; replaces the Wayback rule. Build started | Wayback marked all 14 checked sites running and only shows website age, not when sales started. The 100 new vs. 100 running test needs a correct label on every lead |
+| 5 Dec | 9 open points added from the real-lead samples and the worker review: cohort check for USPTO leads, tie-break vs. fit, big-producer rule, wrong nightly labels, old personal lines, first names, proof per niche, wording by cohort, paper vs. live test (nothing built) | 6 real leads ran through System part one (6 emails, 3 batches could not be filled: running angle 4 small, new angle 2, and new angle 4 only by judgment). These points decide how good the Improver's emails can get |
+| 5 Dec | Improver decisions recorded (nothing built): nightly owns score / facts A–D / angle / stage; photo rule only for running businesses; personal line keep-or-clear by framework; cohort by Wayback Machine (12 months); Queue section in the panel (21 / 30-day re-checks); Improver writes one batch template + lead fields; intro line from System part one | Review of Rihards' final Improver prompt: it mixed lead-search jobs (scoring, dropping, intake) into the Improver and wrote full emails per lead, which breaks the per-batch A/B test. One owner per decision now |
+| 5 Dec | Decision recorded: a product photo with a visible label is required to qualify a lead (nothing built yet) | First nightly run with the website reader (5 Dec): 11 of 13 score-2 lead-finder leads were scored without any label seen (the reader stored logos or unlabelled photos). Fix goes into the clean-up deploy, asked first |
+| 4 Dec 2026 | Day-1 verdict of the cloud system: core sending loop PASSED (daily split 7 = LV 3 + EN 4 matched Warmerly limits; 6 sent, EU had nothing queued; hourly sync ran; 19 leads' progress correct, none backwards; 11:00 lead finder exported 20 → 19 new; morning safety check ok; drills passed; doorbell + draft writer + ntfy working after today's fixes) | NOT PASSED: nightly could not open lead-finder websites (fixed today with the website reader, first run tonight); 12:37 second opinion compared nothing (no cloud verdicts exist yet). NOT TESTED YET: first real Safe import (6 leads stuck on Unknown, 2 of 3 tries), bounce re-check (no bounce), real holidays (18 Dec), doorbell steps yes / later / stop |
+| 4 Dec 2026 | P.S. changed in Warmerly, all 5 campaigns (6 emails, 14:55): EN "P.S. Not for you right now? Just reply "no" – that's completely fine." · LV "P.S. Ja tas nav aktuāli, vienkārši atbildiet „nē“ – tas ir pilnīgi normāli." Footer "stop" opt-out unchanged (legally required). Verified in the 15:01 snapshot | Before, "stop" was the only answer offered, so people who meant "not for me" became Do not contact and gave no reason. Now "no" → one "why no?" question → thank-you draft; "stop" stays the opt-out. Compare no/stop counts before and after this date |
+| 4 Dec 2026 | Gmail draft writer fixed (v2, in the work Google account; official copy tools/draft-writer.gs): backup address first, never writes a draft twice, retries its report, pushes "draft ready" to ntfy itself (script property NTFY\_TOPIC) | Most of its runs failed (Google could not reach swiftprimedesign.com): late and double drafts, no "draft ready" push. Tested 4 Dec: "no" → push + draft + draft-ready push all arrived |
+| 4 Dec 2026 | Rule: deploys are batched. No deploy without asking Rihards first; changes are collected and deployed together (about one a day unless something is broken); each ask lists what is in it and the cost (15 credits) | 49 production deploys from Claude's side 20 Nov – 4 Dec (≈735 credits), 13 of them on 3–4 Dec; several could have been one |
+| 4 Dec 2026 | Site reader built: the website server (schedule :10/:30/:50 every hour, 4 companies a run, skips 04:xx) reads each lead-finder company's homepage + shop pages (Shopify / WooCommerce product lists, or product links), saves the text and up to 4 product photos; nightly run (04:37) instructions changed for source 0 only: no website visits, it looks at the stored photos and scores the labels from them | 4 Dec 04:37 run could not open any website (Claude's web tool needs a person's OK for addresses from data; nobody awake). Before this, lead-finder scores came from page text only, not from the labels. Failed sites retried next day, then "not reachable". Photos of dropped companies deleted, of added leads kept. Cost \~15 credits deploy + est. 10–30 credits/month |
+| 3 Dec 2026 | Drill – holiday pause/resume (23:20): NOT PASSED on 1st try, PASSED on retry | 1st try: Warmerly API errors on reading the campaigns, so nothing was paused (nothing left paused either). Retry: all 5 paused, then resumed. Weak spot: the real holiday run has no retry and marks the day done even when it fails – fix proposed, waiting for Rihards' OK |
+| 3 Dec 2026 | Drill – automatic stop (23:16): PASSED | Hourly check found the test problem, paused all 5 campaigns, ⛔ push sent; all 5 resumed |
+| 3 Dec 2026 | Drill – manual stop (23:15): PASSED | All 5 campaigns paused, ⛔ push sent, all 5 resumed |
+| 3 Dec 2026 | Decisions on the Improver recorded (see Decisions: A/B through a lead field, greeting counts toward length, build order 1–5) | Build starts after the test week and the clean-up, before 300 contacted |
+| 3 Dec 2026 | EN – running businesses started in Warmerly (3 leads queued, first sends 4 Dec 09:00 New York) | Third group of the stage test is now sending; joins the English side of the daily split |
+| 3 Dec 2026 | ntfy fixed: pushes are sent as JSON | Before this, every push with an emoji or "–" in its title was silently dropped (reply pings, warnings, stop alerts) |
+| 3 Dec 2026 | 17:53 evening reply check changed to safety net | Handles only replies 30+ min old that the doorbell has not handled; claims each reply first; does not re-report replies already pushed |
+| 3 Dec 2026 | Reply doorbell built: Gmail script "Swiftprime Doorbell" (work account, every 10 min) + panel claim/apply + rulebook in panel settings (Sonnet 5.5) | Replies sorted and pushed within \~10 min; panel guards: never backwards, no draft for dnc, "why no?" once, no past check-back dates; duplicate drafts refused; "draft ready" push when the Gmail draft writer finishes |
+| 3 Dec 2026 | Warmerly reply ping changed to backup only | Pings only if a reply is still unsorted after 30 min |
+| 3 Dec 2026 | Cloud sync (website server, hourly, no laptop): Warmerly API snapshot, verify + import, progress sync, daily split LV/EN, lead finder, holidays, safety stop, health section in the panel, ntfy alerts | Replaces the laptop/Chrome 12:37 sync; test week 3–11 Dec with the 12:37 Chrome worker as second opinion only |
+| 3 Dec 2026 | Bounce rule: invalid address → bad lead; valid address → "our sending blocked" alert; cannot tell → on hold | Bounces during the domain suspension were authentication blocks, not bad addresses |
+| 3 Dec 2026 | Holiday reminders merged into one scheduled task | 16 separate reminder tasks disabled, not deleted |
