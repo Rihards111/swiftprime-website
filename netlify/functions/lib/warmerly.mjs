@@ -258,6 +258,9 @@ function wmLead(l, group, links) {
   const o = { email: l.email, companyName: String(l.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(),
     customVars: { personal_line: l.personalLine || '', example_link: exampleUrl(l, links), website: l.website || '' } };
   if (group !== 'LV – bez vārda') o.firstName = l.firstName || (group.startsWith('LV') ? '' : 'there');
+  // A4 (Rihards 6 Dec): English emails greet by name only with proof, otherwise just "Hi,".
+  // Used once the English templates start with {{greeting}} instead of "Hi {{firstName}},"; until then nothing reads it.
+  if (!group.startsWith('LV')) o.customVars.greeting = l.firstName && l.firstName.toLowerCase() !== 'there' ? 'Hi ' + l.firstName + ',' : 'Hi,';
   return o;
 }
 
