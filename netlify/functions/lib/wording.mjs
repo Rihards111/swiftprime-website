@@ -43,9 +43,9 @@ export function checkText(text, lead, now = Date.now()) {
 }
 
 // C8 will use this for whole emails: words, subject length and the same stage words
-export function checkEmail({ subject = '', body = '', directQuestion = false, offer = '' }, lead, now = Date.now()) {
+export function checkEmail({ subject = '', body = '', directQuestion = false, offer = '', range = null }, lead, now = Date.now()) {
   const hits = [...checkText(subject + '\n' + body, lead, now), ...checkClaims(subject + '\n' + body, lead)];
-  const words = String(body).trim().split(/\s+/).filter(Boolean).length, [lo, hi] = directQuestion ? [45, 55] : [50, 70];
+  const words = String(body).trim().split(/\s+/).filter(Boolean).length, [lo, hi] = range || (directQuestion ? [45, 55] : [50, 70]);
   if (words < lo || words > hi) hits.push(words + ' words – must be ' + lo + '–' + hi);
   if (String(subject).length > 30) hits.push('subject ' + String(subject).length + ' characters – max 30');
   return [...hits, ...checkIntro({ body, directQuestion, offer }, lead)];

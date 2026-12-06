@@ -53,13 +53,22 @@ export function checkMoves(email, fw) {
   return { hits, used: [...used] };
 }
 
-// Backup for wrong labels: plain words that give away a move from another framework (EN only – proposal, Rihards to confirm)
-const MARKERS = { PAS: /\b(frustrat\w*|headache|costly|risk(s|y)?|worse|pain(ful)?|hassle)\b/i, BAB: /\b(imagine|picture this)\b/i,
-  SP: /\b(other (brands|producers)|brands like|we('ve| have) worked with|our clients)\b/i };
-export function checkMarkers(text, fw, lv) {
-  if (lv) return [];
-  const allowed = codesOf(fw), hits = [];
-  for (const [c, re] of Object.entries(MARKERS)) if (!allowed.includes(c) && re.test(text)) hits.push('"' + text.match(re)[0] + '" reads like a ' + c + ' move – not part of ' + fw);
+// Backup for wrong labels: plain words that give away a move from another framework (Rihards, 6 Dec 2026, 18:37).
+// "risk" counts as PAS only outside angle 4 (risk / mistakes is angle 4's own topic). "sample" and the sample names
+// (MILL Coffee & Roasters, BB Factory) are never flagged – only a sample presented as a client is.
+const MARKERS = {
+  PAS: { en: /\b(frustrat\w*|headaches?|costly|worse|pain(ful)?|hassles?|stuck|bottlenecks?)\b/i },
+  BAB: { en: /\b(imagine|picture this)\b/i },
+  SP: { en: /\b(other (brands|producers)|brands like|we('ve| have) worked with|our clients|case stud(y|ies)|similar producers)\b/i,
+    lv: /citi zīmoli|līdzīg(i|ie) ražotāj|mūsu klient/i }
+};
+const RISK = /\brisk(s|y)?\b/i;
+const SAMPLE_AS_CLIENT = /\b(client|customer|worked (with|for)|klient)\w*[^.?!]{0,40}\b(MILL|BB ?Factory)\b|\b(MILL|BB ?Factory)\b[^.?!]{0,40}\b(client|customer|klient)\w*/i;
+export function checkMarkers(text, fw, lv, angle) {
+  const allowed = codesOf(fw), hits = [], lang = lv ? 'lv' : 'en';
+  for (const [c, m] of Object.entries(MARKERS)) if (!allowed.includes(c) && m[lang] && m[lang].test(text)) hits.push('"' + text.match(m[lang])[0] + '" reads like a ' + c + ' move – not part of ' + fw);
+  if (!lv && Number(angle) !== 4 && !allowed.includes('PAS') && RISK.test(text)) hits.push('"' + text.match(RISK)[0] + '" reads like a PAS move – not part of ' + fw);
+  if (SAMPLE_AS_CLIENT.test(text)) hits.push('a sample (MILL / BB Factory) is presented as a client – it is an unsolicited concept, never a client');
   return hits;
 }
 
@@ -84,10 +93,13 @@ export function checkLead(tpl, fw, angle, lead) {
     if (on && e.step === 'email1' && line && !body.includes(line)) out.push(tag + 'the personal line is not in the email');
     if (!on && (/\{\{\s*personal_line\s*\}\}/.test(raw) || (line && body.includes(line)))) out.push(tag + 'personal line is OFF for ' + fw + ' but the email has one');
     const { used } = checkMoves(e, fw);
-    const hits = checkEmail({ subject, body, directQuestion: used.includes('DQ') }, lead);
+    // word count per slot: email 1 50–70 (45–55 Direct Question), follow-ups 20–45; a follow-up threaded under
+    // email 1 has no subject of its own, so only a subject it has is checked
+    const range = e.step === 'email1' ? null : [20, 45];
+    const hits = checkEmail({ subject, body, directQuestion: used.includes('DQ'), range }, lead);
     // the intro / word rules for follow-ups: intro only in email 1
     out.push(...hits.filter((h) => e.step === 'email1' || !/^intro /.test(h)).map((h) => tag + h));
-    out.push(...checkMarkers(body + ' ' + ps, fw, lead.country === 'LV').map((h) => tag + h));
+    out.push(...checkMarkers(body + ' ' + ps, fw, lead.country === 'LV', angle).map((h) => tag + h));
   }
   return [...new Set(out)];
 }
