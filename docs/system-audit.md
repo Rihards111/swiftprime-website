@@ -359,6 +359,8 @@ The full list of what makes the batches and emails stronger, in the agreed order
 **D. Measuring – what the Improver needs to improve the emails**
 
 - [ ] D1 Numbers per email split by version A/B and by cohort (needs the A/B field and the stage on every lead)
+
+  6 Dec, 19:58 – Rihards: deploy waits; go through the D section first. D1 started. Already there: the per-email table (sent / answered / yes / no / later / stop / clients per email, each reply tagged with the email it came after), the "By stage" box (new / running, from contacted to paid), and per batch half: to approve / approved / sent / replies. The A/B field exists (batch + batchHalf on every batch lead) and the stage on every checked lead. Missing: the per-email numbers split by batch half and by cohort. PROPOSED (waiting for Rihards): (1) a "Compare" view per batch: half A and half B side by side, rows email 1 / follow-up 1 / follow-up 2, columns sent / answered / yes / no / later / stop / bounced, plus totals; per-lead details one click away; (2) the existing per-email table gets two filters: batch half (all / one half) and cohort (all / new / running); leads without a proven stage shown as "stage unknown", never guessed; (3) verdict line under the compare view: "too early" until each half has the agreed number of sends, then which half leads on replies and positive replies, and whether stops differ. Question: the number for "enough" – System step 8 says about 100 sent per version; the 6 Dec math said about 380 per version to see a 3× difference reliably.
 - [ ] D2 Bounce rate per batch connected to the diagnosis (check 0)
 - [ ] D3 Spam placement score and the DNS "warn" checked (check 1)
 - [ ] D4 Open tracking on – tracking domain verified (checks 2–3)
