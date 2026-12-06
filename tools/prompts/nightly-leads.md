@@ -2,7 +2,7 @@
 
 Scheduled task: "Swiftprime nightly leads" (trig_01UyUAMWsvds9wUVhaG538Dd), 04:37 Europe/Stockholm daily.
 This file is a copy for safekeeping. The live text is in the scheduled task.
-Last change: 6 Dec 2026 – A6 facts A–D for every lead (all four letters, each a fact or "checked – nothing found"; competitor comparison from the panel's photo pool). Earlier the same day: two niches only (A5), nicheGroup field. Before that: A3 company type (own brands only; resellers, services and manufacturers dropped; unclear → on hold "TYPE UNCLEAR" until the Queue exists); big own brands no longer dropped (A2).
+Last change: 6 Dec 2026, 12:35 – A7 option 1: source 0 items now carry site.about, site.reviews, site.rating (+ aboutNote / reviewsNote) from the bigger website reader; B uses site.about first, D uses site.rating first; company type also reads site.about. Before that, 6 Dec – A6 facts A–D for every lead (all four letters, each a fact or "checked – nothing found"; competitor comparison from the panel's photo pool). Earlier the same day: two niches only (A5), nicheGroup field. Before that: A3 company type (own brands only; resellers, services and manufacturers dropped; unclear → on hold "TYPE UNCLEAR" until the Queue exists); big own brands no longer dropped (A2).
 
 ## A3 section as added on 6 Dec 2026
 
