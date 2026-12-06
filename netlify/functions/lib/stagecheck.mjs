@@ -5,6 +5,8 @@
 // no proof found = no stage; the lead gets stageNote saying exactly what could not be matched (shown in the panel).
 // Plain code on the website server – no AI. A few leads per run, so the free public sources are not overloaded.
 import { readJSON, writeJSON } from './common.mjs';
+import firstNames from './first-names.json' with { type: 'json' };
+const FIRST_NAMES = new Set(firstNames);   // 5,190 real first names (MIT list), non-name words removed
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const PER_RUN = 6, BUDGET_MS = 22000, RECHECK_DAYS = 30, DAY = 864e5;
@@ -189,6 +191,18 @@ async function sizeProof(l, out, html, deadline) {
   return { size: 'small', sizeProof: 'no website to check – no proof of big' };
 }
 
+
+// ---------- first name (A4, decided 6 Dec) – only from the email address itself, never guessed ----------
+// "anna@…", "anna.smith@…", "anna_smith@…" → Anna. Generic addresses (info@, shop@ …) and joined names ("brookfrank@") → no name.
+// English leads only; Latvian leads keep "Labdien!" (Rihards' decision). Existing names are never overwritten.
+export function nameFromEmail(email) {
+  const local = String(email || '').split('@')[0].toLowerCase();
+  if (!local) return null;
+  const first = local.split(/[._-]/)[0];
+  if (!/^[a-z]{2,14}$/.test(first) || !FIRST_NAMES.has(first)) return null;
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
 // ---------- one lead ----------
 export async function checkLead(l, deadline) {
   const out = { proofs: [], notSelling: null, notes: [], tsdrBlocked: false };
@@ -199,7 +213,8 @@ export async function checkLead(l, deadline) {
   if (lv && deadline - Date.now() > 5000) await latviaProof(l, out, html);
   const d = decide(out.proofs, out.notSelling);
   const sz = deadline - Date.now() > 4000 ? await sizeProof(l, out, html, deadline) : { size: null, sizeProof: 'not checked (time)' };
-  return { ...out, result: d, size: sz };
+  const nm = !lv && !l.firstName ? nameFromEmail(l.email) : null;
+  return { ...out, result: d, size: sz, firstName: nm };
 }
 
 function due(l, now) {
@@ -224,7 +239,8 @@ export async function stageCheck({ force = false, ids = null } = {}) {
       results[l.id] = Object.assign(r.result
         ? { stage: r.result.stage, stageProof: r.result.proof, stageNote: null }
         : { stage: null, stageProof: null, stageNote: r.notes.join(' · ') || 'no proof found' },
-        { size: r.size.size, sizeProof: r.size.sizeProof });
+        { size: r.size.size, sizeProof: r.size.sizeProof },
+        r.firstName ? { firstName: r.firstName, firstNameProof: 'from the email address ' + l.email } : {});
     } catch (e) { results[l.id] = { stage: l.stage || null, stageProof: l.stageProof || null, stageNote: 'check failed: ' + (e.message || e) }; }
   }
   const done = Object.keys(results);
