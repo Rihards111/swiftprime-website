@@ -102,6 +102,7 @@ async function latviaProof(l, out, siteHtml) {
     if (m) code = m[1];
   }
   if (code && isCompanyCode(code)) {
+    out.regcode = code;
     try {
       const r = await registerByCode(code);
       if (r) out.proofs.push({ date: r.date, what: 'company register (' + r.type + ' ' + code + ') registered' });
@@ -110,7 +111,7 @@ async function latviaProof(l, out, siteHtml) {
   } else if (!code) {
     try {
       const r = await registerByName(l.company);
-      if (r.rec) out.proofs.push({ date: r.rec.date, what: 'company register (' + r.rec.type + ' ' + r.rec.code + ', matched by name) registered' });
+      if (r.rec) { out.regcode = r.rec.code; out.proofs.push({ date: r.rec.date, what: 'company register (' + r.rec.type + ' ' + r.rec.code + ', matched by name) registered' }); }
       else if (r.count > 1) out.notes.push('company register: ' + r.count + ' companies named "' + r.base + '" – add the reg. nr to the lead');
       else out.notes.push('no reg. nr found and no company named "' + r.base + '" in the register');
     } catch (e) { out.notes.push('company register not reachable (' + e.message + ')'); }
@@ -145,6 +146,49 @@ async function shopProof(l, out, deadline) {
   return html;
 }
 
+
+// ---------- big or small producer (A2, decided 6 Dec) – proof only, no proof = small ----------
+// Latvia: 10+ employees in the latest annual report (official open data). US/other: the company's own site says it
+// sells in retail chains, makes private label or manufactures for others (the matching sentence is stored as proof).
+const GP = 'https://data.gov.lv/dati/api/3/action/datastore_search?resource_id=27fcc5ec-c63b-4bfd-bb08-01f073a52d04';
+export const BIG_EMPLOYEES = 10;
+async function employeesOf(code) {
+  const j = await get(GP + '&limit=1&sort=' + encodeURIComponent('year desc') + '&filters=' + encodeURIComponent(JSON.stringify({ legal_entity_registration_number: String(code) })), 8000, true);
+  const r = ((j.result && j.result.records) || [])[0];
+  return r && r.employees != null ? { year: r.year, n: Number(r.employees) } : null;
+}
+const CHAINS = ['Walmart', 'Target', 'Whole Foods', 'Costco', 'Kroger', 'Sprouts', "Trader Joe's", 'CVS', 'Walgreens', 'Ulta', 'Sephora', 'Wegmans', 'Publix', 'H-E-B', 'Safeway', 'Albertsons', 'Meijer', 'Rite Aid', 'Nordstrom', "Macy's", 'TJ Maxx', 'T.J. Maxx', 'HomeGoods', 'Marshalls', "Kohl's", 'Hy-Vee', 'Harris Teeter', 'Stop & Shop', 'Erewhon', 'Natural Grocers', 'The Fresh Market', 'Earth Fare', "Fred Meyer", 'Food Lion', 'Giant Eagle', 'ShopRite', 'Hannaford', "Dillard's", 'Anthropologie', 'Urban Outfitters', 'Bed Bath', "Lowe's", 'Home Depot', 'PetSmart', 'Petco', 'Tractor Supply', 'Rimi', 'Maxima', 'Drogas', 'Douglas'];
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CHAIN_RE = new RegExp('\\b(available (?:at|in)|find us (?:at|in)|sold (?:at|in)|stocked (?:at|in|by)|carried (?:at|in|by)|now (?:at|in)|on (?:the )?shelves (?:at|of))\\b[^.]{0,80}\\b(' + CHAINS.map(esc).join('|') + ')\\b', 'i');
+const MAKER_RE = /\b(private[- ]label|white[- ]label|contract manufactur\w*|co-?pack\w*|OEM manufactur\w*|our (?:own )?(?:factory|manufacturing facility|production facility)|we manufacture for)\b/i;
+const plain = (h) => String(h || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+export function bigFromText(text) {
+  const t = plain(text);
+  const m = t.match(CHAIN_RE) || t.match(MAKER_RE);
+  if (!m) return null;
+  const i = Math.max(0, m.index - 60);
+  return '"' + t.slice(i, m.index + m[0].length + 40).trim() + '"';
+}
+async function sizeProof(l, out, html, deadline) {
+  if (out.regcode) {   // Latvian company with a register code
+    try {
+      const e = await employeesOf(out.regcode);
+      if (e && e.n >= BIG_EMPLOYEES) return { size: 'big', sizeProof: e.n + ' employees (annual report ' + e.year + ')' };
+      return { size: 'small', sizeProof: e ? e.n + ' employees (annual report ' + e.year + ')' : 'no annual report with employees – no proof of big' };
+    } catch (err) { return { size: null, sizeProof: 'annual report data not reachable (' + err.message + ')' }; }
+  }
+  if (html) {
+    let hit = bigFromText(html);
+    if (!hit && deadline - Date.now() > 6000) {   // one "where to buy / stockists / retailers" page, if the homepage links one
+      const a = String(html).match(/href=["']([^"']*(?:where-to-buy|wheretobuy|stockist|retailer|store-locator|storelocator|find-us|find-a-store)[^"']*)["']/i);
+      if (a) { try { const u = new URL(a[1], /^https?:/i.test(l.website) ? l.website : 'https://' + l.website).href; hit = bigFromText(await get(u, 6000)); } catch (e) { /* page not readable – no proof */ } }
+    }
+    if (hit) return { size: 'big', sizeProof: 'own website: ' + hit };
+    return { size: 'small', sizeProof: 'no retail chain / private label / manufacturing on its website – no proof of big' };
+  }
+  return { size: 'small', sizeProof: 'no website to check – no proof of big' };
+}
+
 // ---------- one lead ----------
 export async function checkLead(l, deadline) {
   const out = { proofs: [], notSelling: null, notes: [], tsdrBlocked: false };
@@ -154,7 +198,8 @@ export async function checkLead(l, deadline) {
   if (deadline - Date.now() > 8000) html = await shopProof(l, out, deadline);
   if (lv && deadline - Date.now() > 5000) await latviaProof(l, out, html);
   const d = decide(out.proofs, out.notSelling);
-  return { ...out, result: d };
+  const sz = deadline - Date.now() > 4000 ? await sizeProof(l, out, html, deadline) : { size: null, sizeProof: 'not checked (time)' };
+  return { ...out, result: d, size: sz };
 }
 
 function due(l, now) {
@@ -176,9 +221,10 @@ export async function stageCheck({ force = false, ids = null } = {}) {
     try {
       const r = await checkLead(l, deadline);
       if (r.tsdrBlocked) blocked = true;
-      results[l.id] = r.result
+      results[l.id] = Object.assign(r.result
         ? { stage: r.result.stage, stageProof: r.result.proof, stageNote: null }
-        : { stage: null, stageProof: null, stageNote: r.notes.join(' · ') || 'no proof found' };
+        : { stage: null, stageProof: null, stageNote: r.notes.join(' · ') || 'no proof found' },
+        { size: r.size.size, sizeProof: r.size.sizeProof });
     } catch (e) { results[l.id] = { stage: l.stage || null, stageProof: l.stageProof || null, stageNote: 'check failed: ' + (e.message || e) }; }
   }
   const done = Object.keys(results);
