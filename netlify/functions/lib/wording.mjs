@@ -44,11 +44,33 @@ export function checkText(text, lead, now = Date.now()) {
 
 // C8 will use this for whole emails: words, subject length and the same stage words
 export function checkEmail({ subject = '', body = '', directQuestion = false }, lead, now = Date.now()) {
-  const hits = [...checkText(subject + '\n' + body, lead, now)];
+  const hits = [...checkText(subject + '\n' + body, lead, now), ...checkClaims(subject + '\n' + body, lead)];
   const words = String(body).trim().split(/\s+/).filter(Boolean).length, [lo, hi] = directQuestion ? [45, 55] : [50, 70];
   if (words < lo || words > hi) hits.push(words + ' words – must be ' + lo + '–' + hi);
   if (String(subject).length > 30) hits.push('subject ' + String(subject).length + ' characters – max 30');
   return hits;
+}
+
+// C6 (Rihards, 6 Dec 2026, 18:10): claims only about what we can see. Asserted claims about their internal state
+// (sales, money, what customers think, struggles, needs) are flagged; an open QUESTION about a need is allowed
+// (Direct Question). Criticism of their current design is flagged even in a question. Verified label / legal rules
+// ("labels have to carry the Drug Facts panel") are facts, not guesses, and are not flagged.
+const CLAIMS_EN = [[/\byour (sales|revenue|profits?|margins?)\b|\brevenue\b/i, 'claims about their sales / money'], [/\blos(e|ing|t) (money|sales|customers)\b|\bcosting you\b/i, 'claims they lose money'],
+  [/\b(your )?customers (think|feel|are confused|don't|do not|can't|cannot)\b/i, 'claims what their customers think'], [/\bstruggl/i, 'claims they are struggling'],
+  [/\byou need\b|\bnot working\b|\bhurting\b/i, 'claims what they need / what is not working']];
+const CRITIC_EN = [[/\b(looks?|looking) (cheap|amateur|amateurish|outdated|dated|unprofessional|generic|boring)\b|\b(outdated|unprofessional|amateurish) (label|labels|packaging|design|logo)\b/i, 'criticises their current design']];
+const CLAIMS_LV = [[/pārdošan(a|as|u)\s+apjom|ieņēmum|peļņ/i, 'apgalvo par pārdošanu / ieņēmumiem'], [/zaudē|zaudēj/i, 'apgalvo, ka zaudē'],
+  [/klient(i|iem)\s+(domā|šķiet|nesaprot|nepatīk)/i, 'apgalvo, ko domā klienti'], [/\bvajag\b|\bvajadzētu\b|neveicas|grūtīb/i, 'apgalvo, kas vajag / neveicas']];
+const CRITIC_LV = [[/novecoj|neprofesionāl|lēt(s|i|a) izskat|amatier/i, 'kritizē esošo dizainu'], [/uzlabo|\blabāk|problēm|trūkst|\bvāj/i, 'aizliegts vārds (LV noteikumi)']];
+export function checkClaims(text, lead) {
+  const lv = lead && lead.country === 'LV', hits = [];
+  const sentences = String(text || '').split(/(?<=[.!?])\s+/);
+  for (const sn of sentences) {
+    const question = /\?\s*$/.test(sn.trim());
+    if (!question) for (const [re, label] of (lv ? CLAIMS_LV : CLAIMS_EN)) if (re.test(sn)) hits.push(label);
+    for (const [re, label] of (lv ? CRITIC_LV : CRITIC_EN)) if (re.test(sn)) hits.push(label);
+  }
+  return [...new Set(hits)];
 }
 
 // Line checks (Rihards, 6 Dec 2026, 18:05) – everything about a personal line that code can judge without taste.
@@ -68,8 +90,8 @@ function corpus(lead) {
     .filter(Boolean).join(' ').toLowerCase();
 }
 export function checkLine(text, angle, lead, now = Date.now()) {
-  const t = String(text || ''), hits = [...checkText(t, lead, now)];
-  if (lead.country === 'LV') return hits;                                   // Latvian lines follow their own approved rules
+  const t = String(text || ''), hits = [...checkText(t, lead, now), ...checkClaims(t, lead)];
+  if (lead.country === 'LV') return hits;                                   // Latvian lines: C6 + LV word rules only (own approved pattern)
   const max = / clearly has fans/.test(t) ? 25 : 32;   // the approved patterns run 24–32 words; the whole email (50–70) is the real limit (fixed 6 Dec 18:10)
   if (words(t) > max) hits.push(words(t) + ' words – max ' + max);
   for (const [re, label] of FORBIDDEN) if (re.test(t)) hits.push(label + ' – not allowed in a personal line');
