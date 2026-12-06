@@ -1,6 +1,7 @@
 import { lineOn, lineAngles } from '../../netlify/functions/lib/frameworks.mjs';
 import { routeLeads } from '../../netlify/functions/lib/batches.mjs';
 import { lineToSend } from '../../netlify/functions/lib/lines.mjs';
+const L1 = "I came across Acme's sauce – a fine name, and with a label family it could stand out even more on the shelf.", L3 = "I saw Acme added sauce in November – a great pick, and with a label ready as fast as the product it could be in your customers' hands right away.";
 let fails = 0; const ok = (n, c, x = '') => { console.log(c ? 'PASS' : 'FAIL', n, x); if (!c) fails++; };
 const on = ['BAB', 'Value-First', 'Mix 1 (PAS + Value-First)', 'Mix 4 (AIDA + Value-First)', 'Mix 7 (BAB + Value-First)', 'Mix 8 (BAB + Social Proof)', 'Mix 9 (BAB + Direct Question)'];
 const off = ['PAS', 'Social Proof / Direct Question', 'Mix 2 (PAS + Social Proof)', 'Mix 3 (PAS + Direct Question)', 'Mix 5 (AIDA + Social Proof)', 'Mix 6 (AIDA + Direct Question)'];
@@ -10,13 +11,13 @@ ok('batch with Mix 1 for angle 1 → angle 1 added', JSON.stringify(lineAngles([
 ok('batch with PAS for angle 1 → not added', JSON.stringify(lineAngles([{ status: 'open', angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' } }])) === '[2,3]');
 // routing: PAS half needs no line; Value-First half does
 const B = [{ id: 'b', niche: 'food & drink', cohort: 'running', angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' }, size: 380, status: 'open' }];
-const mk = (id, lines) => ({ id, status: 'found', nicheGroup: 'food & drink', stage: 'running', angleScores: { 1: 2, 2: 0, 3: 2, 4: 0 }, angle: 1, personalLines: lines, personalLine: Object.values(lines)[0] });
-const a = mk('a', { 3: 'speed line' }), b = mk('b', { 3: 'speed line' }), c = mk('c', { 1: 'shelf line' });
+const mk = (id, lines) => ({ id, status: 'found', nicheGroup: 'food & drink', stage: 'running', angleScores: { 1: 2, 2: 0, 3: 2, 4: 0 }, angle: 1, company: 'Acme', niche: 'sauce', personalLines: lines, personalLine: Object.values(lines)[0] });
+const a = mk('a', { 3: L3 }), b = mk('b', { 3: L3 }), c = mk('c', { 1: L1 });
 routeLeads([a, b, c], B, Date.parse('2026-12-10'));
 ok('only a Value-First line needed → joins the test', a.status === 'found' && b.status === 'found');
 ok('no line for the Value-First angle → Queue', c.status === 'queued');
 const pas = [a, b].find((x) => x.batchHalf === 1), vf = [a, b].find((x) => x.batchHalf === 3);
-ok('PAS half: line OFF, nothing sent, line kept', pas.personalLineOn === false && lineToSend(pas) === '' && pas.personalLines[3] === 'speed line');
-ok('Value-First half: line ON and sent', vf.personalLineOn === true && lineToSend(vf) === 'speed line');
+ok('PAS half: line OFF, nothing sent, line kept', pas.personalLineOn === false && lineToSend(pas) === '' && pas.personalLines[3] === L3);
+ok('Value-First half: line ON and sent', vf.personalLineOn === true && lineToSend(vf) === L3);
 ok('lead outside batches: sent as today', lineToSend({ personalLine: 'x' }) === 'x');
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 1 : 0;

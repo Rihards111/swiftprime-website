@@ -1,7 +1,7 @@
 import { routeLeads } from '../../netlify/functions/lib/batches.mjs';
 const now = Date.parse('2026-12-10T10:00:00Z'), DAY = 864e5;
 let fails = 0; const ok = (name, cond, extra = '') => { console.log(cond ? 'PASS' : 'FAIL', name, extra); if (!cond) fails++; };
-const L = (id, o) => ({ id, status: 'found', nicheGroup: 'food & drink', stage: 'running', angleScores: { 1: 2, 2: 0, 3: 2, 4: 0 }, angle: 1, personalLines: { 1: 'line 1', 3: 'line 3' }, ...o });
+const L = (id, o) => ({ id, status: 'found', nicheGroup: 'food & drink', stage: 'running', angleScores: { 1: 2, 2: 0, 3: 2, 4: 0 }, angle: 1, company: 'Acme', niche: 'sauce', personalLines: { 1: "I came across Acme's sauce – a fine name, and with a label family it could stand out even more on the shelf.", 3: "I saw Acme added sauce in November – a great pick, and with a label ready as fast as the product it could be in your customers' hands right away." }, ...o });
 
 // 1 no batch ever opened → nothing changes
 let leads = [L('a')]; routeLeads(leads, [], now); ok('no batch → untouched', leads[0].status === 'found' && !leads[0].batch);

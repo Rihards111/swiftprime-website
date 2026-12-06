@@ -5,7 +5,7 @@ ok('food & drink → MILL', proofFor('food & drink').name === 'MILL Coffee & Roa
 ok('cosmetics → BB Factory', proofFor('cosmetics & personal care').url.endsWith('/bbfactory'));
 ok('no niche → portfolio', proofFor(undefined).url === 'https://swiftprimedesign.com/');
 const B = [{ id: 'b', niche: 'cosmetics & personal care', cohort: 'running', angles: [2, 3], size: 380, status: 'open' }];
-const l = { id: 'x', status: 'found', nicheGroup: 'cosmetics & personal care', stage: 'running', angleScores: { 1: 0, 2: 2, 3: 2, 4: 0 }, angle: 2, personalLines: { 2: 'a', 3: 'b' } };
+const l = { id: 'x', status: 'found', nicheGroup: 'cosmetics & personal care', stage: 'running', angleScores: { 1: 0, 2: 2, 3: 2, 4: 0 }, angle: 2, company: 'Acme', niche: 'sauce', personalLines: { 2: "I read the story behind Acme – family recipes, and a label that tells that story at first glance would let sauce look as established as it is.", 3: "I saw Acme added sauce in November – a great pick, and with a label ready as fast as the product it could be in your customers' hands right away." } };
 const today = { id: 'y', status: 'approved', nicheGroup: 'cosmetics & personal care', exampleUrl: undefined };
 routeLeads([l, today], B, Date.parse('2026-12-10'));
 ok('batch lead gets BB Factory proof + link', l.proof.name === 'BB Factory' && l.exampleUrl === 'https://swiftprimedesign.com/bbfactory');

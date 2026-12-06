@@ -1,0 +1,23 @@
+import { checkLine } from '../../netlify/functions/lib/wording.mjs';
+let fails = 0; const ok = (n, c, x = '') => { console.log(c ? 'PASS' : 'FAIL', n, x); if (!c) fails++; };
+const now = Date.parse('2026-12-06');
+const shop = { company: 'Fire Co', stage: 'running', firstProofDate: '2021-01-01', niche: 'Hot sauces: Ghost Sauce, Mango Heat', angleScores: { 1: 2, 2: 2, 3: 2, 4: 0 },
+  facts: [{ letter: 'C', kind: 'new-product', text: 'newest product added: "Smoky Habanero"' }] };
+const good1 = "I came across Fire Co's Ghost Sauce – a name you don't forget, and with a label family across all five sauces it could stand out even more on the shelf.";
+ok('good angle-1 line passes', checkLine(good1, 1, shop, now).length === 0, checkLine(good1, 1, shop, now).join(' | '));
+const good3 = "I saw Fire Co added Smoky Habanero in November – a great winter pick, and with a label ready as fast as the product it could be in your customers' hands right away.";
+ok('good angle-3 online line passes', checkLine(good3, 3, shop, now).length === 0, checkLine(good3, 3, shop, now).join(' | '));
+const t = (name, line, angle, re, lead = shop) => { const h = checkLine(line, angle, lead, now); ok(name, h.some((x) => re.test(x)), h.join(' | ')); };
+t('too long', good1.replace('.', ' – and some more words here to push it over the limit.'), 1, /words – max 32/);
+t('"but"', "I came across Fire Co's Ghost Sauce – nice name but plain, and with a label it could stand out even more on the shelf.", 1, /"but"/);
+t('mentions trademark', "Fire Co is a name that sticks – I saw the trademark, and labels ready before the first sauce ships help.", 3, /trademark/);
+t('brand written wrong', "I came across FIRE CO's Ghost Sauce – a name you don't forget, and with a label it could stand out even more on the shelf.", 1, /brand name/);
+t('wrong pattern', "Your Ghost Sauce from Fire Co is great, and with a label it could stand out even more on the shelf.", 1, /pattern/);
+t('made-up product', "I came across Fire Co's Lemon Cookies – a name you don't forget, and with a label it could stand out even more on the shelf.", 1, /not found/);
+t('shelf for online-only (angle 3)', "I saw Fire Co added Smoky Habanero in November – a great pick, and with a label ready as fast as the product it could reach the shelf right away.", 3, /physical shelf/);
+t('no fact behind the line', "I read the story behind Fire Co – family recipes, and a label that tells that story at first glance would let Ghost Sauce look as established as it is.", 2, /no qualifying angle-2/, { ...shop, angleScores: { 1: 2, 2: 0, 3: 2, 4: 0 } });
+const store = { ...shop, facts: [...shop.facts, { letter: 'A', kind: 'chains', text: 'sold at Whole Foods Market' }] };
+ok('shelf allowed with a proven store', !checkLine("I saw Fire Co added Smoky Habanero in November – a great pick, and with a label ready as fast as the product it could reach the shelf right away.", 3, store, now).some((x) => /shelf/.test(x)));
+ok('complaint line max 25 words', checkLine("Fire Co's Ghost Sauce clearly has fans – and with packaging made to arrive looking as good as it is, every single order from every single customer everywhere can keep it that way.", 4, { ...shop, angleScores: { 4: 2 } }, now).some((x) => /max 25/.test(x)));
+ok('Latvian lines skip the English checks', checkLine('Pamanīju Jūsu ogu nektārus Novada Garšā – lieliski.', 1, { ...shop, country: 'LV' }, now).length === 0);
+console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 1 : 0;

@@ -51,10 +51,47 @@ export function checkEmail({ subject = '', body = '', directQuestion = false }, 
   return hits;
 }
 
-// flag personal lines that break the lead's level; a flagged line is not used in a batch until it is fixed
+// Line checks (Rihards, 6 Dec 2026, 18:05) – everything about a personal line that code can judge without taste.
+// Taste (weak / generic compliment) stays with Rihards (D5 "wrong line" button) and the reply numbers.
+const START = { 1: [/^I came across /], 2: [/^I read the story behind /], 3: [/^I saw /, / is a name that sticks/], 4: [/ labels have to carry the full /, / clearly has fans/] };
+const FORBIDDEN = [[/\bbut\b/i, '"but"'], [/\bbetter\b/i, '"better"'], [/trademark|\bfil(ed|ing)\b|uspto/i, 'mentions the trademark / filing'],
+  [/\breviews?\b|\bcomplain/i, 'mentions reviews / complaints'], [/lead ?finder|warmerly|found you/i, 'says how we found them']];
+const words = (t) => String(t).trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;   // dashes are not words
+function productOf(line, angle) {
+  const m = angle === 1 ? line.match(/'s (.+?) – /) : angle === 2 ? line.match(/would let (.+?) look as/) :
+    angle === 3 ? (line.match(/ added (.+?) in [A-Z][a-z]+ – /) || line.match(/before the first (.+?) ships/)) :
+    angle === 4 ? line.match(/'s (.+?) clearly has fans/) : null;
+  return m ? m[1] : null;
+}
+function corpus(lead) {
+  return [lead.niche, lead.scoreReasons, lead.company, ...(lead.products || []), ...[].concat(lead.facts || [], lead.factsAuto || []).map((f) => f && f.text)]
+    .filter(Boolean).join(' ').toLowerCase();
+}
+export function checkLine(text, angle, lead, now = Date.now()) {
+  const t = String(text || ''), hits = [...checkText(t, lead, now)];
+  if (lead.country === 'LV') return hits;                                   // Latvian lines follow their own approved rules
+  const max = / clearly has fans/.test(t) ? 25 : 32;   // the approved patterns run 24–32 words; the whole email (50–70) is the real limit (fixed 6 Dec 18:10)
+  if (words(t) > max) hits.push(words(t) + ' words – max ' + max);
+  for (const [re, label] of FORBIDDEN) if (re.test(t)) hits.push(label + ' – not allowed in a personal line');
+  if (lead.company && !t.includes(lead.company)) hits.push('brand name "' + lead.company + '" missing or written differently');
+  if (START[angle] && !START[angle].some((re) => re.test(t))) hits.push('not the approved angle-' + angle + ' pattern');
+  const prod = productOf(t, angle);
+  if (prod) {
+    const c = corpus(lead), sig = prod.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !['the', 'and', 'new', 'your', 'their'].includes(w));
+    if (sig.length && sig.filter((w) => c.includes(w)).length < Math.ceil(sig.length / 2)) hits.push('product "' + prod + '" not found in their products or facts');
+  }
+  if (angle !== 1 && /\bshel(f|ves)\b/i.test(t)) {
+    const shelf = [].concat(lead.facts || [], lead.factsAuto || []).some((f) => f && (f.kind === 'chains' || (f.kind === 'other-place' && /store|shop|market|retail|walmart|whole foods|target|kroger/i.test(f.text || '') && !/amazon|etsy|online/i.test(f.text || ''))));
+    if (!shelf) hits.push('"shelf" without a proven physical shelf');
+  }
+  if (lead.angleScores && (lead.angleScores[angle] || 0) < 2) hits.push('no qualifying angle-' + angle + ' fact behind this line');
+  return hits;
+}
+
+// flag personal lines that break any check; a flagged line is not used in a batch until it is fixed
 export function flagLines(lead, now = Date.now()) {
   const flags = {};
-  for (const [k, v] of Object.entries(lead.personalLines || {})) { const h = v ? checkText(v, lead, now) : []; if (h.length) flags[k] = h; }
+  for (const [k, v] of Object.entries(lead.personalLines || {})) { const h = v ? checkLine(v, +k, lead, now) : []; if (h.length) flags[k] = h; }
   if (Object.keys(flags).length) lead.lineFlags = flags; else delete lead.lineFlags;
   lead.wordLevel = levelOf(lead, now);
   return lead;
