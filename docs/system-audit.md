@@ -257,6 +257,8 @@ The full list of what makes the batches and emails stronger, in the agreed order
 **B. Batch rules – make a test mean something**
 
 - [ ] B1 Batch lock = language + cohort + angle (+ size for angle 4)
+
+  DECIDED 6 Dec, 16:27 (Rihards): the angle is the main lock of a batch, because framework, offer and personal line follow from it – one template per batch. Batch = English + niche + cohort (new / running) + angle (+ size for angle 4). Test at most TWO angles per niche + cohort, so nothing gets stuck waiting; leads with other angles wait in the Queue (B3). The A/B winner moves forward. The first round also shows which cohort (new or running) works better. Next round: rather than testing the weaker angles 3rd and 4th in the same niche, take a NEW niche with its two strongest angles – a better bet than staying on the old one. (6 Dec, 16:22: Claude's earlier "option 2 – angle per lead inside one template" was withdrawn: it breaks the fact → angle → framework → offer chain.) OPEN: (1) what A and B are inside a batch now – angle 1 vs angle 2, or today's email vs the niche-tailored email (A5); (2) "two strongest angles" = the two that most leads get (fills fastest) or chosen another way; (3) round size: 2 niches × 2 cohorts × 2 angles = up to 8 batches – at about 10 leads a day, 100 per batch is a long wait (real split seen in the run log after a few nights). Status: not built.
 - [ ] B2 Decide "fit to the offer" vs. the strict tie-break (today almost every startup lands in angle 3)
 - [ ] B3 Leads go to the Queue section when their angle does not match the batch or they have no facts
 
