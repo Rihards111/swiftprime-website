@@ -239,6 +239,15 @@ The full list of what makes the batches and emails stronger, in the agreed order
 
   6 Dec: options shown to Rihards (no decision yet): 1) bigger website reader – the server also reads the About / Our story page and a reviews page (free, code only; helps B and D); 2) marketplaces – Amazon / Etsy / Walmart listings and their reviews (A and D) through Apify (paid; price per run to be checked before building; shares the $19 a month with USPTO) or Etsy's own free API (Rihards creates the key); 3) Google reviews through Google's Places API (Rihards creates the key; cost to be checked). Planned order was: A7 last.
 
+  DECIDED 6 Dec, 12:31: option 1 (bigger website reader) now; options 2 and 3 (marketplaces, Google reviews) stay last – after the first A/B test shows which facts win replies. BUILT: the website server also reads the About / Our story page (B), a reviews page and the star rating + one review from a product page (D), and notes what it looked for and did not find; photos are still read first. Code: GitHub "waiting" (41803d5), not deployed. Nightly run told to use these fields (LIVE from 7 Dec; they only appear after the deploy). Not known yet: how many shops show their rating in the page (some review apps load only in the browser) – the first week after the deploy shows it.
+
+  WHERE EACH ANGLE GETS ITS INPUT (6 Dec, after option 1):
+  - Angle 1 Money / shelf (fact A). Running: own shop photos (one label family or not), other places they sell named on their site, retail chains on their own site (server), comparison with 3–5 brands from the same search word (photo pool). New (USPTO): usually nothing – no shop yet.
+  - Angle 2 Status / brand (fact B). Running: About / Our story page (new) + homepage text. New: nothing without a website (their brand story is on Instagram / TikTok – not reachable).
+  - Angle 3 Time / speed (fact C). Running: exact date the newest product was added (server, Shopify / WordPress shops) + "new / limited / seasonal" on the site. New: trademark filing date and "intent to use" (server).
+  - Angle 4 Risk / mistakes (fact D). Running: star rating + one review (new), reviews page (new), label rules (organic, FDA), big or small (A2 – picks Direct Question or Social Proof). New: label rules from the filing's goods (e.g. sunscreen = FDA Drug Facts); no reviews.
+  - Holes left: new brands have no input for angles 1 and 2; Amazon / Etsy / Google reviews only with options 2–3.
+
 **B. Batch rules – make a test mean something**
 
 - [ ] B1 Batch lock = language + cohort + angle (+ size for angle 4)
@@ -305,6 +314,7 @@ Every change, addition and decision to the system is recorded here, newest first
 
 | Date | What changed | Why / effect |
 | --- | --- | --- |
+| 6 Dec | A7 option 1 built: website server also reads About / Our story page, reviews page, star rating + one review from a product page (GitHub waiting 41803d5, not deployed); nightly run uses them for B and D (live 7 Dec). Map of where each angle gets its input added under A7. Options 2–3 stay last | Rihards chose option 1: free, helps B and D for every lead; paid sources only once the test shows which facts win |
 | 6 Dec | A6 built: server facts (newest product date / USPTO filing, chains on own site, big producer), comparison pool of 5 brands' photos per search word, panel shows facts (GitHub waiting 1836fdd, not deployed); nightly run collects all four letters with "checked – nothing found" and the competitor comparison (live 7 Dec) | Rihards: every lead needs as many of the four facts as possible so the strongest can be chosen; competitors judged by their packaging photos |
 | 6 Dec | Two niches only: nightly run (live 7 Dec) searches USPTO classes 003 + 029/030/032/033, drops "not our niche", sets nicheGroup with proof; lead finder keywords food & drink + cosmetics (code, not deployed). Tests: A = today's emails, B = niche-tailored, 100 per niche | Rihards: food & drink and cosmetics are where the best-paying clients are; no more samples to make; simpler system |
 | 6 Dec | A5 decided: 3 niche groups from proof (trademark class, Novada categories, shop products). 3 sample pieces needed. Niche in the batch lock proposed. Whiteboard drawn: how a lead becomes a niched batch | Matching proof per niche and niche-specific wording make the copy stronger; a word-matching test misfiled leads, so the group comes from proof |
