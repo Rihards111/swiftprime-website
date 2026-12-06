@@ -62,14 +62,29 @@ export function ratingFrom(html) {
   return out.value || out.quote ? out : null;
 }
 
+// A7 options 2–3 (Rihards 6 Dec): links on the brand's own site to its Amazon store, Etsy shop or Google listing –
+// the strongest proof that a marketplace page belongs to this brand. Any page we read is searched.
+const MARKET_RE = { amazon: /^https?:\/\/(www\.)?(amazon\.[a-z.]+|amzn\.(to|com))\//i, etsy: /^https?:\/\/(www\.)?(etsy\.com\/(shop|listing)\/|etsy\.me\/)/i,
+  google: /^https?:\/\/((www\.|maps\.)?google\.[a-z.]+\/maps|maps\.app\.goo\.gl\/|g\.page\/|goo\.gl\/maps\/|share\.google\/)/i };
+export function marketLinks(html, base) {
+  const found = {};
+  for (const m of String(html).matchAll(/href=["']([^"'#\s]+)["']/gi)) {
+    const u = abs(m[1], base); if (!u) continue;
+    for (const [k, re] of Object.entries(MARKET_RE)) if (re.test(u) && !(found[k] || []).includes(u) && (found[k] || []).length < 3) (found[k] = found[k] || []).push(u.slice(0, 300));
+  }
+  return found;
+}
+const mergeLinks = (a, b) => { for (const k of Object.keys(b)) a[k] = [...new Set([...(a[k] || []), ...b[k]])].slice(0, 3); return a; };
+
 async function readExtras(h, base, cand, out, left) {
+  out.markets = marketLinks(h, base);
   const all = sameLinks(h, base);
   const about = all.find((u) => ABOUT_RE.test(new URL(u).pathname));
   const reviews = all.find((u) => REVIEWS_RE.test(new URL(u).pathname));
   const origin = new URL(base).origin;
   const prodUrl = out.productHtml ? null : (cand.find((c) => c.handle) ? origin + '/products/' + cand.find((c) => c.handle).handle : null);
   const jobs = [];
-  if (about && left() > 4000) jobs.push(get(about, 4000).then((r) => { out.pages.push(about); out.about = strip(r.text).slice(0, 2000); }).catch(() => {}));
+  if (about && left() > 4000) jobs.push(get(about, 4000).then((r) => { out.pages.push(about); out.about = strip(r.text).slice(0, 2000); mergeLinks(out.markets, marketLinks(r.text, about)); }).catch(() => {}));
   if (reviews && left() > 4000) jobs.push(get(reviews, 4000).then((r) => { out.pages.push(reviews); out.reviews = strip(r.text).slice(0, 1500); }).catch(() => {}));
   if (prodUrl && left() > 4000) jobs.push(get(prodUrl, 4000).then((r) => { out.pages.push(prodUrl); out.productHtml = [r.text, prodUrl]; }).catch(() => {}));
   await Promise.all(jobs);
@@ -153,6 +168,7 @@ export async function siteReader({ force = false } = {}) {
       const r = await Promise.race([readSite(x, deadline), new Promise((_, rej) => setTimeout(() => rej(new Error('too slow')), BUDGET_MS + 1500))]);
       return [x.email, { status: r.photos ? 'ok' : 'nophotos', at: now.toISOString(), pages: r.pages, text: r.text, products: r.products, photos: r.photos,
         ...(r.about ? { about: r.about } : {}), ...(r.reviews ? { reviews: r.reviews } : {}), ...(r.rating ? { rating: r.rating } : {}),
+        ...(r.markets && Object.keys(r.markets).length ? { markets: r.markets } : {}),
         ...(r.aboutNote ? { aboutNote: r.aboutNote } : {}), ...(r.reviewsNote ? { reviewsNote: r.reviewsNote } : {}) }];
     } catch (e) {
       const tries = ((x.site && x.site.tries) || 0) + 1;
