@@ -38,7 +38,47 @@ const badImg = (u) => !u || /logo|icon|favicon|sprite|placeholder|badge|payment|
 const sized = (u) => /cdn\.shopify\.com|\/cdn\/shop\//.test(u) ? u + (u.includes('?') ? '&' : '?') + 'width=700' : u;
 const domainOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
-async function readSite(item, deadline) {
+const sameLinks = (html, b) => [...new Set([...String(html).matchAll(/href=["']([^"'#]+)["']/gi)].map((m) => abs(m[1], b)).filter((u) => u && domainOf(u) === domainOf(b)))];
+const ABOUT_RE = /\/(pages\/)?(about[-_]?(us)?|our[-_]?story|story|who[-_]?we[-_]?are|our[-_]?(team|mission|founders?)|meet[-_]?the[-_]?(maker|founders?|team)|mission)\/?$/i;
+const REVIEWS_RE = /\/(pages\/)?(reviews?|testimonials?|customer[-_]?reviews?)\/?$/i;
+
+// Star rating + one review from schema.org data on a product page (written by most review apps and shop themes).
+export function ratingFrom(html) {
+  const out = {};
+  for (const m of String(html).matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
+    const stack = [j];
+    while (stack.length) {
+      const x = stack.pop();
+      if (!x || typeof x !== 'object') continue;
+      if (Array.isArray(x)) { stack.push(...x); continue; }
+      const ar = x.aggregateRating;
+      if (ar && ar.ratingValue && !out.value) { out.value = +(+ar.ratingValue).toFixed(2); out.count = +(ar.reviewCount || ar.ratingCount || 0); }
+      const rv = [].concat(x.review || []).find((r) => r && r.reviewBody);
+      if (rv && !out.quote) { out.quote = strip(rv.reviewBody).slice(0, 240); const rr = rv.reviewRating && rv.reviewRating.ratingValue; if (rr) out.quoteStars = +rr; }
+      for (const k of Object.keys(x)) if (x[k] && typeof x[k] === 'object' && k !== 'review') stack.push(x[k]);
+    }
+  }
+  return out.value || out.quote ? out : null;
+}
+
+async function readExtras(h, base, cand, out, left) {
+  const all = sameLinks(h, base);
+  const about = all.find((u) => ABOUT_RE.test(new URL(u).pathname));
+  const reviews = all.find((u) => REVIEWS_RE.test(new URL(u).pathname));
+  const origin = new URL(base).origin;
+  const prodUrl = out.productHtml ? null : (cand.find((c) => c.handle) ? origin + '/products/' + cand.find((c) => c.handle).handle : null);
+  const jobs = [];
+  if (about && left() > 4000) jobs.push(get(about, 4000).then((r) => { out.pages.push(about); out.about = strip(r.text).slice(0, 2000); }).catch(() => {}));
+  if (reviews && left() > 4000) jobs.push(get(reviews, 4000).then((r) => { out.pages.push(reviews); out.reviews = strip(r.text).slice(0, 1500); }).catch(() => {}));
+  if (prodUrl && left() > 4000) jobs.push(get(prodUrl, 4000).then((r) => { out.pages.push(prodUrl); out.productHtml = [r.text, prodUrl]; }).catch(() => {}));
+  await Promise.all(jobs);
+  if (out.productHtml) { const rt = ratingFrom(out.productHtml[0]); if (rt) out.rating = { ...rt, page: out.productHtml[1] }; }
+  if (!about) out.aboutNote = 'no About page linked from the homepage';
+  if (!reviews && !out.rating) out.reviewsNote = 'no reviews page or product rating found';
+}
+
+export async function readSite(item, deadline) {
   const start = item.website && /^https?:/i.test(item.website) ? item.website : 'https://' + String(item.website || '').replace(/^\/+/, '');
   const home = await get(start, 7000);
   const base = home.url || start, h = home.text;
@@ -53,7 +93,7 @@ async function readSite(item, deadline) {
     try {
       const j = JSON.parse((await get(origin + '/products.json?limit=12', 6000)).text);
       out.pages.push(origin + '/products.json');
-      for (const p of j.products || []) cand.push({ name: p.title, desc: strip(p.body_html).slice(0, 200), type: p.product_type || '', img: (p.images && p.images[0] && p.images[0].src) || '' });
+      for (const p of j.products || []) cand.push({ handle: p.handle, name: p.title, desc: strip(p.body_html).slice(0, 200), type: p.product_type || '', img: (p.images && p.images[0] && p.images[0].src) || '' });
     } catch (e) { /* fall through */ }
   }
   // 2) WooCommerce: public store list
@@ -76,7 +116,7 @@ async function readSite(item, deadline) {
     }
     for (const u of prod.slice(0, 3)) {
       if (left() < 5000) break;
-      try { const p = await get(u, 5000); out.pages.push(u); cand.push({ name: meta(p.text, 'og:title') || title(p.text), desc: (meta(p.text, 'og:description') || '').slice(0, 200), img: abs(meta(p.text, 'og:image'), u) || '' }); } catch (e) { /* skip */ }
+      try { const p = await get(u, 5000); out.pages.push(u); if (!out.productHtml) out.productHtml = [p.text, u]; cand.push({ name: meta(p.text, 'og:title') || title(p.text), desc: (meta(p.text, 'og:description') || '').slice(0, 200), img: abs(meta(p.text, 'og:image'), u) || '' }); } catch (e) { /* skip */ }
     }
   }
   // 4) Last resort: the homepage's own share image (may be a banner, not a label)
@@ -89,6 +129,10 @@ async function readSite(item, deadline) {
     if (left() < 2500) return null;
     try { const im = await get(sized(abs(c.img, base)), Math.min(6000, left() - 1000), true); const key = domain + '/' + i; await photos().set(key, im.buf, { metadata: { type: im.type } }); return key; } catch (e) { return null; }
   }));
+  // 5) A7 option 1 (Rihards 6 Dec): bigger reader – About / Our story page (fact B), reviews page and the star
+  //    rating + one review from a product page (fact D). Own site only; runs after the photos so photos come first.
+  await readExtras(h, base, cand, out, left);
+  delete out.productHtml;
   let n = 0;
   for (let i = 0; i < pick.length; i++) if (got[i] && n < MAX_PHOTOS) { pick[i].photo = got[i]; n++; }
   out.products = cand.slice(0, 12).map((c) => ({ name: String(c.name || '').slice(0, 120), desc: c.desc || '', ...(c.type ? { type: c.type } : {}), ...(c.photo ? { photo: c.photo } : {}) }));
@@ -107,7 +151,9 @@ export async function siteReader({ force = false } = {}) {
   const results = await Promise.all(todo.map(async (x) => {
     try {
       const r = await Promise.race([readSite(x, deadline), new Promise((_, rej) => setTimeout(() => rej(new Error('too slow')), BUDGET_MS + 1500))]);
-      return [x.email, { status: r.photos ? 'ok' : 'nophotos', at: now.toISOString(), pages: r.pages, text: r.text, products: r.products, photos: r.photos }];
+      return [x.email, { status: r.photos ? 'ok' : 'nophotos', at: now.toISOString(), pages: r.pages, text: r.text, products: r.products, photos: r.photos,
+        ...(r.about ? { about: r.about } : {}), ...(r.reviews ? { reviews: r.reviews } : {}), ...(r.rating ? { rating: r.rating } : {}),
+        ...(r.aboutNote ? { aboutNote: r.aboutNote } : {}), ...(r.reviewsNote ? { reviewsNote: r.reviewsNote } : {}) }];
     } catch (e) {
       const tries = ((x.site && x.site.tries) || 0) + 1;
       const next = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
