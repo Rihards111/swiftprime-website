@@ -1,0 +1,22 @@
+import { check1, runCheck1 } from '../../netlify/functions/lib/deliver.mjs';
+let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
+const now = Date.parse('2026-12-20T12:00:00Z');
+const snap = (o = {}) => ({ at: 'x', dns: { spf: 'pass', dkim: 'pass', dmarc: 'pass', findings: ['SPF is set to soft fail', 'DMARC is monitor-only'], domainBlocklist: { status: 'clean' }, ...(o.dns || {}) },
+  mailbox: { ...(o.mailbox || {}) }, placement: { summary: { latestScore: null, latestStartedAt: null, latestDegraded: false, ...(o.pl || {}) } } });
+const b = { id: 'B', openedAt: '2026-12-10T00:00:00Z' };
+let r = check1(snap(), b, null, {}, now);
+t(r.status === 'not-proven' && /no placement test yet/.test(r.note) && r.warns.length === 2, 'no test → not proven, DNS warnings shown but no fail', r.note);
+r = check1(snap({ pl: { latestScore: 88, latestStartedAt: '2026-12-12T00:00:00Z' } }), b, null, {}, now);
+t(r.status === 'pass' && /pass score not set yet/.test(r.note), 'fresh test after the batch opened → pass (score not set yet)');
+t(check1(snap({ pl: { latestScore: 88, latestStartedAt: '2026-12-05T00:00:00Z' } }), b, null, {}, now).status === 'not-proven', 'test older than the batch → not proven');
+t(check1(snap({ pl: { latestScore: 88, latestStartedAt: '2026-11-15T00:00:00Z' } }), { openedAt: '2026-11-01' }, null, {}, now).status === 'not-proven', 'test over 30 days old → not proven');
+t(check1(snap({ pl: { latestScore: 60, latestStartedAt: '2026-12-12T00:00:00Z' } }), b, null, { placementPassScore: 80 }, now).status === 'fail', 'score below the pass score → fail');
+t(check1(snap({ pl: { latestScore: 90, latestStartedAt: '2026-12-12T00:00:00Z', latestDegraded: true } }), b, null, {}, now).status === 'fail', 'degraded → fail');
+t(check1(snap({ dns: { dmarc: 'fail' } }), b, null, {}, now).fails.some((f) => /DMARC/.test(f)), 'DMARC not passing → fail');
+t(check1(snap({ dns: { domainBlocklist: { status: 'listed', listings: ['spamhaus-dbl'] } } }), b, null, {}, now).status === 'fail', 'blocklisted → fail');
+t(check1(snap({ mailbox: { needsReconnect: true } }), b, null, {}, now).status === 'fail', 'mailbox needs reconnecting → fail');
+t(check1(snap(), b, { sending: 2 }, {}, now).fails.some((f) => /VALID address/.test(f)), '2 valid-address bounces in the half → fail');
+const bs = [{ id: 'B', status: 'open', niche: 'food & drink', cohort: 'new', angles: [2, 3], openedAt: '2026-12-10T00:00:00Z' }];
+const p1 = runCheck1(snap({ mailbox: { needsReconnect: true } }), bs, {}, now), p2 = runCheck1(snap({ mailbox: { needsReconnect: true } }), bs, {}, now);
+t(p1.length === 2 && p2.length === 0, 'one push per half when it newly fails', p1[0]);
+console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);
