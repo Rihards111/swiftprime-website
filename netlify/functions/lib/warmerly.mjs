@@ -477,7 +477,8 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
 }
 
 // ======================= STEP 3 (3 Dec 2026): lead finder → panel waiting list (weekdays, once a day) =======================
-const KEYWORDS = ['skincare', 'cosmetics', 'soap', 'candles', 'coffee', 'tea', 'honey', 'hot sauce', 'spices', 'snacks', 'chocolate', 'jam', 'granola', 'olive oil', 'pet treats', 'craft beer'];
+// Two niches only (Rihards 6 Dec 2026): food & drink and cosmetics & personal care, alternating so both fill up.
+const KEYWORDS = ['skincare', 'coffee', 'soap', 'tea', 'cosmetics', 'honey', 'body butter', 'hot sauce', 'lip balm', 'spices', 'bath bombs', 'snacks', 'hair care', 'chocolate', 'natural deodorant', 'jam', 'beard oil', 'granola', 'body scrub', 'olive oil', 'face serum', 'craft beer'];
 const domOf = (u) => String(u || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
 const SKIP_WORDS = /amazon|walmart|ebay|etsy|target\.com|marketplace|wholesale|distribut|pharma|medical|clinic|salon|spa\b|restaurant|cafe|agency|consult/i;
 

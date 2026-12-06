@@ -29,3 +29,11 @@ COMPANY TYPE (A3 – Rihards' rule 6 Dec 2026; applies to EVERY source; check it
 - Final check: TYPE UNCLEAR leads = email + status on_hold + the TYPE UNCLEAR note.
 
 Everything else (keys, morning safety check, sources, personal-line rules in English and Latvian, end of run) is unchanged from the 4 Dec version.
+
+## Change on 6 Dec 2026, 12:08 – two niches only
+- TARGET: only "food & drink" and "cosmetics & personal care"; everything else (candles, supplements, clothing/merch, pet, household…) dropped as "not our niche".
+- NICHE GROUP (A5): every added lead gets nicheGroup from proof (USPTO class 003 = cosmetics, 029/030/032/033 = food & drink; Novada categories; lead-finder product names quoted); unclear → on hold "NICHE UNCLEAR".
+- USPTO classes now ["003","029","030","032","033"] (004, 005, 025 removed).
+- Run log: "niches" counts, droppedReasons "not our niche"; final check includes nicheGroup.
+- Clothing/merch personal-line rule removed.
+- Lead finder keywords (website code, not deployed yet): food & drink and cosmetics alternating; candles and pet treats removed.
