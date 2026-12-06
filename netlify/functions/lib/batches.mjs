@@ -1,0 +1,75 @@
+// B1 batches + B3 Queue (Rihards, 6 Dec 2026).
+// A batch = niche + cohort (new / running) + two test angles; Rihards opens it in the panel.
+// A NEW lead (status "found" or "queued") goes to "Leads to approve" only if it fits an open batch:
+// same niche group, same proven cohort, and 2+ points in BOTH test angles (B2). It is put in the half with fewer leads.
+// Otherwise it waits in the Queue with the reason; re-check after 21 days (30 days for NO_FACTS); after 90 days → "Re-contact later".
+// While no batch has ever been opened, nothing is routed – everything works as before.
+
+const DAY = 864e5;
+export const QUEUE_MAX_DAYS = 90;
+const ROUTABLE = new Set(['found', 'queued']);
+const iso = (t) => new Date(t).toISOString();
+
+export function batchName(b) {
+  return (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1];
+}
+
+function setStatus(lead, status, note, now) {
+  if (lead.status === status) return;
+  lead.status = status;
+  (lead.history = lead.history || []).push({ s: status, at: iso(now), by: 'batches', ...(note ? { note } : {}) });
+}
+
+function queue(lead, reason, days, now) {
+  if (lead.status !== 'queued') lead.queuedAt = lead.queuedAt || iso(now);
+  const changed = lead.queueReason !== reason;
+  lead.queueReason = reason;
+  if (changed || !lead.recheckAt || Date.parse(lead.recheckAt) < now) lead.recheckAt = iso(now + days * DAY);
+  delete lead.batch; delete lead.batchHalf;
+  setStatus(lead, 'queued', reason, now);
+}
+
+export function routeLeads(leads, batches, now = Date.now()) {
+  batches = Array.isArray(batches) ? batches : [];
+  if (!batches.length) return { routed: 0 };                     // nothing opened yet → as before
+  const open = batches.filter((b) => b.status === 'open');
+  const live = new Set(batches.filter((b) => b.status !== 'closed').map((b) => b.id));
+  const half = {};                                                // leads per batch half (all statuses) for the 50/50 split
+  for (const l of leads) if (l.batch) { const k = l.batch + '|' + l.batchHalf; half[k] = (half[k] || 0) + 1; }
+  let moved = 0;
+  for (const l of leads) {
+    if (!ROUTABLE.has(l.status)) continue;
+    if (l.status === 'found' && l.batch && live.has(l.batch)) continue;     // already sorted into an open / paused batch
+    if (l.status === 'queued' && l.queuedAt && now - Date.parse(l.queuedAt) > QUEUE_MAX_DAYS * DAY) {
+      setStatus(l, 'recontact', 'waited ' + QUEUE_MAX_DAYS + ' days in the Queue without a fitting batch', now);
+      l.recontactAt = iso(now + 30 * DAY); delete l.recheckAt; moved++; continue;
+    }
+    const before = l.status + '|' + (l.queueReason || '') + '|' + (l.batch || '');
+    if (!l.angleScores) { queue(l, 'angle points not counted yet', 1, now); }
+    else if (l.angleNoFacts) queue(l, 'NO_FACTS – no fact for any angle', 30, now);
+    else if (!l.nicheGroup) queue(l, 'niche group missing', 21, now);
+    else if (!l.stage) queue(l, 'new / running not proven yet', 21, now);
+    else {
+      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && b.angles.every((a) => (l.angleScores[a] || 0) >= 2));
+      if (fit) {
+        const [a, b] = fit.angles, na = half[fit.id + '|' + a] || 0, nb = half[fit.id + '|' + b] || 0;
+        l.batch = fit.id; l.batchHalf = na <= nb ? a : b; half[fit.id + '|' + l.batchHalf] = (half[fit.id + '|' + l.batchHalf] || 0) + 1;
+        delete l.queueReason; delete l.recheckAt; delete l.queuedAt;
+        setStatus(l, 'found', 'batch ' + batchName(fit) + ' – angle ' + l.batchHalf + ' half', now);
+      } else {
+        const same = open.filter((b) => b.niche === l.nicheGroup && b.cohort === l.stage);
+        queue(l, same.length ? 'waiting for a batch with angle ' + (l.angle || '?') + ' (needs 2+ points in both test angles)' : 'no open batch for ' + l.nicheGroup + ' · ' + l.stage, 21, now);
+      }
+    }
+    if (before !== l.status + '|' + (l.queueReason || '') + '|' + (l.batch || '')) moved++;
+  }
+  return { routed: moved };
+}
+
+// Panel help: which two angles have the most leads (2+ points) in a niche + cohort – the suggested test pair.
+export function suggestAngles(leads, niche, cohort) {
+  const n = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (const l of leads) if (l.nicheGroup === niche && l.stage === cohort && l.angleScores && ROUTABLE.has(l.status))
+    for (const a of [1, 2, 3, 4]) if ((l.angleScores[a] || 0) >= 2) n[a]++;
+  return { counts: n, pick: [1, 2, 3, 4].sort((a, b) => n[b] - n[a] || a - b).slice(0, 2).sort() };
+}

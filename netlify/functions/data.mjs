@@ -3,6 +3,7 @@
 // POST /api/data             (logged in)  -> panel actions (status change, reason tag, change log …)
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
+import { routeLeads } from './lib/batches.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,7 +46,7 @@ const HOST = 'swiftprimedesign.com';
 export const STATUSES = [
   'found', 'approved', 'contacted', 'followup1', 'followup2', 'replied', 'interested', 'brief_sent', 'qualified',
   'concept_sent', 'revision', 'won', 'delivered',
-  'lost_no', 'lost_silent', 'lost_brief', 'lost_ghost', 'lost_price', 'lost_concept', 'bad_lead', 'recontact', 'rejected', 'dnc', 'on_hold'
+  'lost_no', 'lost_silent', 'lost_brief', 'lost_ghost', 'lost_price', 'lost_concept', 'bad_lead', 'recontact', 'rejected', 'dnc', 'on_hold', 'queued'
 ];
 
 async function cached(key, maxAgeMs, fn) {
@@ -182,6 +183,22 @@ async function applyActions(actions, who) {
       case 'delete': if (l) { leads.splice(leads.indexOf(l), 1); delete byId[a.id]; } break;
       case 'change': changelog = changelog || await readJSON('changelog', []); changelog.unshift({ id: uid(), at: new Date().toISOString(), step: a.step || '', text: String(a.text || '').slice(0, 500) }); break;
       case 'settings': settings = { ...(await readJSON('settings', {})), ...(a.settings || {}) }; break;
+      case 'batchOpen': {                         // B1 (6 Dec): Rihards opens a batch = niche + cohort + two test angles
+        settings = settings || await readJSON('settings', {});
+        const niche = ['food & drink', 'cosmetics & personal care'].includes(a.niche) ? a.niche : null, cohort = ['new', 'running'].includes(a.cohort) ? a.cohort : null;
+        const angles = [...new Set((a.angles || []).map(Number).filter((x) => [1, 2, 3, 4].includes(x)))].sort();
+        if (!niche || !cohort || angles.length !== 2) throw new Error('batch needs a niche, a cohort and two different angles');
+        settings.batches = settings.batches || [];
+        if (settings.batches.some((b) => b.status !== 'closed' && b.niche === niche && b.cohort === cohort)) throw new Error('a batch for this niche and cohort is already open – close it first');
+        settings.batches.push({ id: uid(), niche, cohort, angles, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
+        break;
+      }
+      case 'batchSet': {                          // open ↔ paused, or closed (closed batches take no leads; their unapproved leads go back to the Queue)
+        settings = settings || await readJSON('settings', {});
+        const b = (settings.batches || []).find((x) => x.id === a.id);
+        if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') { b.status = a.status; b[a.status + 'At'] = new Date().toISOString(); }
+        break;
+      }
       case 'health': health = { ...(await readJSON('health', {})), ...(a.health || {}), updatedAt: new Date().toISOString() }; break;
       case 'warmerly': warmerly = { at: new Date().toISOString(), ...(a.data || {}) }; break;
       case 'pushWarmerly': {                      // add approved leads to a Warmerly campaign (stays draft until you press Start)
@@ -286,6 +303,10 @@ async function applyActions(actions, who) {
       }
       case 'ig': ig = ig || await readJSON('ig', {}); ig[today()] = { ...(ig[today()] || {}), ...(a.counts || {}) }; break;
     }
+  }
+  {                                               // B1/B3: sort new leads into open batches or the Queue (does nothing until a batch is opened)
+    const st = settings || await readJSON('settings', {});
+    routeLeads(leads, st.batches);
   }
   await writeJSON('leads', leads);
   for (const [m, i] of doneClaims) await markDone(m, i);

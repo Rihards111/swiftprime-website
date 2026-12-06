@@ -6,6 +6,7 @@
 // Plain code on the website server – no AI. A few leads per run, so the free public sources are not overloaded.
 import { readJSON, writeJSON } from './common.mjs';
 import { applyAngles } from './angles.mjs';
+import { routeLeads } from './batches.mjs';
 import firstNames from './first-names.json' with { type: 'json' };
 const FIRST_NAMES = new Set(firstNames);   // 5,190 real first names (MIT list), non-name words removed
 
@@ -241,6 +242,7 @@ export async function checkLead(l, deadline) {
 function due(l, now) {
   if (SKIP_STATUS.has(l.status) || l.source === 'Test' || /^test-/.test(l.id)) return false;
   if (!l.stageCheckedAt) return true;
+  if (l.status === 'queued' && l.recheckAt && Date.parse(l.recheckAt) <= now) return true;   // B3: Queue re-check (21 / 30 days)
   if (l.stage === 'running') return false;                           // running never turns back into new
   return now - new Date(l.stageCheckedAt) > RECHECK_DAYS * DAY;      // new (may grow past 12 months) and unproven leads: monthly
 }
@@ -269,6 +271,7 @@ export async function stageCheck({ force = false, ids = null } = {}) {
   if (done.length) {   // write only the stage fields onto a fresh copy, so nothing else is overwritten
     const fresh = await readJSON('leads', []); const at = new Date().toISOString();
     for (const f of fresh) if (results[f.id]) { Object.assign(f, results[f.id], { stageCheckedAt: at }); applyAngles(f); }   // B2 points follow every fact change
+    routeLeads(fresh, (await readJSON('settings', {})).batches);   // B3: re-checked leads may now fit a batch
     await writeJSON('leads', fresh);
   }
   const left = leads.filter((l) => due(l, now)).length - done.length;

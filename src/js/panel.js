@@ -14,7 +14,7 @@
     interested: 'Interested', brief_sent: 'Brief sent', qualified: 'Brief in (qualified)', concept_sent: 'Concept sent',
     revision: 'In revision', won: 'Won – paid', delivered: 'Delivered',
     lost_no: 'Lost – no', lost_silent: 'Lost – silent', lost_brief: 'Lost at brief', lost_ghost: 'Ghosted after concept',
-    lost_price: 'Lost – price', lost_concept: 'Lost – concept', bad_lead: 'Bad lead / bounced', recontact: 'Re-contact later', rejected: 'Rejected by you', dnc: 'Do not contact', on_hold: 'On hold – risky email'
+    lost_price: 'Lost – price', lost_concept: 'Lost – concept', bad_lead: 'Bad lead / bounced', recontact: 'Re-contact later', rejected: 'Rejected by you', dnc: 'Do not contact', on_hold: 'On hold – risky email', queued: 'Queue – waiting for a batch'
   };
   var REASONS = [
     ['designer', 'Have a designer or agency', 'Targeting'], ['redesigned', 'Just redesigned', 'Targeting / timing'],
@@ -25,7 +25,7 @@
   ];
   var RANK = { found: 0, approved: 0, rejected: -1, contacted: 1, followup1: 1, followup2: 1, lost_silent: 1, bad_lead: 0, recontact: 2,
     lost_no: 2, replied: 2, interested: 3, brief_sent: 3, lost_brief: 3, qualified: 4, concept_sent: 5, revision: 5, lost_ghost: 5,
-    lost_price: 5, lost_concept: 5, won: 6, delivered: 6, dnc: 0, on_hold: 0 };
+    lost_price: 5, lost_concept: 5, won: 6, delivered: 6, dnc: 0, on_hold: 0, queued: 0 };
 
   // funnel steps: [key, label, test(maxRank, lead), target % of previous, fix guide]
   var STEPS = [
@@ -84,7 +84,7 @@
     var now = new Date();
     $('#today-date').textContent = 'swiftprimedesign.com/panel · ' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = now.getHours(); $('#daypart').textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-    renderFunnel(); renderStages(); renderFollowups(); renderToday(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges();
+    renderFunnel(); renderStages(); renderFollowups(); renderToday(); renderBatches(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges();
   }
 
   function funnelFor(leads) {
@@ -326,16 +326,90 @@
   }
 
   function renderApprove() {
-    var f = D.leads.filter(function (l) { return l.status === 'found'; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
-    $('#approve-list').innerHTML = f.length ? f.map(function (l) {
-      return '<div class="item"><span class="score s' + esc(l.score) + '">Score ' + esc(l.score || '?') + '</span><div class="grow"><div class="t">' + esc(l.company) + ' <span class="s">· ' + esc([l.niche, l.country, l.campaign].filter(Boolean).join(' · ')) + '</span></div>' +
+    var b = approveFilter && batchById(approveFilter);
+    var f = D.leads.filter(function (l) { return l.status === 'found' && (!b || l.batch === b.id); }).sort(function (a, c) { return (c.score || 0) - (a.score || 0); });
+    var head = b ? '<p class="s"><b>Showing only: ' + esc(batchLabel(b)) + '</b> (' + f.length + ') · <button type="button" class="btn small ghost" data-approve-all="1">Show all</button></p>' : '';
+    $('#approve-list').innerHTML = head + (f.length ? f.map(function (l) {
+      var bb = l.batch && batchById(l.batch);
+      return '<div class="item"><span class="score s' + esc(l.score) + '">Score ' + esc(l.score || '?') + '</span><div class="grow"><div class="t">' + esc(l.company) + ' <span class="s">· ' + esc([l.niche, l.country, l.campaign].filter(Boolean).join(' · ')) + '</span>' + (bb ? ' <span class="s"><b>· Batch: ' + esc(batchLabel(bb)) + ' – angle ' + esc(l.batchHalf) + ' half</b></span>' : '') + '</div>' +
         '<div class="s">' + (l.stageCheckedAt ? (l.stage ? '<b>' + (l.stage === 'new' ? '🌱 New' : '🏪 Running') + '</b> – ' + esc(l.stageProof || '') : '<b>❔ No proof yet</b> – ' + esc(l.stageNote || '')) + (l.size ? ' · <b>' + (l.size === 'big' ? '🏭 Big' : 'Small') + '</b> – ' + esc(l.sizeProof || '') : '') + '<br>' : '') + factsLine(l) + angleLine(l) + (l.verify ? '<b>Email: ' + esc(l.verify) + '</b> · ' : '') + esc(l.scoreReasons || '') + (l.website ? ' · <a href="' + esc(l.website) + '" target="_blank" rel="noopener">site ↗</a>' : '') + (l.shop ? ' · <a href="' + esc(l.shop) + '" target="_blank" rel="noopener">products ↗</a>' : '') + (l.instagram ? ' · <a href="https://instagram.com/' + esc(String(l.instagram).replace('@', '')) + '" target="_blank" rel="noopener">IG ↗</a>' : '') + '</div>' +
         '<textarea data-line="' + esc(l.id) + '" aria-label="Personal line for ' + esc(l.company) + '">' + esc(l.personalLine || '') + '</textarea></div>' +
         '<div class="row" style="flex-direction:column"><button type="button" class="btn light small" data-approve="' + esc(l.id) + '">Approve</button><button type="button" class="btn small" data-reject="' + esc(l.id) + '">Reject</button></div></div>';
-    }).join('') : '<p class="empty">No new leads waiting. The daily task adds them here with a score and a personal line.</p>';
+    }).join('') : '<p class="empty">No new leads waiting. The daily task adds them here with a score and a personal line.</p>');
   }
 
-  var COLS = [['found', 'approved'], ['contacted', 'followup1', 'followup2'], ['replied', 'interested', 'brief_sent'], ['qualified'], ['concept_sent', 'revision'], ['won', 'delivered'], ['lost_no', 'lost_silent', 'lost_brief', 'lost_ghost', 'lost_price', 'lost_concept', 'bad_lead', 'dnc'], ['recontact'], ['on_hold']];
+  // ---------- B1 batches + B3 Queue (6 Dec) ----------
+  var approveFilter = null, queueOpen = null;
+  var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
+  function batches() { return ((D.settings || {}).batches || []); }
+  function batchById(id) { return batches().filter(function (b) { return b.id === id; })[0]; }
+  function batchLabel(b) { return (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1]; }
+  function isUnclear(l) { return l.status === 'on_hold' && /^(TYPE|NICHE) UNCLEAR/.test(l.scoreReasons || ''); }
+  function angleCounts(niche, cohort) {
+    var n = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    D.leads.forEach(function (l) { if (l.nicheGroup === niche && l.stage === cohort && l.angleScores && (l.status === 'found' || l.status === 'queued')) [1, 2, 3, 4].forEach(function (a) { if ((l.angleScores[a] || 0) >= 2) n[a]++; }); });
+    return n;
+  }
+  function renderBatches() {
+    var bs = batches(), live = bs.filter(function (b) { return b.status !== 'closed'; });
+    var html = live.length ? live.map(function (b) {
+      var rows = b.angles.map(function (a) {
+        var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
+        var wait = mine.filter(function (l) { return l.status === 'found'; }).length, appr = mine.filter(function (l) { return l.status !== 'found' && l.status !== 'rejected'; }).length;
+        var sent = mine.filter(function (l) { return reached(l, 'sent'); }).length, rep = mine.filter(function (l) { return reached(l, 'replied'); }).length;
+        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
+      }).join('');
+      var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
+      return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +
+        '<button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="' + (b.status === 'paused' ? 'open' : 'paused') + '">' + (b.status === 'paused' ? 'Resume' : 'Pause') + '</button> <button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="closed">Close</button></div>' +
+        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table></div>';
+    }).join('') : '<p class="empty">No batch open – new leads go to “Leads to approve” as before. Open a batch when the Improver\'s email for it is ready.</p>';
+    // Queue summary, grouped by reason; click to see the leads
+    var q = D.leads.filter(function (l) { return l.status === 'queued' || isUnclear(l); }), by = {};
+    q.forEach(function (l) { var r = isUnclear(l) ? 'Type / niche unclear – your decision' : (l.queueReason || 'waiting'); (by[r] = by[r] || []).push(l); });
+    var qh = '<h3 style="font-size:13px;margin:12px 0 6px">Queue (' + q.length + ') <span class="s muted">– waits max 90 days, then “Re-contact later”</span></h3>' + (q.length ? Object.keys(by).map(function (r) {
+      return '<div><button type="button" class="btn small ghost" data-queue-show="' + esc(r) + '">' + esc(r) + ' – ' + by[r].length + '</button>' + (queueOpen === r ? '<div class="list">' + by[r].map(function (l) {
+        return '<div class="item"><div class="grow"><div class="t">' + esc(l.company || l.email) + ' <span class="s">· ' + esc([l.nicheGroup, l.stage, l.angle ? 'angle ' + l.angle : ''].filter(Boolean).join(' · ')) + '</span></div><div class="s">' + angleLine(l) + (l.queuedAt ? 'In Queue since ' + esc(String(l.queuedAt).slice(0, 10)) : '') + (l.recheckAt ? ' · re-check ' + esc(String(l.recheckAt).slice(0, 10)) : '') + '</div></div><button type="button" class="btn small" data-open="' + esc(l.id) + '">Open</button></div>';
+      }).join('') + '</div>' : '') + '</div>';
+    }).join('') : '<p class="empty">Queue is empty.</p>');
+    // open a new batch: the two angles with the most leads are suggested
+    var nf = NICHES[0][0], cf = 'running', cnt = angleCounts(nf, cf);
+    var form = '<h3 style="font-size:13px;margin:12px 0 6px">Open a batch</h3><form id="batch-form" class="row wrap">' +
+      '<label>Niche <select name="niche">' + NICHES.map(function (n) { return '<option value="' + esc(n[0]) + '">' + n[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Cohort <select name="cohort"><option value="running">running</option><option value="new">new</option></select></label>' +
+      '<label>Angle <select name="a1">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
+      '<label>vs angle <select name="a2">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Leads per half <input name="size" type="number" min="10" max="2000" value="380" style="width:80px"></label>' +
+      '<button type="submit" class="btn small">Open batch</button></form><p class="s muted" id="batch-suggest"></p>';
+    $('#batches-box').innerHTML = html + qh + form;
+    suggestInForm();
+  }
+  function suggestInForm() {
+    var f = $('#batch-form'); if (!f) return;
+    var n = angleCounts(f.niche.value, f.cohort.value);
+    var pick = [1, 2, 3, 4].sort(function (a, b) { return n[b] - n[a] || a - b; }).slice(0, 2).sort();
+    f.a1.value = pick[0]; f.a2.value = pick[1];
+    $('#batch-suggest').textContent = 'Leads with 2+ points per angle (' + f.cohort.value + '): ' + [1, 2, 3, 4].map(function (a) { return a + ' ' + ANGLE_NAME[a] + ': ' + n[a]; }).join(' · ') + ' → suggested: angle ' + pick[0] + ' vs ' + pick[1] + '. You can change it.';
+  }
+  document.addEventListener('change', function (e) { if (e.target.form && e.target.form.id === 'batch-form' && (e.target.name === 'niche' || e.target.name === 'cohort')) suggestInForm(); });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'batch-form') return;
+    e.preventDefault(); var f = e.target;
+    if (f.a1.value === f.a2.value) { toast('Pick two different angles'); return; }
+    act([{ type: 'batchOpen', niche: f.niche.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.dataset.batchShow) { approveFilter = t.dataset.batchShow; renderApprove(); var s = $('#approve'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }
+    if (t.dataset.approveAll) { approveFilter = null; renderApprove(); }
+    if (t.dataset.queueShow) { queueOpen = queueOpen === t.dataset.queueShow ? null : t.dataset.queueShow; renderBatches(); }
+    if (t.dataset.batchSet) {
+      if (t.dataset.to === 'closed' && !confirm('Close this batch? It takes no more leads; leads not yet approved go back to the Queue. Leads already sent finish their emails.')) return;
+      act([{ type: 'batchSet', id: t.dataset.batchSet, status: t.dataset.to }], t.dataset.to === 'closed' ? 'Batch closed' : 'Saved');
+    }
+  });
+
+  var COLS = [['found', 'approved'], ['contacted', 'followup1', 'followup2'], ['replied', 'interested', 'brief_sent'], ['qualified'], ['concept_sent', 'revision'], ['won', 'delivered'], ['lost_no', 'lost_silent', 'lost_brief', 'lost_ghost', 'lost_price', 'lost_concept', 'bad_lead', 'dnc'], ['recontact'], ['on_hold', 'queued']];
   var COLN = ['Found / approved', 'Contacted', 'Interested', 'Brief in', 'Concept', 'Won', 'Lost', 'Re-contact later', 'On hold – risky'];
   var showArchive = false;
   document.addEventListener('click', function (e) { if (e.target.id === 'toggle-archive') { showArchive = !showArchive; e.target.textContent = showArchive ? 'Hide Lost + Re-contact' : 'Show Lost + Re-contact'; renderPipe(); } });
