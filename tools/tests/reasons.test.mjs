@@ -1,0 +1,16 @@
+import { check5, runCheck5 } from '../../netlify/functions/lib/reasons.mjs';
+let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
+const L = (reason, o = {}) => ({ id: Math.random().toString(36).slice(2), repliedAfter: 'email1', reason, source: 'USPTO', stage: 'new', ...o });
+t(check5([L('designer'), L('happy'), L('timing'), L(undefined)]).status === 'not-yet' && /2\/5/.test(check5([L('designer'), L('happy')]).text), 'under 5 judged → too few reasons yet (neutral not counted)');
+const f = check5([L('designer'), L('notdecider'), L('closing', { source: 'Warmerly finder' }), L('happy'), L('budget'), L('designer'), L('timing'), L('other')]);
+t(f.status === 'fail' && f.judged === 6 && /early signal/.test(f.text) && /mostly from USPTO \(3\)/.test(f.text), '4 of 6 wrong-lead → fail, early signal, source named', f.text);
+t(check5([L('designer'), L('designer'), L('designer'), L('happy'), L('trust'), L('budget')]).status === 'inconclusive', '3 vs 3 → inconclusive, look at the leads');
+const p = check5([L('happy'), L('trust'), L('budget'), L('budget'), L('designer')]);
+t(p.status === 'pass' && /check 6/.test(p.text), 'wrong email bigger → on to check 6');
+const many = Array.from({ length: 8 }, () => L('redesigned')).concat([L('happy'), L('happy')]);
+t(/stronger signal/.test(check5(many).text), '10+ judged → stronger signal');
+t(check5([L('designer', { repliedAfter: undefined })]).answered === 0, 'only replies to the cold emails count');
+const bs = [{ id: 'B', status: 'open', niche: 'cosmetics & personal care', cohort: 'new', angles: [2, 3] }];
+const leads = f && [L('designer'), L('notdecider'), L('closing'), L('happy'), L('designer')].map((l) => ({ ...l, batch: 'B', batchHalf: 2 }));
+t(runCheck5(leads, bs).length === 1 && runCheck5(leads, bs).length === 0, 'one push when a half newly fails');
+console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);

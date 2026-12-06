@@ -461,6 +461,11 @@
         var st = c.status === 'fail' ? '<b class="v-bad">check 4 FAILED – fix the line writing</b>' : c.status === 'pass' ? '<span class="v-ok">check 4 OK</span>' : '<span class="v-wait">check 4 from 10 reviews (' + c.reviewed + '/10)</span>';
         return '<br><span class="s">Line reviews: ' + c.good + ' good · ' + c.generic + ' generic · ' + c.wrong + ' wrong (' + Math.round(c.rate * 100) + '% bad) · ' + st + '</span>';
       }
+      function reasonNote(b, a) {   // D6: check 5 – wrong leads or wrong email, from the reasons people gave
+        var c = b.check5 && b.check5[a]; if (!c || !c.answered) return '<br><span class="s muted">Reply reasons: none yet</span>';
+        var cls = c.status === 'fail' ? 'v-bad' : c.status === 'pass' ? 'v-ok' : 'v-wait';
+        return '<br><span class="s">Reply reasons: ' + c.wrongLeads + ' wrong lead · ' + c.wrongEmail + ' wrong email · ' + c.neutral + ' neutral · <span class="' + cls + '">check 5: ' + esc(c.text) + '</span></span>';
+      }
       function tplNote(b, a) {   // C8: template-level fails block Go for this half
         var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
         return t && t.length ? '<br><span class="s bad">⚠ Email check: ' + esc(t.join(' · ')) + ' – Go blocked</span>' : '';
@@ -469,7 +474,7 @@
         var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
         var wait = mine.filter(function (l) { return l.status === 'found'; }).length, appr = mine.filter(function (l) { return l.status !== 'found' && l.status !== 'rejected'; }).length;
         var sent = mine.filter(function (l) { return reached(l, 'sent'); }).length, rep = mine.filter(function (l) { return reached(l, 'replied'); }).length;
-        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + bounceNote(b, a) + delivNote(b, a) + reviewNote(b, a) + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
+        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + bounceNote(b, a) + delivNote(b, a) + reviewNote(b, a) + reasonNote(b, a) + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
       }).join('');
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +

@@ -4,6 +4,7 @@ import { batchName } from './batches.mjs';
 import { runCheck0 } from './bounce.mjs';
 import { runCheck1 } from './deliver.mjs';
 import { runCheck4 } from './linereview.mjs';
+import { runCheck5 } from './reasons.mjs';
 // Warmerly API client + hourly snapshot + safety checks (3 Dec 2026).
 // Read-only except: pausing/resuming campaigns (emergency stop, holidays) – never texts, never leads' panel status.
 import { readJSON, writeJSON, env, uid } from './common.mjs';
@@ -474,7 +475,8 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   await step('progress', () => progressSync(leads, snap, log, alerts));
   await step('check 0', () => { for (const t of runCheck0(leads, settings.batches)) alerts.push(['warn', t]); });
   await step('check 1', () => { for (const t of runCheck1(snap, settings.batches, settings)) alerts.push(['warn', t]); });
-  await step('check 4', () => { for (const t of runCheck4(leads, settings.batches)) alerts.push(['warn', t]); });   // D5: personal-line reviews per batch half   // D3: deliverability per batch half → panel + ntfy   // D2: list quality per batch half → panel + ntfy
+  await step('check 4', () => { for (const t of runCheck4(leads, settings.batches)) alerts.push(['warn', t]); });
+  await step('check 5', () => { for (const t of runCheck5(leads, settings.batches)) alerts.push(['warn', t]); });   // D6: reply reasons per batch half   // D5: personal-line reviews per batch half   // D3: deliverability per batch half → panel + ntfy   // D2: list quality per batch half → panel + ntfy
   if (!stopped) {
     if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts, settings));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));
@@ -498,7 +500,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   }
   const fs2 = await readJSON('settings', {});
   for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone']) if (settings[k] !== undefined) fs2[k] = settings[k];
-  for (const b of settings.batches || []) { const f = (fs2.batches || []).find((x) => x.id === b.id); if (f && b.check0) f.check0 = b.check0; if (f && b.check1) f.check1 = b.check1; if (f && b.check4) f.check4 = b.check4; }   // D2 / D3: only the check results
+  for (const b of settings.batches || []) { const f = (fs2.batches || []).find((x) => x.id === b.id); if (f && b.check0) f.check0 = b.check0; if (f && b.check1) f.check1 = b.check1; if (f && b.check4) f.check4 = b.check4; if (f && b.check5) f.check5 = b.check5; }   // D2 / D3: only the check results
   await writeJSON('settings', fs2);
   const newCodes = Object.keys(links).filter((k) => !linksBefore.has(k));
   if (newCodes.length) { const fl = await readJSON('brief-links', {}); newCodes.forEach((k) => { fl[k] = links[k]; }); await writeJSON('brief-links', fl); }
