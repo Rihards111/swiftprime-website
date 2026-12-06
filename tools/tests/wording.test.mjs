@@ -1,0 +1,23 @@
+import { levelOf, checkText, checkEmail, flagLines } from '../../netlify/functions/lib/wording.mjs';
+import { routeLeads } from '../../netlify/functions/lib/batches.mjs';
+let fails = 0; const ok = (n, c, x = '') => { console.log(c ? 'PASS' : 'FAIL', n, x); if (!c) fails++; };
+const now = Date.parse('2026-12-06');
+const pre = { stage: 'new', selling: false }, young = { stage: 'new', firstProofDate: '2026-05-10' }, old = { stage: 'running', firstProofDate: '2021-03-01' };
+ok('levels from dates', levelOf(pre, now) === 'pre-launch' && levelOf(young, now) === 'new-selling' && levelOf(old, now) === 'running');
+ok('a new brand turns running exactly 12 months after its proof', levelOf({ firstProofDate: '2025-12-06' }, now) === 'running' && levelOf({ firstProofDate: '2025-12-07' }, now) === 'new-selling');
+ok('no proof at all → strictest (pre-launch)', levelOf({}, now) === 'pre-launch');
+ok('approved new-brand line passes', checkText("Sunbug is a name that sticks – and with labels ready before the first bottle ships, it can launch looking finished from day one.", pre, now).length === 0);
+const h = checkText('Your customers will love the refreshed label on the shelf', pre, now);
+ok('pre-launch: customers / shelf / refresh caught', h.length === 3, h.join(' | '));
+ok('new-selling: customers allowed, "established" caught', checkText('Your customers clearly love it', young, now).length === 0 && checkText('an established favourite', young, now).length === 1);
+ok('"since 2019" older than the proof caught', checkText('Making jam since 2019', young, now).length === 1);
+ok('running: shelf allowed', checkText('it could stand out even more on the shelf', old, now).length === 0);
+const e = checkEmail({ subject: 'A very long subject line for this email', body: 'Hi, short body.' }, old, now);
+ok('email: word count + 30-character subject', e.some((x) => /words/.test(x)) && e.some((x) => /subject/.test(x)), e.join(' | '));
+// a flagged line keeps the lead out of the batch
+const l = { id: 'x', status: 'found', nicheGroup: 'food & drink', stage: 'new', selling: false, angleScores: { 1: 0, 2: 0, 3: 2, 4: 2 }, angle: 4, personalLines: { 3: 'Your customers will love it', 4: 'x' } };
+flagLines(l, now);
+ok('flag stored on the slot', l.lineFlags && l.lineFlags[3] && l.wordLevel === 'pre-launch');
+routeLeads([l], [{ id: 'b', niche: 'food & drink', cohort: 'new', angles: [3, 4], size: 380, status: 'open' }], now);
+ok('flagged line → not in the batch (Queue)', l.status === 'queued');
+console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 1 : 0;

@@ -1,3 +1,4 @@
+import { flagLines } from './wording.mjs';
 // C1 (Rihards, approved 6 Dec 2026, 17:26): one personal line per angle.
 // The nightly run writes personalLines {"1": …, "3": …} – one for every angle the lead has a qualifying fact for.
 // The server copies the right one into personalLine (what Warmerly sends): the batch half's angle, otherwise the top angle.
@@ -9,10 +10,11 @@ export function syncLine(lead) {
   if (!lead.personalLines && lead.personalLine) lead.personalLines = { 1: lead.personalLine };   // older leads: their line is angle-1 wording
   const lines = lead.personalLines || {}, slot = lineSlot(lead);
   if (lines[slot]) lead.personalLine = lines[slot];
+  flagLines(lead);                                                 // C5: a line that breaks the brand's stage is flagged
   return lead;
 }
 
-export const hasLine = (lead, angle) => !!(lead.personalLines && String(lead.personalLines[angle] || '').trim());
+export const hasLine = (lead, angle) => !!(lead.personalLines && String(lead.personalLines[angle] || '').trim()) && !(lead.lineFlags && lead.lineFlags[angle]);   // C5: flagged = not usable until fixed
 
 // merge lines from the nightly run without touching slots Rihards edited
 export function mergeLines(lead, incoming) {
@@ -30,6 +32,7 @@ export function editLine(lead, text, angle) {
   lead.personalLines[slot] = t;
   lead.personalLinesEdited = { ...(lead.personalLinesEdited || {}), [slot]: new Date().toISOString() };
   lead.personalLine = t;
+  flagLines(lead);
   return true;
 }
 

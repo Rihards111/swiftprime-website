@@ -263,6 +263,10 @@ export async function stageCheck({ force = false, ids = null } = {}) {
         ? { stage: r.result.stage, stageProof: r.result.proof, stageNote: null }
         : { stage: null, stageProof: null, stageNote: r.notes.join(' · ') || 'no proof found' },
         { size: r.size.size, sizeProof: r.size.sizeProof },
+        (() => {                                                    // C5: the stage wording level is computed from these, never guessed
+          const dated = (r.proofs || []).filter((p) => p && p.date).map((p) => p.date).sort();
+          return { firstProofDate: dated[0] || null, selling: dated.length ? true : (r.notSelling ? false : null) };
+        })(),
         r.firstName ? { firstName: r.firstName, firstNameProof: 'from the email address ' + l.email } : {},
         { factsAuto: r.facts });
     } catch (e) { results[l.id] = { stage: l.stage || null, stageProof: l.stageProof || null, stageNote: 'check failed: ' + (e.message || e) }; }

@@ -343,8 +343,10 @@
     var pl = l.personalLines || {}, ks = Object.keys(pl).filter(function (k) { return pl[k]; });
     if (!ks.length) return '';
     var slot = String(l.batchHalf || l.angle || 1), ed = l.personalLinesEdited || {};
-    if (l.personalLineOn === false) return '<div class="s muted"><b>Personal line not sent</b> – this batch uses ' + esc(l.framework || '') + ' (personal line OFF). The line stays saved.</div>';
-    return '<div class="s muted">Personal line for angle ' + esc(slot) + (ed[slot] ? ' (your edit – kept)' : '') + (ks.length > 1 ? ' · lines written for angles ' + esc(ks.join(', ')) : '') + '</div>';
+    var fl = (l.lineFlags || {})[slot];
+    var warn = fl ? '<div class="s bad"><b>⚠ Wording check (' + esc(l.wordLevel || '') + '):</b> ' + esc(fl.join(' · ')) + ' – this line is not used in a batch until you fix it.</div>' : '';
+    if (l.personalLineOn === false) return warn + '<div class="s muted"><b>Personal line not sent</b> – this batch uses ' + esc(l.framework || '') + ' (personal line OFF). The line stays saved.</div>';
+    return warn + '<div class="s muted">Personal line for angle ' + esc(slot) + (ed[slot] ? ' (your edit – kept)' : '') + (ks.length > 1 ? ' · lines written for angles ' + esc(ks.join(', ')) : '') + '</div>';
   }
   // ---------- B1 batches + B3 Queue (6 Dec) ----------
   var approveFilter = null, queueOpen = null;
