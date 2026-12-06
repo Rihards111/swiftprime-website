@@ -1,0 +1,13 @@
+import { routeLeads } from '../../netlify/functions/lib/batches.mjs';
+import { proofFor } from '../../netlify/functions/lib/proof.mjs';
+let fails = 0; const ok = (n, c, x = '') => { console.log(c ? 'PASS' : 'FAIL', n, x); if (!c) fails++; };
+ok('food & drink → MILL', proofFor('food & drink').name === 'MILL Coffee & Roasters');
+ok('cosmetics → BB Factory', proofFor('cosmetics & personal care').url.endsWith('/bbfactory'));
+ok('no niche → portfolio', proofFor(undefined).url === 'https://swiftprimedesign.com/');
+const B = [{ id: 'b', niche: 'cosmetics & personal care', cohort: 'running', angles: [2, 3], size: 380, status: 'open' }];
+const l = { id: 'x', status: 'found', nicheGroup: 'cosmetics & personal care', stage: 'running', angleScores: { 1: 0, 2: 2, 3: 2, 4: 0 }, angle: 2, personalLines: { 2: 'a', 3: 'b' } };
+const today = { id: 'y', status: 'approved', nicheGroup: 'cosmetics & personal care', exampleUrl: undefined };
+routeLeads([l, today], B, Date.parse('2026-12-10'));
+ok('batch lead gets BB Factory proof + link', l.proof.name === 'BB Factory' && l.exampleUrl === 'https://swiftprimedesign.com/bbfactory');
+ok('lead outside batches untouched (today\'s campaigns keep MILL default)', !today.proof && today.exampleUrl === undefined);
+console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 1 : 0;

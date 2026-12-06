@@ -1,3 +1,4 @@
+import { proofFor } from './proof.mjs';
 import { lineOn, DEFAULT_FRAMEWORK } from './frameworks.mjs';
 import { syncLine, hasLine } from './lines.mjs';
 // B1 batches + B3 Queue (Rihards, 6 Dec 2026).
@@ -61,7 +62,9 @@ export function routeLeads(leads, batches, now = Date.now()) {
         l.batch = fit.id; l.batchHalf = na <= nb ? a : b; half[fit.id + '|' + l.batchHalf] = (half[fit.id + '|' + l.batchHalf] || 0) + 1;
         delete l.queueReason; delete l.recheckAt; delete l.queuedAt;
         syncLine(l);                                               // C1: the half's angle decides which personal line is sent
-        l.framework = fwOf(fit, l.batchHalf); l.personalLineOn = lineOn(l.framework);   // C2: OFF = the line is not sent (it stays stored)
+        l.framework = fwOf(fit, l.batchHalf); l.personalLineOn = lineOn(l.framework);
+        l.proof = proofFor(l.nicheGroup);                           // C3: niche-matched sample; the tracked example link points to it
+        if (!l.exampleCode) l.exampleUrl = l.proof.url;   // C2: OFF = the line is not sent (it stays stored)
         setStatus(l, 'found', 'batch ' + batchName(fit) + ' – angle ' + l.batchHalf + ' half', now);
       } else {
         const same = open.filter((b) => b.niche === l.nicheGroup && b.cohort === l.stage);
