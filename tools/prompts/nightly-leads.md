@@ -2,7 +2,7 @@
 
 Scheduled task: "Swiftprime nightly leads" (trig_01UyUAMWsvds9wUVhaG538Dd), 04:37 Europe/Stockholm daily.
 This file is a copy for safekeeping. The live text is in the scheduled task.
-Last change: 6 Dec 2026 – A3 company type (own brands only; resellers, services and manufacturers dropped; unclear → on hold "TYPE UNCLEAR" until the Queue exists); big own brands no longer dropped (A2).
+Last change: 6 Dec 2026 – A6 facts A–D for every lead (all four letters, each a fact or "checked – nothing found"; competitor comparison from the panel's photo pool). Earlier the same day: two niches only (A5), nicheGroup field. Before that: A3 company type (own brands only; resellers, services and manufacturers dropped; unclear → on hold "TYPE UNCLEAR" until the Queue exists); big own brands no longer dropped (A2).
 
 ## A3 section as added on 6 Dec 2026
 
@@ -37,3 +37,17 @@ Everything else (keys, morning safety check, sources, personal-line rules in Eng
 - Run log: "niches" counts, droppedReasons "not our niche"; final check includes nicheGroup.
 - Clothing/merch personal-line rule removed.
 - Lead finder keywords (website code, not deployed yet): food & drink and cosmetics alternating; candles and pet treats removed.
+
+## A6 section as added on 6 Dec 2026 (afternoon)
+
+FACTS A–D (A6 – Rihards' rule 6 Dec 2026; every added lead): try ALL FOUR letters for every lead, from every source you have; never stop at the first fact. Save them in lead field "facts" as a list. A found fact: {"letter":"A|B|C|D","date":"YYYY-MM-DD","source":"<where>","text":"<short fact, with a short quote where possible>"}. A letter with nothing: {"letter":"…","none":true,"sources":"<what you checked>"}. One to three facts per letter at most; never invent. The website server adds its own proven facts separately (newest shop product date, trademark filing, retail chains named on the site, big producer) – don't repeat those.
+- A – shelf & competitors (online shops = their own shop + anywhere else they sell): (1) own shop as a shelf – do the labels look like one family or all different; (2) other places they sell named in site.text (Amazon, Etsy, Walmart, Faire, stores); (3) COMPETITORS: GET <BASE>&comp=1 → pool per search word; pick 3–5 OTHER companies with the lead's search word, download and LOOK at their photos, write one A fact comparing the lead's packaging with them, naming the brands. Fewer than 3 others → {"letter":"A","none":true,"sources":"no comparison pool yet"}.
+- B – brand image: what the brand says about itself in site.text (story, handmade, ingredients, values, founder). Novada Garša: farm description. USPTO without a website: none.
+- C – news & speed: new products/flavours, "just launched", limited/seasonal, events or markets, with a date if shown.
+- D – complaints & trust: reviews shown in site.text (one quote, stars if shown), especially about packaging; certifications or label rules (organic, FDA drug facts for sunscreen).
+
+Other lines changed with A6: upsertLead includes nicheGroup and facts; source 0 / USPTO / Novada Garša each say how to fill facts; change-log line adds "facts A/B/C/D found on a/b/c/d leads"; run entry adds "factsFound"; final check requires facts with all four letters.
+
+## A5 section (6 Dec 2026)
+
+TARGET = two niches only: "food & drink" and "cosmetics & personal care"; everything else dropped as "not our niche". NICHE GROUP from proof (USPTO class 003 = cosmetics, 029/030/032/033 = food & drink; Novada Garša categories; lead finder product names); unclear → on hold "NICHE UNCLEAR (waits for the Queue)". USPTO classes ["003","029","030","032","033"]. Run entry adds "niches".
