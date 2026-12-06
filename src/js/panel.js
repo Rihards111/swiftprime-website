@@ -436,6 +436,13 @@
         var go = b.goAt ? '<span class="s">✓ Go ' + esc(String(b.goAt).slice(0, 16).replace('T', ' ')) + ' – testing ' + esc(b.tested || '') + '</span>' : '<button type="button" class="btn small" data-tpl-go="' + esc(b.id) + '">Go</button>';
         return '<details style="margin-top:6px"' + (b.goAt ? '' : ' open') + '><summary class="s">Emails of this batch (email 1 + follow-ups)</summary><table><tr>' + cols + '</tr></table><div class="row">' + mode + ' ' + go + '</div></details>';
       }
+      function bounceNote(b, a) {   // D2: list bounces ÷ sends, check 0 (computed hourly by the server)
+        var c = b.check0 && b.check0[a]; if (!c) return '<br><span class="s muted">Bounces: not counted yet (next hourly run)</span>';
+        var pc = Math.round(c.rate * 1000) / 10, st = c.status === 'fail' ? '<b class="v-bad">check 0 FAILED – fix the list, not the email' + (c.worstSource ? ' (worst source: ' + esc(c.worstSource) + ')' : '') + '</b>' : c.status === 'pass' ? '<span class="v-ok">check 0 OK</span>' : '<span class="v-wait">check 0 from 30 sent (' + c.sends + '/30)</span>';
+        var extra = [c.sending ? c.sending + ' bounce(s) with a VALID address – our sending, see check 1' : '', c.unchecked ? c.unchecked + ' not re-checked yet' : '',
+          Object.keys(c.byVerify || {}).length ? 'by Verify label: ' + Object.keys(c.byVerify).map(function (k) { return k + ' ' + c.byVerify[k]; }).join(', ') : ''].filter(Boolean).join(' · ');
+        return '<br><span class="s">Bounces: ' + c.list + ' list / ' + c.sends + ' sent (' + pc + '%) · ' + st + '</span>' + (extra ? '<br><span class="s muted">' + esc(extra) + '</span>' : '');
+      }
       function tplNote(b, a) {   // C8: template-level fails block Go for this half
         var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
         return t && t.length ? '<br><span class="s bad">⚠ Email check: ' + esc(t.join(' · ')) + ' – Go blocked</span>' : '';
@@ -444,7 +451,7 @@
         var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
         var wait = mine.filter(function (l) { return l.status === 'found'; }).length, appr = mine.filter(function (l) { return l.status !== 'found' && l.status !== 'rejected'; }).length;
         var sent = mine.filter(function (l) { return reached(l, 'sent'); }).length, rep = mine.filter(function (l) { return reached(l, 'replied'); }).length;
-        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
+        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + bounceNote(b, a) + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
       }).join('');
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +

@@ -1,6 +1,7 @@
 import { lineToSend } from './lines.mjs';
 import { selfCheckOk } from './selfcheck.mjs';
 import { batchName } from './batches.mjs';
+import { runCheck0 } from './bounce.mjs';
 // Warmerly API client + hourly snapshot + safety checks (3 Dec 2026).
 // Read-only except: pausing/resuming campaigns (emergency stop, holidays) – never texts, never leads' panel status.
 import { readJSON, writeJSON, env, uid } from './common.mjs';
@@ -468,6 +469,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   const stopped = settings.emergencyPaused && (settings.emergencyPaused.ids || []).length;
   if (settings.cloudHolidays !== false) await step('holidays', () => holidays(settings, log, alerts));
   await step('progress', () => progressSync(leads, snap, log, alerts));
+  await step('check 0', () => { for (const t of runCheck0(leads, settings.batches)) alerts.push(['warn', t]); });   // D2: list quality per batch half → panel + ntfy
   if (!stopped) {
     if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts, settings));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));
@@ -491,6 +493,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   }
   const fs2 = await readJSON('settings', {});
   for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone']) if (settings[k] !== undefined) fs2[k] = settings[k];
+  for (const b of settings.batches || []) { const f = (fs2.batches || []).find((x) => x.id === b.id); if (f && b.check0) f.check0 = b.check0; }   // D2: only the check-0 result
   await writeJSON('settings', fs2);
   const newCodes = Object.keys(links).filter((k) => !linksBefore.has(k));
   if (newCodes.length) { const fl = await readJSON('brief-links', {}); newCodes.forEach((k) => { fl[k] = links[k]; }); await writeJSON('brief-links', fl); }

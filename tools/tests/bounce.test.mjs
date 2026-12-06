@@ -1,0 +1,18 @@
+import { check0, bounceKind, runCheck0 } from '../../netlify/functions/lib/bounce.mjs';
+let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
+const sent = (id, o = {}) => ({ id, status: 'contacted', wm: { sent: 1 }, source: 'USPTO', verify: 'Safe', ...o });
+const bounced = (id, st, src = 'USPTO') => sent(id, { wmBouncedAt: 'x', bounceCheck: st ? { status: st } : undefined, source: src });
+t(bounceKind(bounced('a', 'invalid')) === 'list-missing' && bounceKind(bounced('a', 'valid')) === 'sending' && bounceKind(bounced('a', 'catch_all')) === 'list-unconfirmed' && bounceKind(bounced('a')) === 'unchecked', 'bounce kinds from the re-check');
+const many = (n) => Array.from({ length: n }, (_, i) => sent('s' + i));
+t(check0([...many(20), bounced('b1', 'invalid'), bounced('b2', 'invalid')]).status === 'not-yet', 'under 30 sent → not judged yet');
+t(check0([...many(29), bounced('b1', 'invalid')]).status === 'pass', '30 sent, 1 list bounce (3.3 %) → pass (needs 2)');
+const f = check0([...many(60), bounced('b1', 'invalid', 'Warmerly finder'), bounced('b2', 'risky', 'Warmerly finder'), bounced('b3', 'invalid')]);
+t(f.status === 'fail' && f.list === 3 && /Warmerly finder \(2 of 3\)/.test(f.worstSource), '3 list bounces of 63 (4.8 %) → fail, worst source named', f.worstSource);
+t(check0([...many(60), bounced('v1', 'valid'), bounced('v2', 'valid'), bounced('v3', 'valid')]).status === 'pass', 'bounces with a VALID address do not count for check 0 (our sending)');
+t(check0([...many(200), bounced('b1', 'invalid'), bounced('b2', 'invalid')]).status === 'pass', '2 of 202 (1 %) → pass');
+const leads = [...many(60).map((l) => ({ ...l, batch: 'B', batchHalf: 2 })), ...['x1', 'x2', 'x3'].map((id) => ({ ...bounced(id, 'invalid'), batch: 'B', batchHalf: 2 }))];
+const batches = [{ id: 'B', status: 'open', niche: 'food & drink', cohort: 'running', angles: [2, 3] }];
+const p1 = runCheck0(leads, batches), p2 = runCheck0(leads, batches);
+t(p1.length === 1 && /Fix the list, not the email/.test(p1[0]) && p2.length === 0, 'one push when a half newly fails, not every hour', p1[0]);
+t(batches[0].check0[2].status === 'fail' && batches[0].check0[3].status === 'not-yet', 'result stored per half');
+console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);
