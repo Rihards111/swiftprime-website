@@ -187,8 +187,21 @@
     }
     return out;
   }
+  var fuHalf = '', fuCohort = '';   // D1 filters: batch half ('batchId|angle') and cohort (new / running)
+  function fuFilters() {
+    var opts = '<option value="">All leads</option>' + batches().map(function (b) { return b.angles.map(function (a) { var v = b.id + '|' + a; return '<option value="' + esc(v) + '"' + (fuHalf === v ? ' selected' : '') + '>' + esc(batchLabel(b)) + ' – angle ' + a + ' half</option>'; }).join(''); }).join('');
+    var unknown = D.leads.filter(function (l) { return SPCompare.cohortOf(l) === 'unknown' && reached(l, 'sent'); }).length;
+    return '<div class="row wrap" style="margin-bottom:8px"><label>Batch half <select data-fu-filter="half">' + opts + '</select></label>' +
+      '<label>Cohort <select data-fu-filter="cohort"><option value="">all</option><option value="new"' + (fuCohort === 'new' ? ' selected' : '') + '>new</option><option value="running"' + (fuCohort === 'running' ? ' selected' : '') + '>running</option></select></label>' +
+      '<span class="s muted">' + unknown + ' contacted lead(s) with stage unknown (not proven – left out when a cohort is picked)</span></div>';
+  }
+  function sentStep(l, k) { var s = FU_STEPS.find(function (x) { return x.k === k; }); return !!(s && s.sent(l)); }
   function renderFollowups() {
-    var leads = D.leads, rows = {};
+    var leads = D.leads.filter(function (l) {
+      if (fuHalf) { var h = fuHalf.split('|'); if (l.batch !== h[0] || String(l.batchHalf) !== h[1]) return false; }
+      if (fuCohort && SPCompare.cohortOf(l) !== fuCohort) return false;
+      return true;
+    }), rows = {};
     FU_STEPS.forEach(function (s) { rows[s.k] = { sent: 0, ans: 0, pos: 0, no: 0, later: 0, stop: 0, clients: 0, leads: {} }; });
     leads.forEach(function (l) {
       FU_STEPS.forEach(function (s) { if (s.sent(l)) rows[s.k].sent++; });
@@ -226,7 +239,7 @@
     html += '<p class="hint">' + hint + '</p><p class="hint">“Sent” counts the emails the system prepared (drafts you may not have sent yet). Opens per email come when open tracking is back.</p>';
     var exL = leads.filter(function (l) { return l.exampleCode; }), exO = exL.filter(function (l) { return l.exampleClicks; });
     if (exL.length) html += '<p class="s">Follow-up 1 example link: opened by <b>' + exO.length + ' of ' + exL.length + '</b> leads who have it' + (exO.length ? ' · ' + exO.filter(function (l) { return l.repliedAfter; }).length + ' of those replied' : '') + '</p>';
-    $('#fu-box').innerHTML = html;
+    $('#fu-box').innerHTML = fuFilters() + html;
   }
 
   function bars(rows) {
@@ -389,6 +402,17 @@
   function renderBatches() {
     var bs = batches(), live = bs.filter(function (b) { return b.status !== 'closed'; });
     var html = live.length ? live.map(function (b) {
+      function compareBlock(b) {  // D1: half A vs half B per email, every number clickable, tiered verdict
+        var COLS = ['sent', 'answered', 'yes', 'no', 'later', 'stop', 'bounced'], ROWS = [['email1', 'Email 1'], ['fu1', 'Follow-up 1'], ['fu2', 'Follow-up 2'], ['total', 'Total (leads)']];
+        var ms = b.angles.map(function (a) { return SPCompare.matrix(D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); }), sentStep); });
+        var tbl = b.angles.map(function (a, i) {
+          return '<td style="vertical-align:top"><b>Angle ' + a + ' half</b><table><tr><th></th>' + COLS.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>' +
+            ROWS.map(function (r) { return '<tr><td>' + r[1] + '</td>' + COLS.map(function (c) { var n = ms[i][r[0]][c].length; return '<td>' + (n ? '<a href="#" data-cmp="' + esc(b.id) + '|' + a + '|' + r[0] + '|' + c + '">' + n + '</a>' : '0') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></td>';
+        }).join('');
+        var v = SPCompare.verdict(ms[0], ms[1], 'angle ' + b.angles[0], 'angle ' + b.angles[1]);
+        return '<details style="margin-top:6px"><summary class="s">Compare the two halves</summary><table><tr>' + tbl + '</tr></table>' +
+          '<p class="s ' + (v.tier === 'too-early' ? 'v-wait' : 'v-ok') + '"><b>' + esc(v.text) + '</b></p><p class="s muted">Replies, positive and stops = leads ÷ leads who got email 1. Total row counts each lead once.</p><div id="cmp-list-' + esc(b.id) + '"></div></details>';
+      }
       function tplBlock(b) {      // C9: both halves side by side – edit the text (until the half's first email is out), subject mode, campaign, Go
         var t = b.templates || {}, cols = b.angles.map(function (a) {
           var x = t[a], em = (x && x.emails) || [], locked = halfLockedP(b, a);
@@ -425,7 +449,7 @@
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +
         '<button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="' + (b.status === 'paused' ? 'open' : 'paused') + '">' + (b.status === 'paused' ? 'Resume' : 'Pause') + '</button> <button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="closed">Close</button></div>' +
-        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table>' + tplBlock(b) + '</div>';
+        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table>' + compareBlock(b) + tplBlock(b) + '</div>';
     }).join('') : '<p class="empty">No batch open – new leads go to “Leads to approve” as before. Open a batch when the Improver\'s email for it is ready.</p>';
     // Queue summary, grouped by reason; click to see the leads
     var q = D.leads.filter(function (l) { return l.status === 'queued' || isUnclear(l); }), by = {};
@@ -462,6 +486,7 @@
     [['a1', 'f1'], ['a2', 'f2']].forEach(function (p) { var a = +f[p[0]].value; f[p[1]].innerHTML = FW[a].map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); });
   }
   document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.fuFilter) { if (e.target.dataset.fuFilter === 'half') fuHalf = e.target.value; else fuCohort = e.target.value; renderFollowups(); return; }
     if (!e.target.form || e.target.form.id !== 'batch-form') return;
     if (e.target.name === 'niche' || e.target.name === 'cohort') suggestInForm();
     if (e.target.name === 'a1' || e.target.name === 'a2') fillFw();
@@ -478,6 +503,14 @@
     if (t.dataset.batchShow) { approveFilter = t.dataset.batchShow; renderApprove(); var s = $('#approve'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }
     if (t.dataset.approveAll) { approveFilter = null; renderApprove(); }
     if (t.dataset.queueShow) { queueOpen = queueOpen === t.dataset.queueShow ? null : t.dataset.queueShow; renderBatches(); }
+    if (t.dataset.cmp) {
+      e.preventDefault();
+      var c = t.dataset.cmp.split('|'), bc = batches().find(function (x) { return x.id === c[0]; });
+      var mm = SPCompare.matrix(D.leads.filter(function (l) { return l.batch === c[0] && String(l.batchHalf) === c[1]; }), sentStep), ids = mm[c[2]][c[3]];
+      var box = document.getElementById('cmp-list-' + c[0]);
+      if (box && bc) box.innerHTML = '<p class="s"><b>Angle ' + esc(c[1]) + ' half · ' + esc(c[2]) + ' · ' + esc(c[3]) + ' (' + ids.length + ')</b></p><ul class="s">' +
+        D.leads.filter(function (l) { return ids.indexOf(l.id) >= 0; }).map(function (l) { return '<li>' + esc(l.company || l.email) + ' – ' + esc(l.status) + ' · stage ' + esc(SPCompare.cohortOf(l)) + '</li>'; }).join('') + '</ul>';
+    }
     if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards' }], 'Saved – checked again; press Go when it is clean'); }
     if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }
     if (t.dataset.campSave) { var inp = document.querySelector('[data-camp-id="' + t.dataset.campSave + '"][data-angle="' + t.dataset.angle + '"]'); if (inp && inp.value.trim()) act([{ type: 'batchCampaign', id: t.dataset.campSave, angle: +t.dataset.angle, campaignId: inp.value.trim() }], 'Campaign saved'); }
