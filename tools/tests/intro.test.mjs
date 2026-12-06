@@ -1,0 +1,14 @@
+import { checkIntro, INTRO } from '../../netlify/functions/lib/wording.mjs';
+const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } };
+const en = { country: 'US' }, lv = { country: 'LV' };
+const good = "Acme's sauce jar caught my eye. " + INTRO.en + ' I made an unsolicited concept for a mill brand. Want to see it?';
+ok(checkIntro({ body: good, offer: 'I made an unsolicited' }, en).length === 0, 'good EN passes');
+ok(checkIntro({ body: INTRO.en + ' Acme looks great.' }, en).includes('intro is the first sentence'), 'first sentence flagged');
+ok(checkIntro({ body: "Hi. I'm Rihards, a designer who helps brands. Offer here." }, en).some((h) => h.startsWith('intro wording')), 'old wording flagged');
+ok(checkIntro({ body: 'Hi. No intro here.' }, en).includes('intro line missing'), 'missing flagged');
+ok(checkIntro({ body: 'Hi. ' + INTRO.en + ' Something else. Offer X.', offer: 'Offer X' }, en).includes('intro must come right before the offer'), 'position flagged');
+ok(checkIntro({ body: "Quick question. I'm Rihards, a label designer. Do you redo labels?", directQuestion: true }, en).length === 0, 'DQ short form passes');
+ok(checkIntro({ body: 'Quick question. Do you redo labels?', directQuestion: true }, en).length === 0, 'DQ no intro passes');
+ok(checkIntro({ body: 'Labdien. ' + INTRO.lv + ' Piedāvājums.' }, lv).length === 0, 'good LV passes');
+ok(checkIntro({ body: 'Labdien. Esmu Rihards, etiķešu dizainers. Jautājums?', directQuestion: true }, lv).length === 1, 'LV DQ intro flagged until approved');
+console.log('intro: all pass');

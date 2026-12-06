@@ -43,11 +43,29 @@ export function checkText(text, lead, now = Date.now()) {
 }
 
 // C8 will use this for whole emails: words, subject length and the same stage words
-export function checkEmail({ subject = '', body = '', directQuestion = false }, lead, now = Date.now()) {
+export function checkEmail({ subject = '', body = '', directQuestion = false, offer = '' }, lead, now = Date.now()) {
   const hits = [...checkText(subject + '\n' + body, lead, now), ...checkClaims(subject + '\n' + body, lead)];
   const words = String(body).trim().split(/\s+/).filter(Boolean).length, [lo, hi] = directQuestion ? [45, 55] : [50, 70];
   if (words < lo || words > hi) hits.push(words + ' words – must be ' + lo + '–' + hi);
   if (String(subject).length > 30) hits.push('subject ' + String(subject).length + ' characters – max 30');
+  return [...hits, ...checkIntro({ body, directQuestion, offer }, lead)];
+}
+
+// C7 (Rihards, 6 Dec 2026, 18:20 – option 2): live campaigns keep their own intros; every Improver batch email uses
+// the System part one intro. Exact wording, its own sentence, never the first sentence, right before the offer.
+// Direct Question: EN short form or no intro. LV Direct Question: no intro until Rihards approves a LV short form.
+export const INTRO = { en: "I'm Rihards, a designer who makes labels and packaging for small producers.",
+  lv: 'Esmu Rihards, dizainers, kas veido etiķetes un iepakojumus maziem ražotājiem.' };
+export const INTRO_SHORT = { en: "I'm Rihards, a label designer.", lv: null };
+export function checkIntro({ body = '', directQuestion = false, offer = '' }, lead) {
+  const lv = lead && lead.country === 'LV', lang = lv ? 'lv' : 'en', hits = [];
+  const sn = String(body).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+  const at = sn.findIndex((x) => /^(I'm|I am|Esmu) Rihards\b/i.test(x));
+  const allowed = directQuestion ? [INTRO_SHORT[lang]].filter(Boolean) : [INTRO[lang]];
+  if (at < 0) { if (!directQuestion) hits.push('intro line missing'); return hits; }
+  if (!allowed.includes(sn[at])) hits.push(directQuestion && !INTRO_SHORT[lang] ? 'no intro with Direct Question (LV short form not approved yet)' : 'intro wording must be exactly: ' + allowed.join(' / '));
+  if (at === 0) hits.push('intro is the first sentence');
+  if (offer) { const o = sn.findIndex((x) => x.includes(offer)); if (o >= 0 && o !== at + 1) hits.push('intro must come right before the offer'); }
   return hits;
 }
 
