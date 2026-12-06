@@ -2,7 +2,7 @@
 
 Scheduled task: "Swiftprime nightly leads" (trig_01UyUAMWsvds9wUVhaG538Dd), 04:37 Europe/Stockholm daily.
 This file is a copy for safekeeping. The live text is in the scheduled task.
-Last change: 6 Dec 2026, 12:35 – A7 option 1: source 0 items now carry site.about, site.reviews, site.rating (+ aboutNote / reviewsNote) from the bigger website reader; B uses site.about first, D uses site.rating first; company type also reads site.about. Before that, 6 Dec – A6 facts A–D for every lead (all four letters, each a fact or "checked – nothing found"; competitor comparison from the panel's photo pool). Earlier the same day: two niches only (A5), nicheGroup field. Before that: A3 company type (own brands only; resellers, services and manufacturers dropped; unclear → on hold "TYPE UNCLEAR" until the Queue exists); big own brands no longer dropped (A2).
+Last change: 6 Dec 2026, 16:15 – A7 options 2–3: new section MARKETPLACES & GOOGLE (one Amazon run junglee~Amazon-crawler + one Google run compass~crawler-google-places per night for the running leads being added; proof = exact brand name on Amazon, same website domain on Google; Etsy only through links on their own site; budget stop at $16, max 25 brands, caps $0.60 / $0.40 per run; run log amazonFound / googleFound / marketplacesUsd). Before that, 12:35 – A7 option 1: source 0 items now carry site.about, site.reviews, site.rating (+ aboutNote / reviewsNote) from the bigger website reader; B uses site.about first, D uses site.rating first; company type also reads site.about. Before that, 6 Dec – A6 facts A–D for every lead (all four letters, each a fact or "checked – nothing found"; competitor comparison from the panel's photo pool). Earlier the same day: two niches only (A5), nicheGroup field. Before that: A3 company type (own brands only; resellers, services and manufacturers dropped; unclear → on hold "TYPE UNCLEAR" until the Queue exists); big own brands no longer dropped (A2).
 
 ## A3 section as added on 6 Dec 2026
 
@@ -51,3 +51,7 @@ Other lines changed with A6: upsertLead includes nicheGroup and facts; source 0 
 ## A5 section (6 Dec 2026)
 
 TARGET = two niches only: "food & drink" and "cosmetics & personal care"; everything else dropped as "not our niche". NICHE GROUP from proof (USPTO class 003 = cosmetics, 029/030/032/033 = food & drink; Novada Garša categories; lead finder product names); unclear → on hold "NICHE UNCLEAR (waits for the Queue)". USPTO classes ["003","029","030","032","033"]. Run entry adds "niches".
+
+## A7 options 2–3 section (6 Dec 2026, 16:15) – see the live task for the full text
+
+MARKETPLACES & GOOGLE: only for running businesses being added from source 0. Budget check (> $16 → skip). ONE Amazon run (junglee~Amazon-crawler, search https://www.amazon.com/s?k=<brand> or the site.markets.amazon link, 3 items, details on, cap $0.60) and ONE Google run (compass~crawler-google-places, "<brand> <city>", 1 place, 5 reviews, cap $0.40). Proof: Amazon brand/seller name = lead brand (lowercase, no spaces/punctuation) or from their own link; Google website domain = lead's domain exactly. Facts: A = sells on Amazon + best seller rank + monthly sales; D = Amazon stars/reviews/1–2-star share/AI summary quote about packaging; D = Google stars/reviews/one quote. Etsy: no search; A fact only from a link on their own site.
