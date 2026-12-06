@@ -141,7 +141,8 @@ export function applyReply(l, a, ctx) {
   else if (ns === before && r.summary) { l.history = l.history || []; l.history.push({ s: before, at: now, by: 'doorbell', note: String(r.summary).slice(0, 120) }); }
 
   const reason = REASONS.includes(r.reason) ? r.reason : null;
-  if (reason && ['lost_no', 'lost_price', 'lost_concept', 'recontact'].includes(l.status)) l.reason = reason;
+  if (reason && ['lost_no', 'lost_price', 'lost_concept', 'recontact', 'dnc'].includes(l.status)) l.reason = reason;   // D6: a stop's reason counts too
+  if (reason && l.replies.length) l.replies[l.replies.length - 1].reason = reason;   // D6: the reason stays with the reply it came in
 
   if (l.status === 'recontact' && (ns === 'recontact')) {
     const min = ymd(new Date(Date.now() + 864e5));

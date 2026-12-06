@@ -421,6 +421,18 @@
         return '<details style="margin-top:6px"><summary class="s">Compare the two halves</summary><table><tr>' + tbl + '</tr></table>' +
           '<p class="s ' + (v.tier === 'too-early' ? 'v-wait' : 'v-ok') + '"><b>' + esc(v.text) + '</b></p><p class="s muted">Replies, positive and stops = leads ÷ leads who got email 1. Total row counts each lead once.</p><div id="cmp-list-' + esc(b.id) + '"></div></details>';
       }
+      function diagBlock(b) {      // D7: the weekly diagnosis per half – the Improver's input
+        var d = b.diagnosis || {};
+        var cols = b.angles.map(function (a) {
+          var x = d[a]; if (!x) return '<td style="vertical-align:top"><b>Angle ' + a + ' half</b><p class="s muted">No diagnosis yet – it runs on Fridays.</p></td>';
+          var em = x.emails ? '<table><tr><th>Email</th><th>sent</th><th>answered</th><th>yes</th><th>no</th><th>later</th><th>stop</th><th>reply %</th><th>yes %</th></tr>' + ['email1', 'fu1', 'fu2'].map(function (k) { var e = x.emails[k]; return '<tr' + (x.email === k ? ' style="font-weight:600"' : '') + '><td>' + k + '</td><td>' + e.sent + '</td><td>' + e.answered + '</td><td>' + e.yes + '</td><td>' + e.no + '</td><td>' + e.later + '</td><td>' + e.stop + '</td><td>' + (pct(e.answered, e.sent) || 0) + '%</td><td>' + (pct(e.yes, e.sent) || 0) + '%</td></tr>'; }).join('') + '</table>' : '';
+          var ch = (x.checks || []).map(function (c) { var cls = c.status === 'fail' || (c.n === 1 && c.status === 'not-proven') ? 'v-bad' : c.status === 'pass' || c.status === 'pick' ? 'v-ok' : 'v-wait'; return '<li class="' + cls + '">' + c.n + ' ' + esc(c.name) + ': ' + esc(c.status) + (c.text ? ' – ' + esc(c.text) : '') + (x.stop === c.n ? ' ⟵ stop' : '') + '</li>'; }).join('');
+          return '<td style="vertical-align:top"><b>Angle ' + a + ' half</b> <span class="s muted">' + esc(String(x.at).slice(0, 16).replace('T', ' ')) + (x.dataCheck ? ' · data check ' + (x.dataCheck.ok ? 'OK' : 'FAILED') : '') + '</span>' +
+            (x.leak ? '<div class="s">Leak: ' + esc(x.leak.step) + ' ' + Math.round(x.leak.rate * 1000) / 10 + '% (target ' + Math.round(x.leak.target * 100) + '%)</div>' : '') +
+            (ch ? '<ul class="s">' + ch + '</ul>' : '') + em + '<p class="s"><b>' + esc(x.conclusion) + '</b></p></td>';
+        }).join('');
+        return '<details style="margin-top:6px"><summary class="s">Weekly diagnosis (Improver input)</summary><table><tr>' + cols + '</tr></table></details>';
+      }
       function tplBlock(b) {      // C9: both halves side by side – edit the text (until the half's first email is out), subject mode, campaign, Go
         var t = b.templates || {}, cols = b.angles.map(function (a) {
           var x = t[a], em = (x && x.emails) || [], locked = halfLockedP(b, a);
@@ -464,7 +476,7 @@
       function reasonNote(b, a) {   // D6: check 5 – wrong leads or wrong email, from the reasons people gave
         var c = b.check5 && b.check5[a]; if (!c || !c.answered) return '<br><span class="s muted">Reply reasons: none yet</span>';
         var cls = c.status === 'fail' ? 'v-bad' : c.status === 'pass' ? 'v-ok' : 'v-wait';
-        return '<br><span class="s">Reply reasons: ' + c.wrongLeads + ' wrong lead · ' + c.wrongEmail + ' wrong email · ' + c.neutral + ' neutral · <span class="' + cls + '">check 5: ' + esc(c.text) + '</span></span>';
+        return '<br><span class="s">Reply reasons (' + ((c.byKind || {}).no || 0) + ' no · ' + ((c.byKind || {}).later || 0) + ' later · ' + ((c.byKind || {}).stop || 0) + ' stop): ' + c.wrongLeads + ' wrong lead · ' + c.wrongEmail + ' wrong email · ' + c.neutral + ' neutral · <span class="' + cls + '">check 5: ' + esc(c.text) + '</span></span>';
       }
       function tplNote(b, a) {   // C8: template-level fails block Go for this half
         var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
@@ -479,7 +491,7 @@
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +
         '<button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="' + (b.status === 'paused' ? 'open' : 'paused') + '">' + (b.status === 'paused' ? 'Resume' : 'Pause') + '</button> <button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="closed">Close</button></div>' +
-        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table>' + compareBlock(b) + tplBlock(b) + '</div>';
+        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table>' + compareBlock(b) + diagBlock(b) + tplBlock(b) + '</div>';
     }).join('') : '<p class="empty">No batch open – new leads go to “Leads to approve” as before. Open a batch when the Improver\'s email for it is ready.</p>';
     // Queue summary, grouped by reason; click to see the leads
     var q = D.leads.filter(function (l) { return l.status === 'queued' || isUnclear(l); }), by = {};

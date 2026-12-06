@@ -1,6 +1,6 @@
 import { check5, runCheck5 } from '../../netlify/functions/lib/reasons.mjs';
 let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
-const L = (reason, o = {}) => ({ id: Math.random().toString(36).slice(2), repliedAfter: 'email1', reason, source: 'USPTO', stage: 'new', ...o });
+const L = (reason, o = {}) => ({ id: Math.random().toString(36).slice(2), replies: [{ after: 'email1', kind: o.kind || 'no', reason }], source: 'USPTO', stage: 'new', ...o });
 t(check5([L('designer'), L('happy'), L('timing'), L(undefined)]).status === 'not-yet' && /2\/5/.test(check5([L('designer'), L('happy')]).text), 'under 5 judged → too few reasons yet (neutral not counted)');
 const f = check5([L('designer'), L('notdecider'), L('closing', { source: 'Warmerly finder' }), L('happy'), L('budget'), L('designer'), L('timing'), L('other')]);
 t(f.status === 'fail' && f.judged === 6 && /early signal/.test(f.text) && /mostly from USPTO \(3\)/.test(f.text), '4 of 6 wrong-lead → fail, early signal, source named', f.text);
@@ -9,7 +9,10 @@ const p = check5([L('happy'), L('trust'), L('budget'), L('budget'), L('designer'
 t(p.status === 'pass' && /check 6/.test(p.text), 'wrong email bigger → on to check 6');
 const many = Array.from({ length: 8 }, () => L('redesigned')).concat([L('happy'), L('happy')]);
 t(/stronger signal/.test(check5(many).text), '10+ judged → stronger signal');
-t(check5([L('designer', { repliedAfter: undefined })]).answered === 0, 'only replies to the cold emails count');
+t(check5([L('designer', { replies: [{ after: 'brief', kind: 'no', reason: 'designer' }] })]).answered === 0, 'only replies to the cold emails count');
+t(check5([L('designer', { kind: 'later' }), L('notdecider', { kind: 'stop' }), L('happy', { kind: 'no' })]).byKind.later === 1 && check5([L('designer', { kind: 'stop' })]).wrongLeads === 1, 'no, later AND stop replies all count');
+t(check5([L(undefined, { replies: [{ after: 'email1', kind: 'yes' }] })]).answered === 0, 'a yes is not counted as a reason');
+t(check5([L(undefined, { replies: [{ after: 'email1', kind: 'no' }], reason: 'budget' })]).wrongEmail === 1, 'the "why no?" answer saved on the lead is used');
 const bs = [{ id: 'B', status: 'open', niche: 'cosmetics & personal care', cohort: 'new', angles: [2, 3] }];
 const leads = f && [L('designer'), L('notdecider'), L('closing'), L('happy'), L('designer')].map((l) => ({ ...l, batch: 'B', batchHalf: 2 }));
 t(runCheck5(leads, bs).length === 1 && runCheck5(leads, bs).length === 0, 'one push when a half newly fails');

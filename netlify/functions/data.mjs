@@ -16,7 +16,8 @@ import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
 import { claimReply, releaseReply, applyReply, markDone } from './lib/doorbell.mjs';
-import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays } from './lib/warmerly.mjs';
+import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays, addAlert } from './lib/warmerly.mjs';
+import { runDiagnosis } from './lib/diagnosis.mjs';
 
 // Encrypted inbox: the daily task commits panel-inbox/inbox.enc to GitHub (the repo is public, so it is
 // encrypted with PANEL_API_KEY). Each deploy bundles it; new batches are applied once.
@@ -209,6 +210,13 @@ async function applyActions(actions, who) {
         settings = settings || await readJSON('settings', {});
         const b = (settings.batches || []).find((x) => x.id === a.id);
         if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') { b.status = a.status; b[a.status + 'At'] = new Date().toISOString(); }
+        break;
+      }
+      case 'diagnose': {                          // D7: the weekly diagnosis (Fridays) – the weekly task sends its data check per half
+        settings = settings || await readJSON('settings', {});
+        const snap = await readJSON('wm-snapshot', null);
+        const pushes = runDiagnosis(leads, settings.batches, snap, settings, a.dataChecks || {});
+        for (const t of pushes) await addAlert('info', t);
         break;
       }
       case 'lineReview': {                        // D5: Good / Generic / Wrong on a personal line (+ note)

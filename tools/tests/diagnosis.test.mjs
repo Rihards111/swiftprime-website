@@ -1,0 +1,21 @@
+import { diagnose, funnel, leakOf, perEmail, check6 } from '../../netlify/functions/lib/diagnosis.mjs';
+let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
+const now = Date.parse('2026-12-20T12:00:00Z');
+const snap = { at: 'x', dns: { spf: 'pass', dkim: 'pass', dmarc: 'pass', domainBlocklist: { status: 'clean' }, findings: [] }, mailbox: {}, placement: { summary: { latestScore: 90, latestStartedAt: '2026-12-15T00:00:00Z' } } };
+const b = { id: 'B', openedAt: '2026-12-10T00:00:00Z' };
+const sent = (n, o = {}) => Array.from({ length: n }, (_, i) => ({ id: 'l' + i, status: 'followup2', wm: { sent: 3 }, ...o }));
+t(/Too early – 10\/30/.test(diagnose(b, 2, sent(10), snap, {}, null, now).conclusion), 'under 30 sends → too early');
+t(diagnose(b, 2, sent(40), snap, {}, { ok: false, note: '2 of 5 differ' }, now).stop === 'data', 'data check mismatch stops it');
+// 40 sent, 1 reply (2.5% < 4%) → leak = replied → checks
+const L = sent(40); L[0] = { ...L[0], status: 'lost_no', replies: [{ after: 'email1', kind: 'no', reason: 'happy' }] };
+let r = diagnose(b, 2, L, snap, {}, { ok: true }, now);
+t(r.leak && r.leak.step === 'replied' && r.stop === 6 && /email1|fu1|fu2/.test(r.email) && r.checks.find((c) => c.n === 2).status === 'n/a', 'reply leak → 0,1 pass, 2–3 n/a, 4–5 not yet → check 6 picks an email', r.conclusion);
+r = diagnose(b, 2, L, { ...snap, placement: { summary: {} } }, {}, { ok: true }, now);
+t(r.stop === 1 && /placement test/.test(r.conclusion), 'no placement test → stops at check 1 (not proven)');
+const B = sent(40).map((l, i) => (i < 3 ? { ...l, wmBouncedAt: 'x', bounceCheck: { status: 'invalid' }, source: 'USPTO' } : l));
+t(diagnose(b, 2, B, snap, {}, { ok: true }, now).stop === 0, '3 list bounces of 40 → stops at check 0, fix the list');
+const S = perEmail([...sent(30), ...sent(5).map((l) => ({ ...l, replies: [{ after: 'fu1', kind: 'yes' }] }))]);
+t(check6(S).email === 'email1' && S.fu1.yes === 5, 'check 6: lowest reply rate wins, email 1 first on a tie; yes counted per email');
+const F = funnel([...sent(30), ...Array.from({ length: 10 }, (_, i) => ({ id: 'r' + i, status: 'replied', wm: { sent: 1 }, replies: [{ after: 'email1', kind: 'later' }] }))]);
+t(F[0].rate === 0.25 && leakOf(F) && leakOf(F).step === 'interested', 'leak after the reply found (interested 0 of 10)');
+console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);

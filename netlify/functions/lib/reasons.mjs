@@ -12,15 +12,28 @@ export const WRONG_LEADS = ['designer', 'redesigned', 'notdecider', 'closing'];
 export const WRONG_EMAIL = ['happy', 'trust', 'budget'];
 const STEPS = ['email1', 'fu1', 'fu2'];
 
-// leads of a half who answered the cold emails (any reply after email 1 / follow-ups)
-const answeredCold = (l) => (l.replies || []).some((r) => STEPS.includes(r.after)) || STEPS.includes(l.repliedAfter);
+// Rihards 22:08: reasons come from the NO, LATER and STOP replies to the cold emails – consistently; a "yes" is not counted.
+// One per lead: its latest no / later / stop reply; the reason on that reply, else the lead's saved reason
+// (an answer to the "why no?" question lands on the lead), else "no reason given".
+const PUSHBACK = ['no', 'later', 'stop'];
+function pushback(l) {
+  const rs = (l.replies || []).filter((r) => STEPS.includes(r.after) && PUSHBACK.includes(r.kind));
+  if (rs.length) { const last = rs[rs.length - 1]; return { kind: last.kind, reason: last.reason || l.reason || 'none' }; }
+  // older leads without a reply log: their status tells the kind
+  if (!(l.replies || []).length && STEPS.includes(l.repliedAfter)) {
+    const k = l.status === 'dnc' ? 'stop' : l.status === 'recontact' ? 'later' : ['lost_no', 'lost_price'].includes(l.status) ? 'no' : null;
+    if (k) return { kind: k, reason: l.reason || 'none' };
+  }
+  return null;
+}
 
 export function check5(leads) {
-  const out = { answered: 0, wrongLeads: 0, wrongEmail: 0, neutral: 0, byReason: {}, bySource: {}, byCohort: {} };
+  const out = { answered: 0, wrongLeads: 0, wrongEmail: 0, neutral: 0, byKind: { no: 0, later: 0, stop: 0 }, byReason: {}, bySource: {}, byCohort: {} };
   for (const l of leads) {
-    if (!answeredCold(l)) continue;
-    out.answered++;
-    const r = l.reason || 'none';
+    const p = pushback(l);
+    if (!p) continue;
+    out.answered++; out.byKind[p.kind]++;
+    const r = p.reason;
     out.byReason[r] = (out.byReason[r] || 0) + 1;
     if (WRONG_LEADS.includes(r)) {
       out.wrongLeads++;
