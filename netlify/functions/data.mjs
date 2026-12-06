@@ -4,7 +4,8 @@
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
 import { routeLeads } from './lib/batches.mjs';
-import { mergeLines, syncLine, editLine } from './lib/lines.mjs';
+import { mergeLines, syncLine, editLine, lineToSend } from './lib/lines.mjs';
+import { FRAMEWORKS, DEFAULT_FRAMEWORK, lineAngles } from './lib/frameworks.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -190,10 +191,12 @@ async function applyActions(actions, who) {
         settings = settings || await readJSON('settings', {});
         const niche = ['food & drink', 'cosmetics & personal care'].includes(a.niche) ? a.niche : null, cohort = ['new', 'running'].includes(a.cohort) ? a.cohort : null;
         const angles = [...new Set((a.angles || []).map(Number).filter((x) => [1, 2, 3, 4].includes(x)))].sort();
+        const frameworks = {};                     // C2: framework per test angle (System part one step 3), default = the single framework
+        for (const x of angles) { const f = (a.frameworks || {})[x]; frameworks[x] = FRAMEWORKS[x].includes(f) ? f : DEFAULT_FRAMEWORK[x]; }
         if (!niche || !cohort || angles.length !== 2) throw new Error('batch needs a niche, a cohort and two different angles');
         settings.batches = settings.batches || [];
         if (settings.batches.some((b) => b.status !== 'closed' && b.niche === niche && b.cohort === cohort)) throw new Error('a batch for this niche and cohort is already open – close it first');
-        settings.batches.push({ id: uid(), niche, cohort, angles, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
+        settings.batches.push({ id: uid(), niche, cohort, angles, frameworks, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
         break;
       }
       case 'batchSet': {                          // open ↔ paused, or closed (closed batches take no leads; their unapproved leads go back to the Queue)
@@ -209,7 +212,7 @@ async function applyActions(actions, who) {
         if (!camp) throw new Error('unknown campaign ' + a.campaign);
         const todo = leads.filter((x) => x.status === 'approved' && x.email && !x.wmAdded && (x.campaign || '').startsWith(a.campaign.split(' –')[0]));
         if (!todo.length) break;
-        const body = { leads: todo.map((x) => ({ email: x.email, firstName: x.firstName || '', lastName: '', companyName: x.company || '', customVars: { personal_line: x.personalLine || '' } })) };
+        const body = { leads: todo.map((x) => ({ email: x.email, firstName: x.firstName || '', lastName: '', companyName: x.company || '', customVars: { personal_line: lineToSend(x) } })) };
         const r = await fetch(WM + '/campaigns/' + camp[0] + '/leads', { method: 'POST', headers: { 'X-Api-Key': env('WARMERLY_API_KEY'), 'X-Project-Id': WM_PROJECT, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const txt = await r.text();
         if (!r.ok) throw new Error('Warmerly ' + r.status + ' ' + txt.slice(0, 300));
@@ -310,6 +313,7 @@ async function applyActions(actions, who) {
   {                                               // B1/B3: sort new leads into open batches or the Queue (does nothing until a batch is opened)
     const st = settings || await readJSON('settings', {});
     routeLeads(leads, st.batches);
+    if (settings) settings.lineAngles = lineAngles(settings.batches);   // C2: which angles the nightly run writes personal lines for
   }
   await writeJSON('leads', leads);
   for (const [m, i] of doneClaims) await markDone(m, i);

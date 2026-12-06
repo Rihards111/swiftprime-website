@@ -343,10 +343,17 @@
     var pl = l.personalLines || {}, ks = Object.keys(pl).filter(function (k) { return pl[k]; });
     if (!ks.length) return '';
     var slot = String(l.batchHalf || l.angle || 1), ed = l.personalLinesEdited || {};
+    if (l.personalLineOn === false) return '<div class="s muted"><b>Personal line not sent</b> – this batch uses ' + esc(l.framework || '') + ' (personal line OFF). The line stays saved.</div>';
     return '<div class="s muted">Personal line for angle ' + esc(slot) + (ed[slot] ? ' (your edit – kept)' : '') + (ks.length > 1 ? ' · lines written for angles ' + esc(ks.join(', ')) : '') + '</div>';
   }
   // ---------- B1 batches + B3 Queue (6 Dec) ----------
   var approveFilter = null, queueOpen = null;
+  // C2: frameworks per angle (System part one step 3); personal line ON only with BAB or Value-First
+  var FW = { 1: ['PAS', 'Mix 1 (PAS + Value-First)', 'Mix 2 (PAS + Social Proof)', 'Mix 3 (PAS + Direct Question)'],
+    2: ['BAB', 'Mix 7 (BAB + Value-First)', 'Mix 8 (BAB + Social Proof)', 'Mix 9 (BAB + Direct Question)'],
+    3: ['Value-First', 'Mix 4 (AIDA + Value-First)'], 4: ['Social Proof / Direct Question', 'Mix 5 (AIDA + Social Proof)', 'Mix 6 (AIDA + Direct Question)'] };
+  function lineOnFw(f) { return /\bBAB\b|Value-First/.test(String(f || '')); }
+  function fwOf(b, a) { return (b.frameworks || {})[a] || FW[a][0]; }
   var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
   function batches() { return ((D.settings || {}).batches || []); }
   function batchById(id) { return batches().filter(function (b) { return b.id === id; })[0]; }
@@ -364,7 +371,7 @@
         var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
         var wait = mine.filter(function (l) { return l.status === 'found'; }).length, appr = mine.filter(function (l) { return l.status !== 'found' && l.status !== 'rejected'; }).length;
         var sent = mine.filter(function (l) { return reached(l, 'sent'); }).length, rep = mine.filter(function (l) { return reached(l, 'replied'); }).length;
-        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
+        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span></td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
       }).join('');
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +
@@ -386,6 +393,7 @@
       '<label>Cohort <select name="cohort"><option value="running">running</option><option value="new">new</option></select></label>' +
       '<label>Angle <select name="a1">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
       '<label>vs angle <select name="a2">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Framework A <select name="f1"></select></label><label>Framework B <select name="f2"></select></label>' +
       '<label>Leads per half <input name="size" type="number" min="10" max="2000" value="380" style="width:80px"></label>' +
       '<button type="submit" class="btn small">Open batch</button></form><p class="s muted" id="batch-suggest"></p>';
     $('#batches-box').innerHTML = html + qh + form;
@@ -395,15 +403,24 @@
     var f = $('#batch-form'); if (!f) return;
     var n = angleCounts(f.niche.value, f.cohort.value);
     var pick = [1, 2, 3, 4].sort(function (a, b) { return n[b] - n[a] || a - b; }).slice(0, 2).sort();
-    f.a1.value = pick[0]; f.a2.value = pick[1];
+    f.a1.value = pick[0]; f.a2.value = pick[1]; fillFw();
     $('#batch-suggest').textContent = 'Leads with 2+ points per angle (' + f.cohort.value + '): ' + [1, 2, 3, 4].map(function (a) { return a + ' ' + ANGLE_NAME[a] + ': ' + n[a]; }).join(' · ') + ' → suggested: angle ' + pick[0] + ' vs ' + pick[1] + '. You can change it.';
   }
-  document.addEventListener('change', function (e) { if (e.target.form && e.target.form.id === 'batch-form' && (e.target.name === 'niche' || e.target.name === 'cohort')) suggestInForm(); });
+  function fillFw() {
+    var f = $('#batch-form'); if (!f) return;
+    [['a1', 'f1'], ['a2', 'f2']].forEach(function (p) { var a = +f[p[0]].value; f[p[1]].innerHTML = FW[a].map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); });
+  }
+  document.addEventListener('change', function (e) {
+    if (!e.target.form || e.target.form.id !== 'batch-form') return;
+    if (e.target.name === 'niche' || e.target.name === 'cohort') suggestInForm();
+    if (e.target.name === 'a1' || e.target.name === 'a2') fillFw();
+  });
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'batch-form') return;
     e.preventDefault(); var f = e.target;
     if (f.a1.value === f.a2.value) { toast('Pick two different angles'); return; }
-    act([{ type: 'batchOpen', niche: f.niche.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
+    var fws = {}; fws[f.a1.value] = f.f1.value; fws[f.a2.value] = f.f2.value;
+    act([{ type: 'batchOpen', niche: f.niche.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], frameworks: fws, size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
   });
   document.addEventListener('click', function (e) {
     var t = e.target;

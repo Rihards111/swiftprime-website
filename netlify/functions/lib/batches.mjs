@@ -1,3 +1,4 @@
+import { lineOn, DEFAULT_FRAMEWORK } from './frameworks.mjs';
 import { syncLine, hasLine } from './lines.mjs';
 // B1 batches + B3 Queue (Rihards, 6 Dec 2026).
 // A batch = niche + cohort (new / running) + two test angles; Rihards opens it in the panel.
@@ -26,7 +27,7 @@ function queue(lead, reason, days, now) {
   const changed = lead.queueReason !== reason;
   lead.queueReason = reason;
   if (changed || !lead.recheckAt || Date.parse(lead.recheckAt) < now) lead.recheckAt = iso(now + days * DAY);
-  delete lead.batch; delete lead.batchHalf;
+  delete lead.batch; delete lead.batchHalf; delete lead.framework; delete lead.personalLineOn;
   setStatus(lead, 'queued', reason, now);
 }
 
@@ -52,16 +53,19 @@ export function routeLeads(leads, batches, now = Date.now()) {
     else if (!l.stage) queue(l, 'new / running not proven yet', 21, now);
     else {
       syncLine(l);                                                 // C1: older leads get their line in slot 1
-      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && b.angles.every((a) => (l.angleScores[a] || 0) >= 2 && hasLine(l, a)));
+      const fwOf = (b, a) => (b.frameworks || {})[a] || DEFAULT_FRAMEWORK[a];
+      // C2: a test angle needs a personal line only if its framework sends one
+      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && b.angles.every((a) => (l.angleScores[a] || 0) >= 2 && (!lineOn(fwOf(b, a)) || hasLine(l, a))));
       if (fit) {
         const [a, b] = fit.angles, na = half[fit.id + '|' + a] || 0, nb = half[fit.id + '|' + b] || 0;
         l.batch = fit.id; l.batchHalf = na <= nb ? a : b; half[fit.id + '|' + l.batchHalf] = (half[fit.id + '|' + l.batchHalf] || 0) + 1;
         delete l.queueReason; delete l.recheckAt; delete l.queuedAt;
         syncLine(l);                                               // C1: the half's angle decides which personal line is sent
+        l.framework = fwOf(fit, l.batchHalf); l.personalLineOn = lineOn(l.framework);   // C2: OFF = the line is not sent (it stays stored)
         setStatus(l, 'found', 'batch ' + batchName(fit) + ' – angle ' + l.batchHalf + ' half', now);
       } else {
         const same = open.filter((b) => b.niche === l.nicheGroup && b.cohort === l.stage);
-        queue(l, same.length ? 'waiting for a batch with angle ' + (l.angle || '?') + ' (needs 2+ points and a personal line in both test angles)' : 'no open batch for ' + l.nicheGroup + ' · ' + l.stage, 21, now);
+        queue(l, same.length ? 'waiting for a batch with angle ' + (l.angle || '?') + ' (needs 2+ points in both test angles, and a personal line where the framework uses one)' : 'no open batch for ' + l.nicheGroup + ' · ' + l.stage, 21, now);
       }
     }
     if (before !== l.status + '|' + (l.queueReason || '') + '|' + (l.batch || '')) moved++;

@@ -32,3 +32,6 @@ export function editLine(lead, text, angle) {
   lead.personalLine = t;
   return true;
 }
+
+// what Warmerly gets as personal_line: nothing when the batch's framework has the line OFF (C2)
+export const lineToSend = (lead) => (lead.personalLineOn === false ? '' : (lead.personalLine || ''));
