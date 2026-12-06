@@ -371,6 +371,12 @@
     return n;
   }
   var SENT_ST = ['contacted', 'followup1', 'followup2', 'replied', 'interested', 'brief_sent', 'qualified', 'won', 'lost', 'lost_brief', 'recontact', 'bad'];
+  var LANE_NAME = { 1: '2 concepts in 48h', 2: '3-point mini-audit', 3: 'Before / after portfolio', 4: 'Concept piece + portfolio', 5: 'Direct question / no offer' };
+  function laneP(b, a) {   // same rule as lib/lanes.mjs: a mix takes the offer of its second part
+    var fw = (b.frameworks || {})[a] || '';
+    if (fw === 'Social Proof / Direct Question') return (b.angle4Pick || {})[a] === 'dq' ? 5 : 4;
+    if (/Direct Question/.test(fw)) return 5; if (/Value-First/.test(fw)) return 1; if (/Social Proof/.test(fw)) return 4; if (/\bBAB\b/.test(fw)) return 3; if (/\bPAS\b/.test(fw)) return 2; return null;
+  }
   function halfLockedP(b, a) { return D.leads.some(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a) && (SENT_ST.indexOf(l.status) >= 0 || l.wmAdded || l.exportedAt); }); }
   function tplFromInputs(b, a) {   // the edited template of one half, same shape as saved (options kept)
     var em = JSON.parse(JSON.stringify(((b.templates || {})[a] || {}).emails || []));
@@ -394,10 +400,11 @@
               return '<div class="s" style="margin-top:6px">' + head + (e.step === 'email1' || o.subject ? '<br>Subject <input data-ed="' + key + '|subject" value="' + esc(o.subject || '') + '" maxlength="60" size="28">' : '') +
                 '<textarea data-ed="' + key + '|body" rows="5" style="width:100%">' + esc(o.body || '') + '</textarea>' +
                 'Sentence labels <input data-ed="' + key + '|parts" value="' + esc((o.parts || []).join(', ')) + '" style="width:100%" title="one label per sentence, e.g. greeting, personal, BAB:before, intro, cta, sample">' + '</div>';
-            }).join('') + (!locked && (e.step === 'fu1' || e.step === 'fu2') ? '<button type="button" class="btn small ghost" data-opt-add="' + esc(b.id) + '" data-angle="' + a + '" data-ei="' + ei + '">+ option</button>' : '');
+            }).join('');
           }).join('') : '<p class="s muted">Not written yet.</p>';
           var camp = (b.wmCampaign || {})[a];
-          return '<td style="vertical-align:top;width:50%"><b>Angle ' + a + ' ' + ANGLE_NAME[a] + '</b>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
+          var ln = laneP(b, a);
+          return '<td style="vertical-align:top;width:50%"><b>Angle ' + a + ' ' + ANGLE_NAME[a] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
             (em.length && !locked ? '<div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button></div>' : '') +
             '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="paste the campaign link" size="22"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
         }).join('');
@@ -437,6 +444,7 @@
       '<label>Angle <select name="a1">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
       '<label>vs angle <select name="a2">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
       '<label>Framework A <select name="f1"></select></label><label>Framework B <select name="f2"></select></label>' +
+      '<label>Angle 4 move <select name="a4"><option value="sp">Social Proof (concept piece + portfolio)</option><option value="dq">Direct Question (no offer)</option></select></label>' +
       '<label>Leads per half <input name="size" type="number" min="10" max="2000" value="380" style="width:80px"></label>' +
       '<button type="submit" class="btn small">Open batch</button></form><p class="s muted" id="batch-suggest"></p>';
     $('#batches-box').innerHTML = html + qh + form;
@@ -463,7 +471,7 @@
     e.preventDefault(); var f = e.target;
     if (f.a1.value === f.a2.value) { toast('Pick two different angles'); return; }
     var fws = {}; fws[f.a1.value] = f.f1.value; fws[f.a2.value] = f.f2.value;
-    act([{ type: 'batchOpen', niche: f.niche.value, lang: f.lang.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], frameworks: fws, size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
+    act([{ type: 'batchOpen', niche: f.niche.value, lang: f.lang.value, angle4Pick: f.a4.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], frameworks: fws, size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
   });
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -471,7 +479,6 @@
     if (t.dataset.approveAll) { approveFilter = null; renderApprove(); }
     if (t.dataset.queueShow) { queueOpen = queueOpen === t.dataset.queueShow ? null : t.dataset.queueShow; renderBatches(); }
     if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards' }], 'Saved – checked again; press Go when it is clean'); }
-    if (t.dataset.optAdd) { var bo = batches().find(function (x) { return x.id === t.dataset.optAdd; }); if (bo) { var tp = tplFromInputs(bo, +t.dataset.angle), e = tp.emails[+t.dataset.ei]; if (!e.options || !e.options.length) { var first = { subject: e.subject, body: e.body, parts: e.parts }; e.options = [first]; } e.options.push(JSON.parse(JSON.stringify(e.options[e.options.length - 1]))); act([{ type: 'tplSave', id: bo.id, angle: +t.dataset.angle, template: tp, by: 'Rihards' }], 'Option added – edit its text, then Save'); } }
     if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }
     if (t.dataset.campSave) { var inp = document.querySelector('[data-camp-id="' + t.dataset.campSave + '"][data-angle="' + t.dataset.angle + '"]'); if (inp && inp.value.trim()) act([{ type: 'batchCampaign', id: t.dataset.campSave, angle: +t.dataset.angle, campaignId: inp.value.trim() }], 'Campaign saved'); }
     if (t.dataset.batchSet) {

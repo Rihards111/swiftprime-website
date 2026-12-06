@@ -1,5 +1,5 @@
 import { lineToSend } from './lines.mjs';
-import { selfCheckOk, slotText, fieldsOf } from './selfcheck.mjs';
+import { selfCheckOk } from './selfcheck.mjs';
 import { batchName } from './batches.mjs';
 // Warmerly API client + hourly snapshot + safety checks (3 Dec 2026).
 // Read-only except: pausing/resuming campaigns (emergency stop, holidays) – never texts, never leads' panel status.
@@ -275,10 +275,6 @@ function wmLead(l, group, links, batch = null) {
   // A4 (Rihards 6 Dec): English emails greet by name only with proof, otherwise just "Hi,".
   // Used once the English templates start with {{greeting}} instead of "Hi {{firstName}},"; until then nothing reads it.
   if (!group.startsWith('LV')) o.customVars.greeting = l.firstName && l.firstName.toLowerCase() !== 'there' ? 'Hi ' + l.firstName + ',' : 'Hi,';
-  if (batch) {                                    // C9: this lead's follow-up options, rendered with its own fields and tracked link
-    const f = { ...fieldsOf(l), example_link: o.customVars.example_link }, tpl = (batch.templates || {})[l.batchHalf];
-    for (const s of ['fu1', 'fu2']) { const t = slotText(tpl, l, s, f); if (t) o.customVars[s + '_body'] = t.body; }
-  }
   return o;
 }
 
@@ -299,7 +295,10 @@ function batchTarget(l, settings) {
   return id ? { id, b, group: (b.lang === 'lv' ? 'LV' : 'EN') + ' batch ' + b.id + ' angle ' + l.batchHalf } : null;
 }
 async function verifyAndImport(leads, links, log, alerts, settings = {}) {
-  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && selfCheckOk(l) && (l.batch ? batchTarget(l, settings) : groupOf(l))).slice(0, 40);   // C8: batch leads only with a clean email check
+  // batch leads (Rihards 19:42): verified as soon as they are approved; imported only after Go + campaign + clean check
+  const ready = (l) => !!(batchTarget(l, settings) && selfCheckOk(l));
+  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt &&
+    (l.batch ? (!l.verify || l.verifyRetry || (l.verify === 'Safe' && ready(l))) : (groupOf(l) && selfCheckOk(l)))).slice(0, 40);   // C8: batch leads only with a clean email check
   const now = new Date().toISOString();
   for (const l of todo) {
     // verify (reuse an earlier result; retry "Unknown – retryable" once a day, max 3 tries)
@@ -318,6 +317,7 @@ async function verifyAndImport(leads, links, log, alerts, settings = {}) {
       l.verify = lab; l.wmVerdict = lab + ' (' + (res.reason || res.status) + ', ' + (res.confidence ?? '?') + '%)';
     }
     const bt = l.batch ? batchTarget(l, settings) : null, group = bt ? bt.group : groupOf(l);
+    if (l.verify === 'Safe' && l.batch && !ready(l)) { log.push((l.company || l.email) + ': verified Safe – waits for Go, the campaign link and a clean email check'); continue; }
     if (l.verify === 'Safe') {
       const r = await wm('/campaigns/' + (bt ? bt.id : NAME_TO_ID[group]) + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links, bt && bt.b)] } });
       if ((r.added || 0) + (r.skipped || 0) < 1) { alerts.push(['warn', (l.company || l.email) + ': Warmerly did not take it into ' + group + ' (' + JSON.stringify(r) + ')']); continue; }

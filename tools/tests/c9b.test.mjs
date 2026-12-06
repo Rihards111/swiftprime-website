@@ -1,14 +1,5 @@
-import { assignOptions, slotText } from '../../netlify/functions/lib/selfcheck.mjs';
 import { allCampaigns } from '../../netlify/functions/lib/warmerly.mjs';
 let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
-const tpl = { emails: [{ step: 'email1', body: 'x' }, { step: 'fu1', options: [{ body: 'A for {{companyName}}' }, { body: 'B for {{companyName}}' }] }, { step: 'fu2', body: 'Ok?' }] };
-const leads = [{ id: 1 }, { id: 2 }, { id: 3 }];
-assignOptions(tpl, leads);
-t(leads.map((l) => l.fuOption.fu1).join() === '0,1,0', 'follow-up 1 options rotate per lead', leads.map((l) => l.fuOption.fu1));
-const keep = leads[1].fuOption.fu1; assignOptions(tpl, leads);
-t(leads[1].fuOption.fu1 === keep, 'a lead keeps the option it got');
-t(slotText(tpl, leads[1], 'fu1', { companyName: 'Acme' }).body === 'B for Acme', 'lead gets its own option, rendered');
-t(slotText(tpl, leads[1], 'fu2', {}).body === 'Ok?', 'single follow-up 2 text');
 const L = allCampaigns({ batches: [{ id: 'b', niche: 'food & drink', cohort: 'new', lang: 'lv', angles: [2, 3], wmCampaign: { 2: 'id-2', 3: 'id-3' } }] });
 t(L['id-2'] && L['id-2'].side === 'LV' && L['id-3'].angle === 3 && Object.keys(L).length === 7, 'batch campaigns join the campaign list (numbers, split, stops, holidays)');
 console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);

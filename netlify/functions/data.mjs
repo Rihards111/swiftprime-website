@@ -5,6 +5,7 @@
 import { applyAngles } from './lib/angles.mjs';
 import { routeLeads } from './lib/batches.mjs';
 import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
+import { laneOfHalf, laneFollowups } from './lib/lanes.mjs';
 import { mergeLines, syncLine, editLine, lineToSend } from './lib/lines.mjs';
 import { FRAMEWORKS, DEFAULT_FRAMEWORK, lineAngles } from './lib/frameworks.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
@@ -198,7 +199,9 @@ async function applyActions(actions, who) {
         settings.batches = settings.batches || [];
         const lang = a.lang === 'lv' ? 'lv' : 'en';     // C9: one template = one language
         if (settings.batches.some((b) => b.status !== 'closed' && b.niche === niche && b.cohort === cohort && (b.lang || 'en') === lang)) throw new Error('a batch for this niche, cohort and language is already open – close it first');
-        settings.batches.push({ id: uid(), niche, cohort, lang, angles, frameworks, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
+        const angle4Pick = {};                      // pure angle 4 framework: Social Proof (lane 4) or Direct Question (lane 5) for the half
+        for (const x of angles) if (frameworks[x] === 'Social Proof / Direct Question') angle4Pick[x] = a.angle4Pick === 'dq' ? 'dq' : 'sp';
+        settings.batches.push({ id: uid(), niche, cohort, lang, angle4Pick, angles, frameworks, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
         break;
       }
       case 'batchSet': {                          // open ↔ paused, or closed (closed batches take no leads; their unapproved leads go back to the Queue)
@@ -212,8 +215,11 @@ async function applyActions(actions, who) {
         const b = (settings.batches || []).find((x) => x.id === a.id), ang = Number(a.angle);
         if (!b || b.status === 'closed' || !(b.angles || []).includes(ang)) throw new Error('no open batch with that angle');
         if (halfLocked(leads, b, ang)) throw new Error('angle ' + ang + ' half already sent its first email – template locked; a change needs a new batch');
-        const emails = (a.template && a.template.emails) || [];
+        let emails = (a.template && a.template.emails) || [];
         if (!emails.length) throw new Error('template has no emails');
+        // Rihards 19:42: follow-ups come from the half's offer lane – filled in when the writer sends only email 1
+        const lane = laneOfHalf(b, ang);
+        if (lane && !emails.some((e) => e.step === 'fu1' || e.step === 'fu2') && (b.lang || 'en') === 'en') emails = [...emails, ...laneFollowups(lane)];
         b.templates = b.templates || {}; b.templates[ang] = { emails, savedAt: new Date().toISOString(), by: a.by || 'Improver' };
         if (a.subjectMode) b.subjectMode = a.subjectMode === 'shared' ? 'shared' : 'per-angle';
         delete b.goAt;                                // any change needs a new Go

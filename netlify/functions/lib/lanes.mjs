@@ -1,0 +1,50 @@
+// C9 follow-ups (Rihards, 6 Dec 2026, 19:42): the follow-ups are fixed per OFFER LANE, never random, never improvised.
+// The 14 valid email-1 setups (angle + framework / mix) fall into 5 lanes by their offer. Follow-up 1 gives one concrete
+// thing tied to email 1's offer; follow-up 2 is a short clean close ending in a yes / no question. Both are threaded
+// replies: no intro line, no {{personal_line}}. Follow-up 1 30–50 words, follow-up 2 25–45 words.
+// Fields only: {{companyName}}, {{proof_name}} (MILL Coffee & Roasters / BB Factory by niche), {{example_link}} (tracked).
+// The sample is always an unsolicited concept – never a client, never a case study of a client.
+const CODES = [['PAS', /\bPAS\b/], ['BAB', /\bBAB\b/], ['AIDA', /\bAIDA\b/], ['VF', /Value-First/], ['SP', /Social Proof/], ['DQ', /Direct Question/]];
+const codesOf = (fw) => CODES.filter(([, re]) => re.test(String(fw || ''))).map(([c]) => c);
+
+// offer of a mix = the offer of its second part (the part after "+"); AIDA has no offer of its own
+export function laneOf(fw) {
+  const c = codesOf(fw), s = String(fw || '');
+  if (c.includes('DQ') && !/ \/ /.test(s)) return 5;
+  if (/^Social Proof \/ Direct Question$/.test(s)) return null;   // pure angle 4: Social Proof → lane 4, Direct Question → lane 5 (chosen per batch)
+  if (c.includes('VF')) return 1;
+  if (c.includes('SP')) return 4;
+  if (c.includes('BAB')) return 3;
+  if (c.includes('PAS')) return 2;
+  return null;
+}
+
+export const LANES = {
+  1: { name: '2 concepts in 48h', setups: ['angle 3 Value-First', 'angle 3 Mix 4 (AIDA + Value-First)', 'angle 1 Mix 1 (PAS + Value-First)', 'angle 2 Mix 7 (BAB + Value-First)'],
+    line: 'ON in all four (Value-First)',
+    fu1: { body: 'To show what the 2 concepts would look like: here is one I made unasked for {{proof_name}}: {{example_link}}. For {{companyName}} I would do the same, within 48 hours, with no obligation. Should I start?', parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me on this. If 2 label concepts for {{companyName}} within 48 hours could help at some point, a quick yes is enough and I will start. Should I?', parts: ['signoff', 'cta', 'cta'] } },
+  2: { name: '3-point mini-audit', setups: ['angle 1 PAS'], line: 'OFF',
+    fu1: { body: 'To show what the 3 points look at: here is a label concept I made unasked for {{proof_name}}, built around what the eye catches first, second and third: {{example_link}}. Happy to do the same for one {{companyName}} label, free. Useful?', parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me. If a free 3-point mini-audit of one {{companyName}} label would be useful, just reply yes and I will send it over. Shall I?', parts: ['signoff', 'cta', 'cta'] } },
+  3: { name: 'Before / after portfolio', setups: ['angle 2 BAB'], line: 'ON (BAB)',
+    fu1: { body: 'Here is one example of the "after": a concept I made unasked for {{proof_name}}, where the label tells the story at first glance: {{example_link}}. I could show the same for {{companyName}}. Want a few more examples?', parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me. If seeing a few more before / after examples from my portfolio would be useful for {{companyName}}, just reply yes and I will send them. Want them?', parts: ['signoff', 'cta', 'cta'] } },
+  4: { name: 'Concept piece + portfolio', setups: ['angle 4 Social Proof', 'angle 4 Mix 5 (AIDA + Social Proof)', 'angle 1 Mix 2 (PAS + Social Proof)', 'angle 2 Mix 8 (BAB + Social Proof)'],
+    line: 'OFF, except Mix 8 (BAB) = ON',
+    fu1: { body: 'Here is the concept piece I mentioned, made unasked for {{proof_name}}: {{example_link}}. The rest of my label and packaging work is on the same site. Would something like it be useful for {{companyName}}?', parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me. If a label designer for {{companyName}} could be useful at some point, now or later, just reply yes and I will follow up. Worth a quick reply?', parts: ['signoff', 'cta', 'cta'] } },
+  5: { name: 'Direct question / no offer', setups: ['angle 4 Direct Question', 'angle 4 Mix 6 (AIDA + Direct Question)', 'angle 1 Mix 3 (PAS + Direct Question)', 'angle 2 Mix 9 (BAB + Direct Question)'],
+    line: 'OFF, except Mix 9 (BAB) = ON',
+    note: 'assumes email 1 asks who handles label and packaging design (as in the Klar & Co sample); no sample link – a concept piece would add a Social Proof move, and Social Proof + Direct Question is a forbidden mix',
+    fu1: { body: 'A bit more context on my question: for a new line I usually handle the label files, print specs and the versions per size, so the team only reviews. Is that something {{companyName}} keeps in-house?', parts: ['detail', 'DQ:question'] },
+    fu2: { body: 'Last note from me. If you are not the right person, could you point me to whoever handles label and packaging design at {{companyName}}? A one-line reply is plenty. Is it you?', parts: ['signoff', 'cta', 'cta', 'cta'] } }
+};
+
+// the lane of one batch half: from its framework, or for pure angle 4 from the batch's choice (sp / dq)
+export const laneOfHalf = (b, a) => {
+  const fw = (b.frameworks || {})[a], l = laneOf(fw);
+  return l != null ? l : ((b.angle4Pick || {})[a] === 'dq' ? 5 : (b.angle4Pick || {})[a] === 'sp' ? 4 : null);
+};
+// follow-ups of a lane, ready to put into a template
+export const laneFollowups = (lane) => (LANES[lane] ? [{ step: 'fu1', subject: '', ...LANES[lane].fu1 }, { step: 'fu2', subject: '', ...LANES[lane].fu2 }] : []);
