@@ -1,8 +1,9 @@
-import { lineToSend } from './lines.mjs';
+import { lineToSend, reviewBlockedLine, lineSlot } from './lines.mjs';
 import { selfCheckOk } from './selfcheck.mjs';
 import { batchName } from './batches.mjs';
 import { runCheck0 } from './bounce.mjs';
 import { runCheck1 } from './deliver.mjs';
+import { runCheck4 } from './linereview.mjs';
 // Warmerly API client + hourly snapshot + safety checks (3 Dec 2026).
 // Read-only except: pausing/resuming campaigns (emergency stop, holidays) – never texts, never leads' panel status.
 import { readJSON, writeJSON, env, uid } from './common.mjs';
@@ -299,8 +300,9 @@ function batchTarget(l, settings) {
 async function verifyAndImport(leads, links, log, alerts, settings = {}) {
   // batch leads (Rihards 19:42): verified as soon as they are approved; imported only after Go + campaign + clean check
   const ready = (l) => !!(batchTarget(l, settings) && selfCheckOk(l));
+  const lineOk = (l) => l.personalLineOn === false || !reviewBlockedLine(l, lineSlot(l));   // D5: a line marked Generic / Wrong never goes out
   const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt &&
-    (l.batch ? (!l.verify || l.verifyRetry || (l.verify === 'Safe' && ready(l))) : (groupOf(l) && selfCheckOk(l)))).slice(0, 40);   // C8: batch leads only with a clean email check
+    (l.batch ? (!l.verify || l.verifyRetry || (l.verify === 'Safe' && ready(l) && lineOk(l))) : (groupOf(l) && selfCheckOk(l) && lineOk(l)))).slice(0, 40);   // C8: batch leads only with a clean email check
   const now = new Date().toISOString();
   for (const l of todo) {
     // verify (reuse an earlier result; retry "Unknown – retryable" once a day, max 3 tries)
@@ -319,7 +321,7 @@ async function verifyAndImport(leads, links, log, alerts, settings = {}) {
       l.verify = lab; l.wmVerdict = lab + ' (' + (res.reason || res.status) + ', ' + (res.confidence ?? '?') + '%)';
     }
     const bt = l.batch ? batchTarget(l, settings) : null, group = bt ? bt.group : groupOf(l);
-    if (l.verify === 'Safe' && l.batch && !ready(l)) { log.push((l.company || l.email) + ': verified Safe – waits for Go, the campaign link and a clean email check'); continue; }
+    if (l.verify === 'Safe' && l.batch && !(ready(l) && lineOk(l))) { log.push((l.company || l.email) + ': verified Safe – waits for Go, the campaign link and a clean email check'); continue; }
     if (l.verify === 'Safe') {
       const r = await wm('/campaigns/' + (bt ? bt.id : NAME_TO_ID[group]) + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links, bt && bt.b)] } });
       if ((r.added || 0) + (r.skipped || 0) < 1) { alerts.push(['warn', (l.company || l.email) + ': Warmerly did not take it into ' + group + ' (' + JSON.stringify(r) + ')']); continue; }
@@ -471,7 +473,8 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   if (settings.cloudHolidays !== false) await step('holidays', () => holidays(settings, log, alerts));
   await step('progress', () => progressSync(leads, snap, log, alerts));
   await step('check 0', () => { for (const t of runCheck0(leads, settings.batches)) alerts.push(['warn', t]); });
-  await step('check 1', () => { for (const t of runCheck1(snap, settings.batches, settings)) alerts.push(['warn', t]); });   // D3: deliverability per batch half → panel + ntfy   // D2: list quality per batch half → panel + ntfy
+  await step('check 1', () => { for (const t of runCheck1(snap, settings.batches, settings)) alerts.push(['warn', t]); });
+  await step('check 4', () => { for (const t of runCheck4(leads, settings.batches)) alerts.push(['warn', t]); });   // D5: personal-line reviews per batch half   // D3: deliverability per batch half → panel + ntfy   // D2: list quality per batch half → panel + ntfy
   if (!stopped) {
     if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts, settings));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));
@@ -495,7 +498,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   }
   const fs2 = await readJSON('settings', {});
   for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone']) if (settings[k] !== undefined) fs2[k] = settings[k];
-  for (const b of settings.batches || []) { const f = (fs2.batches || []).find((x) => x.id === b.id); if (f && b.check0) f.check0 = b.check0; if (f && b.check1) f.check1 = b.check1; }   // D2 / D3: only the check results
+  for (const b of settings.batches || []) { const f = (fs2.batches || []).find((x) => x.id === b.id); if (f && b.check0) f.check0 = b.check0; if (f && b.check1) f.check1 = b.check1; if (f && b.check4) f.check4 = b.check4; }   // D2 / D3: only the check results
   await writeJSON('settings', fs2);
   const newCodes = Object.keys(links).filter((k) => !linksBefore.has(k));
   if (newCodes.length) { const fl = await readJSON('brief-links', {}); newCodes.forEach((k) => { fl[k] = links[k]; }); await writeJSON('brief-links', fl); }

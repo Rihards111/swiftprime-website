@@ -14,7 +14,9 @@ export function syncLine(lead) {
   return lead;
 }
 
-export const hasLine = (lead, angle) => !!(lead.personalLines && String(lead.personalLines[angle] || '').trim()) && !(lead.lineFlags && lead.lineFlags[angle]);   // C5: flagged = not usable until fixed
+// D5: a line Rihards marked Generic / Wrong is blocked while its text is unchanged (same rule as lib/linereview.mjs)
+export const reviewBlockedLine = (lead, angle) => { const r = (lead.lineReviews || {})[String(angle)]; return !!(r && r.verdict !== 'good' && r.line === String((lead.personalLines || {})[String(angle)] || '').trim()); };
+export const hasLine = (lead, angle) => !!(lead.personalLines && String(lead.personalLines[angle] || '').trim()) && !(lead.lineFlags && lead.lineFlags[angle]) && !reviewBlockedLine(lead, angle);   // C5 flagged / D5 reviewed bad = not usable until fixed
 
 // merge lines from the nightly run without touching slots Rihards edited
 export function mergeLines(lead, incoming) {

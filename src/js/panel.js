@@ -363,7 +363,15 @@
     var fl = (l.lineFlags || {})[slot];
     var warn = fl ? '<div class="s bad"><b>⚠ Wording check (' + esc(l.wordLevel || '') + '):</b> ' + esc(fl.join(' · ')) + ' – this line is not used in a batch until you fix it.</div>' : '';
     if (l.personalLineOn === false) return warn + '<div class="s muted"><b>Personal line not sent</b> – this batch uses ' + esc(l.framework || '') + ' (personal line OFF). The line stays saved.</div>';
-    return warn + '<div class="s muted">Personal line for angle ' + esc(slot) + (ed[slot] ? ' (your edit – kept)' : '') + (ks.length > 1 ? ' · lines written for angles ' + esc(ks.join(', ')) : '') + '</div>';
+    return warn + '<div class="s muted">Personal line for angle ' + esc(slot) + (ed[slot] ? ' (your edit – kept)' : '') + (ks.length > 1 ? ' · lines written for angles ' + esc(ks.join(', ')) : '') + '</div>' + reviewRow(l, slot);
+  }
+  function reviewRow(l, slot) {     // D5: Good · Generic · Wrong on the line that will be sent
+    if (!(l.personalLines || {})[slot]) return '';
+    var r = (l.lineReviews || {})[slot], cur = String(l.personalLines[slot] || '').trim(), on = r && r.line === cur ? r.verdict : '';
+    var b = function (v, label) { return '<button type="button" class="btn small ' + (on === v ? '' : 'ghost') + '" data-review="' + esc(l.id) + '" data-angle="' + esc(slot) + '" data-verdict="' + v + '">' + label + '</button>'; };
+    return '<div class="row wrap s" style="gap:6px;margin:4px 0">Line: ' + b('good', '👍 Good') + b('generic', '😐 Generic') + b('wrong', '❌ Wrong') +
+      ' <input data-review-note="' + esc(l.id) + '" placeholder="note (optional) – what is wrong" size="28">' +
+      (on && on !== 'good' ? ' <b class="v-bad">not sent until rewritten – tonight\'s run redoes it, or edit it yourself</b>' : '') + '</div>';
   }
   // ---------- B1 batches + B3 Queue (6 Dec) ----------
   var approveFilter = null, queueOpen = null;
@@ -448,6 +456,11 @@
         var st = c.status === 'fail' ? '<b class="v-bad">check 1 FAILED – ' + esc(c.fails.join('; ')) + ' – fix the sending, not the email</b>' : c.status === 'pass' ? '<span class="v-ok">check 1 OK</span>' : '<span class="v-wait">check 1 not proven</span>';
         return '<br><span class="s">' + st + (c.note ? ' · ' + esc(c.note) : '') + '</span>' + (c.warns && c.warns.length ? '<br><span class="s muted">DNS warnings (no fail): ' + esc(c.warns.join(' · ')) + '</span>' : '');
       }
+      function reviewNote(b, a) {   // D5: check 4 from Rihards' line reviews
+        var c = b.check4 && b.check4[a]; if (!c || !c.reviewed) return '<br><span class="s muted">Line reviews: none yet</span>';
+        var st = c.status === 'fail' ? '<b class="v-bad">check 4 FAILED – fix the line writing</b>' : c.status === 'pass' ? '<span class="v-ok">check 4 OK</span>' : '<span class="v-wait">check 4 from 10 reviews (' + c.reviewed + '/10)</span>';
+        return '<br><span class="s">Line reviews: ' + c.good + ' good · ' + c.generic + ' generic · ' + c.wrong + ' wrong (' + Math.round(c.rate * 100) + '% bad) · ' + st + '</span>';
+      }
       function tplNote(b, a) {   // C8: template-level fails block Go for this half
         var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
         return t && t.length ? '<br><span class="s bad">⚠ Email check: ' + esc(t.join(' · ')) + ' – Go blocked</span>' : '';
@@ -456,7 +469,7 @@
         var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
         var wait = mine.filter(function (l) { return l.status === 'found'; }).length, appr = mine.filter(function (l) { return l.status !== 'found' && l.status !== 'rejected'; }).length;
         var sent = mine.filter(function (l) { return reached(l, 'sent'); }).length, rep = mine.filter(function (l) { return reached(l, 'replied'); }).length;
-        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + bounceNote(b, a) + delivNote(b, a) + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
+        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + bounceNote(b, a) + delivNote(b, a) + reviewNote(b, a) + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
       }).join('');
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +
@@ -523,6 +536,7 @@
       if (box && bc) box.innerHTML = '<p class="s"><b>Angle ' + esc(c[1]) + ' half · ' + esc(c[2]) + ' · ' + esc(c[3]) + ' (' + ids.length + ')</b></p><ul class="s">' +
         D.leads.filter(function (l) { return ids.indexOf(l.id) >= 0; }).map(function (l) { return '<li>' + esc(l.company || l.email) + ' – ' + esc(l.status) + ' · stage ' + esc(SPCompare.cohortOf(l)) + '</li>'; }).join('') + '</ul>';
     }
+    if (t.dataset.review) { var nt = document.querySelector('[data-review-note="' + t.dataset.review + '"]'); act([{ type: 'lineReview', id: t.dataset.review, angle: +t.dataset.angle, verdict: t.dataset.verdict, note: nt ? nt.value.trim() : '' }], t.dataset.verdict === 'good' ? 'Marked good' : 'Marked ' + t.dataset.verdict + ' – blocked until rewritten'); }
     if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards' }], 'Saved – checked again; press Go when it is clean'); }
     if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }
     if (t.dataset.campSave) { var inp = document.querySelector('[data-camp-id="' + t.dataset.campSave + '"][data-angle="' + t.dataset.angle + '"]'); if (inp && inp.value.trim()) act([{ type: 'batchCampaign', id: t.dataset.campSave, angle: +t.dataset.angle, campaignId: inp.value.trim() }], 'Campaign saved'); }

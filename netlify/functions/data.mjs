@@ -6,6 +6,7 @@ import { applyAngles } from './lib/angles.mjs';
 import { routeLeads } from './lib/batches.mjs';
 import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
 import { laneOfHalf, laneFollowups } from './lib/lanes.mjs';
+import { reviewLine, lineExamples } from './lib/linereview.mjs';
 import { mergeLines, syncLine, editLine, lineToSend } from './lib/lines.mjs';
 import { FRAMEWORKS, DEFAULT_FRAMEWORK, lineAngles } from './lib/frameworks.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
@@ -208,6 +209,12 @@ async function applyActions(actions, who) {
         settings = settings || await readJSON('settings', {});
         const b = (settings.batches || []).find((x) => x.id === a.id);
         if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') { b.status = a.status; b[a.status + 'At'] = new Date().toISOString(); }
+        break;
+      }
+      case 'lineReview': {                        // D5: Good / Generic / Wrong on a personal line (+ note)
+        const l = leads.find((x) => x.id === a.id);
+        if (!l) throw new Error('no such lead');
+        reviewLine(l, a.angle || l.batchHalf || l.angle || 1, String(a.verdict || '').toLowerCase(), a.note, who === 'task' ? 'task' : 'Rihards');
         break;
       }
       case 'tplSave': {                           // C9: the Improver (or Rihards) saves the template of one half – email 1 + follow-ups 1–2
@@ -509,7 +516,7 @@ export default async (req) => {
   const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };
