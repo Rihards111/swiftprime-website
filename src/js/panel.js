@@ -358,7 +358,7 @@
   var FW = { 1: ['PAS', 'Mix 1 (PAS + Value-First)', 'Mix 2 (PAS + Social Proof)', 'Mix 3 (PAS + Direct Question)'],
     2: ['BAB', 'Mix 7 (BAB + Value-First)', 'Mix 8 (BAB + Social Proof)', 'Mix 9 (BAB + Direct Question)'],
     3: ['Value-First', 'Mix 4 (AIDA + Value-First)'], 4: ['Social Proof / Direct Question', 'Mix 5 (AIDA + Social Proof)', 'Mix 6 (AIDA + Direct Question)'] };
-  function lineOnFw(f) { return /\bBAB\b|Value-First/.test(String(f || '')); }
+  function lineOnFw(f) { return /^(BAB|Value-First)$|^Mix \d+ \(BAB\b/.test(String(f || '')); }   // same rule as lib/frameworks.mjs (19:55)
   function fwOf(b, a) { return (b.frameworks || {})[a] || FW[a][0]; }
   var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
   function batches() { return ((D.settings || {}).batches || []); }

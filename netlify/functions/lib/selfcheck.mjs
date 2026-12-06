@@ -6,7 +6,7 @@
 // body = what is counted (sign-off, legal footer and the email-1 P.S. are separate and not counted).
 // parts = one label per sentence of the template body: which framework move each sentence is. Neutral labels
 // (greeting, personal, intro, cta, signoff) belong to every framework.
-import { FRAMEWORKS } from './frameworks.mjs';
+import { FRAMEWORKS, lineOn } from './frameworks.mjs';
 import { hasLine } from './lines.mjs';
 import { checkEmail } from './wording.mjs';
 import { laneOfHalf } from './lanes.mjs';
@@ -120,7 +120,7 @@ export function checkJob(e, lane = null) {
 
 // One lead, one batch half: render every email and run every check on the rendered text.
 export function checkLead(tpl, fw, angle, lead) {
-  const f = fieldsOf(lead), on = lead.personalLineOn !== false && /\bBAB\b|Value-First/.test(fw), out = [];
+  const f = fieldsOf(lead), on = lead.personalLineOn !== false && lineOn(fw), out = [];
   const line = String((lead.personalLines && lead.personalLines[angle]) || '').trim();
   if (on && !hasLine(lead, angle)) out.push('personal line ' + (line ? 'is flagged – fix it first' : 'is empty'));
   for (const e of emailsOf(tpl)) {

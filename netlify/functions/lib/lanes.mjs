@@ -3,7 +3,7 @@
 // thing tied to email 1's offer; follow-up 2 is a short clean close ending in a yes / no question. Both are threaded
 // replies: no intro line, no {{personal_line}}. Follow-up 1 30–50 words, follow-up 2 25–45 words.
 // Fields only: {{companyName}}, {{proof_name}} (MILL Coffee & Roasters / BB Factory by niche), {{example_link}} (tracked).
-// The sample is always an unsolicited concept – never a client, never a case study of a client.
+// The sample is never called a client or a case study. Wording without "unasked" / "free" (Rihards 19:55).
 const CODES = [['PAS', /\bPAS\b/], ['BAB', /\bBAB\b/], ['AIDA', /\bAIDA\b/], ['VF', /Value-First/], ['SP', /Social Proof/], ['DQ', /Direct Question/]];
 const codesOf = (fw) => CODES.filter(([, re]) => re.test(String(fw || ''))).map(([c]) => c);
 
@@ -21,19 +21,19 @@ export function laneOf(fw) {
 
 export const LANES = {
   1: { name: '2 concepts in 48h', setups: ['angle 3 Value-First', 'angle 3 Mix 4 (AIDA + Value-First)', 'angle 1 Mix 1 (PAS + Value-First)', 'angle 2 Mix 7 (BAB + Value-First)'],
-    line: 'ON in all four (Value-First)',
-    fu1: { body: 'To show what the 2 concepts would look like: here is one I made unasked for {{proof_name}}: {{example_link}}. For {{companyName}} I would do the same, within 48 hours, with no obligation. Should I start?', parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me on this. If 2 label concepts for {{companyName}} within 48 hours could help at some point, a quick yes is enough and I will start. Should I?', parts: ['signoff', 'cta', 'cta'] } },
+    line: 'ON for Value-First and Mix 7 (BAB + VF); OFF for Mix 1 (PAS + VF) and Mix 4 (AIDA + VF)',
+    fu1: { body: 'To show what the 2 introductory concepts look like, here is a concept direction I built for {{proof_name}}: {{example_link}}. I can put together 2 custom directions for {{companyName}} within 48 hours, with no obligation. Should I start?', parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me on this. If 2 introductory label concepts for {{companyName}} within 48 hours could help at some point, a quick yes is enough and I will start. Should I?', parts: ['signoff', 'cta', 'cta'] } },
   2: { name: '3-point mini-audit', setups: ['angle 1 PAS'], line: 'OFF',
-    fu1: { body: 'To show what the 3 points look at: here is a label concept I made unasked for {{proof_name}}, built around what the eye catches first, second and third: {{example_link}}. Happy to do the same for one {{companyName}} label, free. Useful?', parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me. If a free 3-point mini-audit of one {{companyName}} label would be useful, just reply yes and I will send it over. Shall I?', parts: ['signoff', 'cta', 'cta'] } },
+    fu1: { body: 'To show what the 3 points cover, here is a label concept I built for {{proof_name}} around what the eye catches first, second, and third: {{example_link}}. Happy to send a complimentary 3-point audit for one {{companyName}} label. Useful?', parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me. If a complimentary 3-point mini-audit of one {{companyName}} label would be useful, just reply yes and I will send it over. Shall I?', parts: ['signoff', 'cta', 'cta'] } },
   3: { name: 'Before / after portfolio', setups: ['angle 2 BAB'], line: 'ON (BAB)',
-    fu1: { body: 'Here is one example of the "after": a concept I made unasked for {{proof_name}}, where the label tells the story at first glance: {{example_link}}. I could show the same for {{companyName}}. Want a few more examples?', parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me. If seeing a few more before / after examples from my portfolio would be useful for {{companyName}}, just reply yes and I will send them. Want them?', parts: ['signoff', 'cta', 'cta'] } },
+    fu1: { body: "Here is one example of the 'after'—a concept direction I built for {{proof_name}} where the label tells the story at first glance: {{example_link}}. I can share a few more transformations like this for {{companyName}}. Want to see them?", parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me. If seeing a few more before-and-after examples from my portfolio would be useful for {{companyName}}, just reply yes and I will send them. Want them?', parts: ['signoff', 'cta', 'cta'] } },
   4: { name: 'Concept piece + portfolio', setups: ['angle 4 Social Proof', 'angle 4 Mix 5 (AIDA + Social Proof)', 'angle 1 Mix 2 (PAS + Social Proof)', 'angle 2 Mix 8 (BAB + Social Proof)'],
     line: 'OFF, except Mix 8 (BAB) = ON',
-    fu1: { body: 'Here is the concept piece I mentioned, made unasked for {{proof_name}}: {{example_link}}. The rest of my label and packaging work is on the same site. Would something like it be useful for {{companyName}}?', parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me. If a label designer for {{companyName}} could be useful at some point, now or later, just reply yes and I will follow up. Worth a quick reply?', parts: ['signoff', 'cta', 'cta'] } },
+    fu1: { body: 'Here is the concept piece I mentioned, built for {{proof_name}}: {{example_link}}. The rest of my label and packaging work is on the same site. Would a similar direction be useful for {{companyName}}?', parts: ['sample', 'sample', 'cta'] },
+    fu2: { body: 'Last note from me. If a dedicated label designer for {{companyName}} could be useful at some point, now or later, just reply yes and I will follow up. Worth a quick reply?', parts: ['signoff', 'cta', 'cta'] } },
   5: { name: 'Direct question / no offer', setups: ['angle 4 Direct Question', 'angle 4 Mix 6 (AIDA + Direct Question)', 'angle 1 Mix 3 (PAS + Direct Question)', 'angle 2 Mix 9 (BAB + Direct Question)'],
     line: 'OFF, except Mix 9 (BAB) = ON',
     note: 'assumes email 1 asks who handles label and packaging design (as in the Klar & Co sample); no sample link – a concept piece would add a Social Proof move, and Social Proof + Direct Question is a forbidden mix',

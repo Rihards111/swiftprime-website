@@ -11,7 +11,10 @@ export const FRAMEWORKS = {
 };
 export const DEFAULT_FRAMEWORK = { 1: 'PAS', 2: 'BAB', 3: 'Value-First', 4: 'Social Proof / Direct Question' };
 
-export const lineOn = (fw) => /\bBAB\b|Value-First/.test(String(fw || ''));
+// Rihards 6 Dec 2026, 19:55: ON only when the email STARTS with BAB or Value-First – pure BAB, Mix 7 / 8 / 9 (BAB + …)
+// and pure Value-First. OFF whenever it starts with PAS or AIDA (Mix 1 PAS + Value-First, Mix 4 AIDA + Value-First too).
+// Follow-ups never carry the line (threaded replies).
+export const lineOn = (fw) => /^(BAB|Value-First)$|^Mix \d+ \(BAB\b/.test(String(fw || ''));
 
 // angles the nightly run must write a personal line for: 2 and 3 always (BAB / Value-First),
 // 1 or 4 only while a non-closed batch uses a framework for them that has the line ON

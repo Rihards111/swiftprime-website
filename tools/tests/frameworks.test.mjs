@@ -3,11 +3,11 @@ import { routeLeads } from '../../netlify/functions/lib/batches.mjs';
 import { lineToSend } from '../../netlify/functions/lib/lines.mjs';
 const L1 = "I came across Acme's sauce – a fine name, and with a label family it could stand out even more on the shelf.", L3 = "I saw Acme added sauce in November – a great pick, and with a label ready as fast as the product it could be in your customers' hands right away.";
 let fails = 0; const ok = (n, c, x = '') => { console.log(c ? 'PASS' : 'FAIL', n, x); if (!c) fails++; };
-const on = ['BAB', 'Value-First', 'Mix 1 (PAS + Value-First)', 'Mix 4 (AIDA + Value-First)', 'Mix 7 (BAB + Value-First)', 'Mix 8 (BAB + Social Proof)', 'Mix 9 (BAB + Direct Question)'];
-const off = ['PAS', 'Social Proof / Direct Question', 'Mix 2 (PAS + Social Proof)', 'Mix 3 (PAS + Direct Question)', 'Mix 5 (AIDA + Social Proof)', 'Mix 6 (AIDA + Direct Question)'];
+const on = ['BAB', 'Value-First', 'Mix 7 (BAB + Value-First)', 'Mix 8 (BAB + Social Proof)', 'Mix 9 (BAB + Direct Question)'];
+const off = ['PAS', 'Mix 1 (PAS + Value-First)', 'Mix 4 (AIDA + Value-First)', 'Social Proof / Direct Question', 'Mix 2 (PAS + Social Proof)', 'Mix 3 (PAS + Direct Question)', 'Mix 5 (AIDA + Social Proof)', 'Mix 6 (AIDA + Direct Question)'];
 ok('ON frameworks', on.every(lineOn)); ok('OFF frameworks', off.every((f) => !lineOn(f)));
 ok('no batch → lines for angles 2, 3', JSON.stringify(lineAngles([])) === '[2,3]');
-ok('batch with Mix 1 for angle 1 → angle 1 added', JSON.stringify(lineAngles([{ status: 'open', angles: [1, 3], frameworks: { 1: 'Mix 1 (PAS + Value-First)', 3: 'Value-First' } }])) === '[1,2,3]');
+ok('batch with Mix 1 for angle 1 → not added (19:55: starts with PAS = OFF)', JSON.stringify(lineAngles([{ status: 'open', angles: [1, 3], frameworks: { 1: 'Mix 1 (PAS + Value-First)', 3: 'Value-First' } }])) === '[2,3]');
 ok('batch with PAS for angle 1 → not added', JSON.stringify(lineAngles([{ status: 'open', angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' } }])) === '[2,3]');
 // routing: PAS half needs no line; Value-First half does
 const B = [{ id: 'b', niche: 'food & drink', cohort: 'running', angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' }, size: 380, status: 'open' }];
