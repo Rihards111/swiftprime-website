@@ -167,6 +167,27 @@ export const testedLabel = (b) => (b.subjectMode === 'per-angle' ? 'angle + subj
 const SENT = ['contacted', 'followup1', 'followup2', 'replied', 'interested', 'brief_sent', 'qualified', 'won', 'lost', 'lost_brief', 'recontact', 'bad'];
 export const halfLocked = (leads, b, a) => leads.some((l) => l.batch === b.id && String(l.batchHalf) === String(a) && (SENT.includes(l.status) || l.wmAdded || l.exportedAt));
 
+// C9 (Rihards, 6 Dec 2026, 19:07): follow-up options rotate per lead inside a half – every option is in the same
+// lane and already passed the check. Each lead keeps the option it got (saved for the numbers).
+export function assignOptions(tpl, leads) {
+  for (const e of (tpl && tpl.emails) || []) {
+    const n = (e.options || []).length;
+    if (n < 2) continue;
+    let used = leads.filter((l) => l.fuOption && l.fuOption[e.step] != null).length;
+    for (const l of leads) {
+      l.fuOption = l.fuOption || {};
+      if (l.fuOption[e.step] == null || l.fuOption[e.step] >= n) l.fuOption[e.step] = used++ % n;
+    }
+  }
+}
+// the text one lead gets for a slot (its rotated option), fully rendered – sent to Warmerly as a per-lead field
+export function slotText(tpl, lead, step, fields) {
+  const e = ((tpl && tpl.emails) || []).find((x) => x.step === step);
+  if (!e) return null;
+  const o = e.options && e.options.length ? e.options[(lead.fuOption && lead.fuOption[step]) || 0] : e;
+  return { subject: render(o.subject, fields), body: render(o.body, fields) };
+}
+
 // Store the result on the batch and on each of its leads (called after routing).
 export function runSelfCheck(leads, batches) {
   for (const b of batches || []) {
@@ -177,6 +198,7 @@ export function runSelfCheck(leads, batches) {
       const r = checkHalf((b.templates || {})[a], fw, a, mine);
       b.selfCheck[a] = { tplFails: r.tplFails, at: new Date().toISOString() };
       for (const l of mine) l.selfCheck = { fails: [...r.tplFails, ...(r.leadFails[l.id] || [])] };
+      assignOptions((b.templates || {})[a], mine);
     }
   }
   for (const l of leads) if (!l.batch) delete l.selfCheck;

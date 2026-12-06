@@ -1,5 +1,6 @@
 import { lineToSend } from './lines.mjs';
-import { selfCheckOk } from './selfcheck.mjs';
+import { selfCheckOk, slotText, fieldsOf } from './selfcheck.mjs';
+import { batchName } from './batches.mjs';
 // Warmerly API client + hourly snapshot + safety checks (3 Dec 2026).
 // Read-only except: pausing/resuming campaigns (emergency stop, holidays) – never texts, never leads' panel status.
 import { readJSON, writeJSON, env, uid } from './common.mjs';
@@ -49,7 +50,18 @@ async function siteUp() {
 }
 
 // Everything the panel, stats worker and Improver need from Warmerly, in one object.
+// C9: the batch halves' own Warmerly campaigns count everywhere the fixed campaigns do (snapshot, numbers,
+// daily split, bounce check, emergency stop, holidays). Name + side (LV / EN) come from the batch.
+export function allCampaigns(settings) {
+  const out = { ...CAMPAIGNS };
+  for (const b of (settings && settings.batches) || []) for (const [a, id] of Object.entries(b.wmCampaign || {}))
+    if (id && !out[id]) out[id] = { name: batchName(b) + ' · angle ' + a, side: b.lang === 'lv' ? 'LV' : 'EN', batch: b.id, angle: Number(a) };
+  return out;
+}
+const nameOf = (id, list) => ((list || CAMPAIGNS)[id] ? (list || CAMPAIGNS)[id].name : id);
+
 export async function snapshot() {
+  const LIST = allCampaigns(await readJSON('settings', {}));
   const errors = [];
   const safe = async (label, fn) => { try { return await fn(); } catch (e) { errors.push(label + ': ' + (e.message || e)); return null; } };
   const [acc, health, placement, site] = await Promise.all([
@@ -70,7 +82,7 @@ export async function snapshot() {
   const place = placement ? { summary: placement.summary || null, tests: (placement.tests || []).slice(0, 5) } : null;
 
   const campaigns = {};
-  for (const [id, meta] of Object.entries(CAMPAIGNS)) {
+  for (const [id, meta] of Object.entries(LIST)) {
     const [c, st, ld, steps] = await Promise.all([
       safe(meta.name + ' campaign', () => wm('/campaigns/' + id)),
       safe(meta.name + ' stats', () => wm('/campaigns/' + id + '/stats')),
@@ -79,7 +91,7 @@ export async function snapshot() {
     ]);
     const cc = c && (c.campaign || c);
     campaigns[id] = {
-      name: meta.name, side: meta.side,
+      name: meta.name, side: meta.side, batch: meta.batch || null, angle: meta.angle || null,
       settings: cc ? pick(cc, ['status', 'dailyLimit', 'sendingDays', 'sendingHourStart', 'sendingHourEnd', 'timezone', 'rampEnabled',
         'rampStartPerSender', 'rampStepPerDay', 'rampMaxPerSender', 'startedAt', 'trackOpens', 'trackClicks', 'plainTextOnly', 'stopOnReply']) : null,
       stats: st ? { leads: st.leads, emails: st.emails, rates: st.rates, variantSteps: st.variantSteps || [], activity: (st.activity || []).slice(-14) } : null,
@@ -126,8 +138,8 @@ export function problems(s, prev, inject) {
 
 // Emergency stop: pause every ACTIVE campaign, remember which, log it.
 export async function emergencyPause(reason, by = 'system') {
-  const paused = [], failed = [];
-  for (const [id, meta] of Object.entries(CAMPAIGNS)) {
+  const paused = [], failed = [], LIST = allCampaigns(await readJSON('settings', {}));
+  for (const [id, meta] of Object.entries(LIST)) {
     try {
       const c = await wm('/campaigns/' + id);
       if ((c.campaign || c).status !== 'active') continue;
@@ -139,25 +151,25 @@ export async function emergencyPause(reason, by = 'system') {
   const prev = settings.emergencyPaused || { ids: [] };
   settings.emergencyPaused = { ids: [...new Set([...(prev.ids || []), ...paused])], reason, at: new Date().toISOString(), by };
   await writeJSON('settings', settings);
-  await logChange('Safety', '⛔ Emergency stop (' + by + '): paused ' + (paused.map((i) => CAMPAIGNS[i].name).join(', ') || 'nothing (none active)') + ' – ' + reason + (failed.length ? ' · FAILED: ' + failed.join('; ') : ''));
+  await logChange('Safety', '⛔ Emergency stop (' + by + '): paused ' + (paused.map((i) => nameOf(i, LIST)).join(', ') || 'nothing (none active)') + ' – ' + reason + (failed.length ? ' · FAILED: ' + failed.join('; ') : ''));
   await addAlert('stop', 'Paused ' + paused.length + ' campaign(s): ' + reason + (failed.length ? ' (some failed – pause them in Warmerly!)' : ''));
-  return { paused: paused.map((i) => CAMPAIGNS[i].name), failed };
+  return { paused: paused.map((i) => nameOf(i, LIST)), failed };
 }
 
 // Resume only what the emergency stop paused.
 export async function emergencyResume(by = 'you') {
   const settings = await readJSON('settings', {});
-  const ep = settings.emergencyPaused;
+  const ep = settings.emergencyPaused, LIST = allCampaigns(settings);
   if (!ep || !(ep.ids || []).length) return { resumed: [], note: 'nothing was paused by the emergency stop' };
   const resumed = [], failed = [];
   for (const id of ep.ids) {
     try { await wm('/campaigns/' + id + '/resume', { method: 'POST' }); resumed.push(id); }
-    catch (e) { failed.push((CAMPAIGNS[id] ? CAMPAIGNS[id].name : id) + ': ' + (e.message || e)); }
+    catch (e) { failed.push(nameOf(id, LIST) + ': ' + (e.message || e)); }
   }
   settings.emergencyPaused = failed.length ? { ...ep, ids: ep.ids.filter((i) => !resumed.includes(i)) } : null;
   await writeJSON('settings', settings);
-  await logChange('Safety', '▶ Resumed after emergency stop (' + by + '): ' + resumed.map((i) => CAMPAIGNS[i].name).join(', ') + (failed.length ? ' · FAILED: ' + failed.join('; ') : ''));
-  return { resumed: resumed.map((i) => CAMPAIGNS[i].name), failed };
+  await logChange('Safety', '▶ Resumed after emergency stop (' + by + '): ' + resumed.map((i) => nameOf(i, LIST)).join(', ') + (failed.length ? ' · FAILED: ' + failed.join('; ') : ''));
+  return { resumed: resumed.map((i) => nameOf(i, LIST)), failed };
 }
 
 export async function logChange(step, text) {
@@ -256,13 +268,17 @@ function exampleUrl(l, links) {
   return 'https://swiftprimedesign.com/b/' + l.exampleCode;
 }
 
-function wmLead(l, group, links) {
+function wmLead(l, group, links, batch = null) {
   const o = { email: l.email, companyName: String(l.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(),
     customVars: { personal_line: lineToSend(l), example_link: exampleUrl(l, links), proof_name: (l.proof && l.proof.name) || '', website: l.website || '' } };
   if (group !== 'LV – bez vārda') o.firstName = l.firstName || (group.startsWith('LV') ? '' : 'there');
   // A4 (Rihards 6 Dec): English emails greet by name only with proof, otherwise just "Hi,".
   // Used once the English templates start with {{greeting}} instead of "Hi {{firstName}},"; until then nothing reads it.
   if (!group.startsWith('LV')) o.customVars.greeting = l.firstName && l.firstName.toLowerCase() !== 'there' ? 'Hi ' + l.firstName + ',' : 'Hi,';
+  if (batch) {                                    // C9: this lead's follow-up options, rendered with its own fields and tracked link
+    const f = { ...fieldsOf(l), example_link: o.customVars.example_link }, tpl = (batch.templates || {})[l.batchHalf];
+    for (const s of ['fu1', 'fu2']) { const t = slotText(tpl, l, s, f); if (t) o.customVars[s + '_body'] = t.body; }
+  }
   return o;
 }
 
@@ -280,7 +296,7 @@ function label(r) {
 function batchTarget(l, settings) {
   const b = ((settings && settings.batches) || []).find((x) => x.id === l.batch);
   const id = b && b.goAt && b.status !== 'closed' && (b.wmCampaign || {})[l.batchHalf];
-  return id ? { id, group: (b.lang === 'lv' ? 'LV' : 'EN') + ' batch ' + b.id + ' angle ' + l.batchHalf } : null;
+  return id ? { id, b, group: (b.lang === 'lv' ? 'LV' : 'EN') + ' batch ' + b.id + ' angle ' + l.batchHalf } : null;
 }
 async function verifyAndImport(leads, links, log, alerts, settings = {}) {
   const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && selfCheckOk(l) && (l.batch ? batchTarget(l, settings) : groupOf(l))).slice(0, 40);   // C8: batch leads only with a clean email check
@@ -303,7 +319,7 @@ async function verifyAndImport(leads, links, log, alerts, settings = {}) {
     }
     const bt = l.batch ? batchTarget(l, settings) : null, group = bt ? bt.group : groupOf(l);
     if (l.verify === 'Safe') {
-      const r = await wm('/campaigns/' + (bt ? bt.id : NAME_TO_ID[group]) + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links)] } });
+      const r = await wm('/campaigns/' + (bt ? bt.id : NAME_TO_ID[group]) + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links, bt && bt.b)] } });
       if ((r.added || 0) + (r.skipped || 0) < 1) { alerts.push(['warn', (l.company || l.email) + ': Warmerly did not take it into ' + group + ' (' + JSON.stringify(r) + ')']); continue; }
       l.exportedAt = now; l.campaign = group;
       log.push((l.company || l.email) + ' → ' + group);
@@ -576,7 +592,9 @@ export async function holidays(settings, log, alerts, { force = false, date = nu
   const h = entry || HOLIDAYS.find((x) => x[0] === day);
   // runs at 06:00 Stockholm; if anything failed it tries again every hour until 11:00 (UTC 5–10) – 4 Dec 2026
   if (!h || (!force && (now.getUTCHours() < 5 || now.getUTCHours() > 10 || settings.holidayDone === day))) return;
-  const ids = [...new Set(h[2].flatMap((g) => GROUPS[g]))];
+  const LIST = allCampaigns(settings), extra = Object.entries(LIST).filter(([, m]) => m.batch);
+  // batch campaigns: all of them with 'all', Latvian ones with 'LV'
+  const ids = [...new Set([...h[2].flatMap((g) => GROUPS[g] || []), ...extra.filter(([, m]) => h[2].includes('all') || (h[2].includes('LV') && m.side === 'LV')).map(([id]) => id)])];
   const done = [], failed = [];
   settings.holidayPaused = settings.holidayPaused || [];
   for (const id of ids) {
@@ -586,13 +604,13 @@ export async function holidays(settings, log, alerts, { force = false, date = nu
         if ((c.campaign || c).status !== 'active') continue;
         await wm('/campaigns/' + id + '/pause', { method: 'POST' });
         if (!settings.holidayPaused.includes(id)) settings.holidayPaused.push(id);
-        done.push(CAMPAIGNS[id].name);
+        done.push(nameOf(id, LIST));
       } else if (settings.holidayPaused.includes(id)) {
         await wm('/campaigns/' + id + '/resume', { method: 'POST' });
         settings.holidayPaused = settings.holidayPaused.filter((x) => x !== id);
-        done.push(CAMPAIGNS[id].name);
+        done.push(nameOf(id, LIST));
       }
-    } catch (e) { failed.push(CAMPAIGNS[id].name + ': ' + (e.message || e)); }
+    } catch (e) { failed.push(nameOf(id, LIST) + ': ' + (e.message || e)); }
   }
   const lastTry = force || now.getUTCHours() >= 10;
   if (failed.length && !lastTry) {           // not done yet: next hour tries the ones still missing

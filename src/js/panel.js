@@ -370,23 +370,40 @@
     D.leads.forEach(function (l) { if (l.nicheGroup === niche && l.stage === cohort && l.angleScores && (l.status === 'found' || l.status === 'queued')) [1, 2, 3, 4].forEach(function (a) { if ((l.angleScores[a] || 0) >= 2) n[a]++; }); });
     return n;
   }
+  var SENT_ST = ['contacted', 'followup1', 'followup2', 'replied', 'interested', 'brief_sent', 'qualified', 'won', 'lost', 'lost_brief', 'recontact', 'bad'];
+  function halfLockedP(b, a) { return D.leads.some(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a) && (SENT_ST.indexOf(l.status) >= 0 || l.wmAdded || l.exportedAt); }); }
+  function tplFromInputs(b, a) {   // the edited template of one half, same shape as saved (options kept)
+    var em = JSON.parse(JSON.stringify(((b.templates || {})[a] || {}).emails || []));
+    document.querySelectorAll('[data-ed^="' + b.id + '|' + a + '|"]').forEach(function (inp) {
+      var k = inp.dataset.ed.split('|'), ei = +k[2], oi = +k[3], f = k[4], e = em[ei], o = e.options && e.options.length ? e.options[oi] : e;
+      o[f] = f === 'parts' ? inp.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : inp.value;
+    });
+    return { emails: em };
+  }
   function renderBatches() {
     var bs = batches(), live = bs.filter(function (b) { return b.status !== 'closed'; });
     var html = live.length ? live.map(function (b) {
-      function tplBlock(b) {      // C9: both halves side by side, subject mode, Warmerly campaign per half, Go
+      function tplBlock(b) {      // C9: both halves side by side – edit the text (until the half's first email is out), subject mode, campaign, Go
         var t = b.templates || {}, cols = b.angles.map(function (a) {
-          var x = t[a], em = (x && x.emails) || [];
-          var body = em.length ? em.map(function (e) {
+          var x = t[a], em = (x && x.emails) || [], locked = halfLockedP(b, a);
+          var body = em.length ? em.map(function (e, ei) {
             var opts = e.options && e.options.length ? e.options : [e];
-            return opts.map(function (o, i) { return '<div class="s"><b>' + esc(e.step + (opts.length > 1 ? ' option ' + (i + 1) : '')) + '</b>' + (o.subject ? ' – subject: ' + esc(o.subject) : '') + '<div style="white-space:pre-wrap">' + esc(o.body || '') + '</div></div>'; }).join('');
+            return opts.map(function (o, oi) {
+              var key = esc(b.id) + '|' + a + '|' + ei + '|' + oi, head = '<b>' + esc(e.step + (opts.length > 1 ? ' option ' + (oi + 1) : '')) + '</b>';
+              if (locked) return '<div class="s">' + head + (o.subject ? ' – subject: ' + esc(o.subject) : '') + '<div style="white-space:pre-wrap">' + esc(o.body || '') + '</div></div>';
+              return '<div class="s" style="margin-top:6px">' + head + (e.step === 'email1' || o.subject ? '<br>Subject <input data-ed="' + key + '|subject" value="' + esc(o.subject || '') + '" maxlength="60" size="28">' : '') +
+                '<textarea data-ed="' + key + '|body" rows="5" style="width:100%">' + esc(o.body || '') + '</textarea>' +
+                'Sentence labels <input data-ed="' + key + '|parts" value="' + esc((o.parts || []).join(', ')) + '" style="width:100%" title="one label per sentence, e.g. greeting, personal, BAB:before, intro, cta, sample">' + '</div>';
+            }).join('') + (!locked && (e.step === 'fu1' || e.step === 'fu2') ? '<button type="button" class="btn small ghost" data-opt-add="' + esc(b.id) + '" data-angle="' + a + '" data-ei="' + ei + '">+ option</button>' : '');
           }).join('') : '<p class="s muted">Not written yet.</p>';
           var camp = (b.wmCampaign || {})[a];
-          return '<td style="vertical-align:top;width:50%"><b>Angle ' + a + ' ' + ANGLE_NAME[a] + '</b>' + body +
-            '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="campaign id" size="14"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
+          return '<td style="vertical-align:top;width:50%"><b>Angle ' + a + ' ' + ANGLE_NAME[a] + '</b>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
+            (em.length && !locked ? '<div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button></div>' : '') +
+            '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="paste the campaign link" size="22"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
         }).join('');
         var mode = '<select data-subject-mode="' + esc(b.id) + '"><option value="">subject mode…</option><option value="shared"' + (b.subjectMode === 'shared' ? ' selected' : '') + '>shared subject (tests the angle)</option><option value="per-angle"' + (b.subjectMode === 'per-angle' ? ' selected' : '') + '>subject per angle (tests angle + subject)</option></select>';
         var go = b.goAt ? '<span class="s">✓ Go ' + esc(String(b.goAt).slice(0, 16).replace('T', ' ')) + ' – testing ' + esc(b.tested || '') + '</span>' : '<button type="button" class="btn small" data-tpl-go="' + esc(b.id) + '">Go</button>';
-        return '<details style="margin-top:6px"><summary class="s">Emails of this batch (email 1 + follow-ups)</summary><table><tr>' + cols + '</tr></table><div class="row">' + mode + ' ' + go + '</div></details>';
+        return '<details style="margin-top:6px"' + (b.goAt ? '' : ' open') + '><summary class="s">Emails of this batch (email 1 + follow-ups)</summary><table><tr>' + cols + '</tr></table><div class="row">' + mode + ' ' + go + '</div></details>';
       }
       function tplNote(b, a) {   // C8: template-level fails block Go for this half
         var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
@@ -453,6 +470,8 @@
     if (t.dataset.batchShow) { approveFilter = t.dataset.batchShow; renderApprove(); var s = $('#approve'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }
     if (t.dataset.approveAll) { approveFilter = null; renderApprove(); }
     if (t.dataset.queueShow) { queueOpen = queueOpen === t.dataset.queueShow ? null : t.dataset.queueShow; renderBatches(); }
+    if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards' }], 'Saved – checked again; press Go when it is clean'); }
+    if (t.dataset.optAdd) { var bo = batches().find(function (x) { return x.id === t.dataset.optAdd; }); if (bo) { var tp = tplFromInputs(bo, +t.dataset.angle), e = tp.emails[+t.dataset.ei]; if (!e.options || !e.options.length) { var first = { subject: e.subject, body: e.body, parts: e.parts }; e.options = [first]; } e.options.push(JSON.parse(JSON.stringify(e.options[e.options.length - 1]))); act([{ type: 'tplSave', id: bo.id, angle: +t.dataset.angle, template: tp, by: 'Rihards' }], 'Option added – edit its text, then Save'); } }
     if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }
     if (t.dataset.campSave) { var inp = document.querySelector('[data-camp-id="' + t.dataset.campSave + '"][data-angle="' + t.dataset.angle + '"]'); if (inp && inp.value.trim()) act([{ type: 'batchCampaign', id: t.dataset.campSave, angle: +t.dataset.angle, campaignId: inp.value.trim() }], 'Campaign saved'); }
     if (t.dataset.batchSet) {

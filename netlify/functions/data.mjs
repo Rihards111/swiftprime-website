@@ -233,8 +233,12 @@ async function applyActions(actions, who) {
       case 'batchCampaign': {                     // C9: the Warmerly campaign (draft) of one half – its id, set once
         settings = settings || await readJSON('settings', {});
         const b = (settings.batches || []).find((x) => x.id === a.id), ang = Number(a.angle);
-        if (!b || !(b.angles || []).includes(ang) || !/^[\w-]{4,64}$/.test(String(a.campaignId || ''))) throw new Error('need batch, angle and a Warmerly campaign id');
-        b.wmCampaign = { ...(b.wmCampaign || {}), [ang]: String(a.campaignId) };
+        const m = String(a.campaignId || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);   // id or a pasted link that contains it
+        if (!b || !(b.angles || []).includes(ang) || !m) throw new Error('need batch, angle and a Warmerly campaign link or id');
+        if (Object.values(b.wmCampaign || {}).includes(m[0].toLowerCase())) throw new Error('that campaign is already used by the other half');
+        if (WM_CAMPS[m[0].toLowerCase()]) throw new Error('that is one of the live campaigns – a batch half needs its own new campaign');
+        if ((settings.batches || []).some((x) => x.id !== b.id && Object.values(x.wmCampaign || {}).includes(m[0].toLowerCase()))) throw new Error('that campaign belongs to another batch');
+        b.wmCampaign = { ...(b.wmCampaign || {}), [ang]: m[0].toLowerCase() };
         break;
       }
       case 'health': health = { ...(await readJSON('health', {})), ...(a.health || {}), updatedAt: new Date().toISOString() }; break;
