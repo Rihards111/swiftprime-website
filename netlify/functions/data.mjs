@@ -4,6 +4,7 @@
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
 import { routeLeads } from './lib/batches.mjs';
+import { runSelfCheck } from './lib/selfcheck.mjs';
 import { mergeLines, syncLine, editLine, lineToSend } from './lib/lines.mjs';
 import { FRAMEWORKS, DEFAULT_FRAMEWORK, lineAngles } from './lib/frameworks.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
@@ -313,6 +314,7 @@ async function applyActions(actions, who) {
   {                                               // B1/B3: sort new leads into open batches or the Queue (does nothing until a batch is opened)
     const st = settings || await readJSON('settings', {});
     routeLeads(leads, st.batches);
+    runSelfCheck(leads, st.batches);              // C8: rendered batch emails checked per lead
     if (settings) settings.lineAngles = lineAngles(settings.batches);   // C2: which angles the nightly run writes personal lines for
   }
   await writeJSON('leads', leads);

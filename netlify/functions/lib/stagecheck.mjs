@@ -7,6 +7,7 @@
 import { readJSON, writeJSON } from './common.mjs';
 import { applyAngles } from './angles.mjs';
 import { routeLeads } from './batches.mjs';
+import { runSelfCheck } from './selfcheck.mjs';
 import firstNames from './first-names.json' with { type: 'json' };
 const FIRST_NAMES = new Set(firstNames);   // 5,190 real first names (MIT list), non-name words removed
 
@@ -275,7 +276,9 @@ export async function stageCheck({ force = false, ids = null } = {}) {
   if (done.length) {   // write only the stage fields onto a fresh copy, so nothing else is overwritten
     const fresh = await readJSON('leads', []); const at = new Date().toISOString();
     for (const f of fresh) if (results[f.id]) { Object.assign(f, results[f.id], { stageCheckedAt: at }); applyAngles(f); }   // B2 points follow every fact change
-    routeLeads(fresh, (await readJSON('settings', {})).batches);   // B3: re-checked leads may now fit a batch
+    const bs = (await readJSON('settings', {})).batches;
+    routeLeads(fresh, bs);   // B3: re-checked leads may now fit a batch
+    runSelfCheck(fresh, bs); // C8
     await writeJSON('leads', fresh);
   }
   const left = leads.filter((l) => due(l, now)).length - done.length;

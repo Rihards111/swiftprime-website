@@ -333,12 +333,16 @@
       var bb = l.batch && batchById(l.batch);
       return '<div class="item"><span class="score s' + esc(l.score) + '">Score ' + esc(l.score || '?') + '</span><div class="grow"><div class="t">' + esc(l.company) + ' <span class="s">· ' + esc([l.niche, l.country, l.campaign].filter(Boolean).join(' · ')) + '</span>' + (bb ? ' <span class="s"><b>· Batch: ' + esc(batchLabel(bb)) + ' – angle ' + esc(l.batchHalf) + ' half</b></span>' : '') + '</div>' +
         '<div class="s">' + (l.stageCheckedAt ? (l.stage ? '<b>' + (l.stage === 'new' ? '🌱 New' : '🏪 Running') + '</b> – ' + esc(l.stageProof || '') : '<b>❔ No proof yet</b> – ' + esc(l.stageNote || '')) + (l.size ? ' · <b>' + (l.size === 'big' ? '🏭 Big' : 'Small') + '</b> – ' + esc(l.sizeProof || '') : '') + '<br>' : '') + factsLine(l) + angleLine(l) + (l.verify ? '<b>Email: ' + esc(l.verify) + '</b> · ' : '') + esc(l.scoreReasons || '') + (l.website ? ' · <a href="' + esc(l.website) + '" target="_blank" rel="noopener">site ↗</a>' : '') + (l.shop ? ' · <a href="' + esc(l.shop) + '" target="_blank" rel="noopener">products ↗</a>' : '') + (l.instagram ? ' · <a href="https://instagram.com/' + esc(String(l.instagram).replace('@', '')) + '" target="_blank" rel="noopener">IG ↗</a>' : '') + '</div>' +
-        linesNote(l) + '<textarea data-line="' + esc(l.id) + '" aria-label="Personal line for ' + esc(l.company) + '">' + esc(l.personalLine || '') + '</textarea></div>' +
+        selfNote(l) + linesNote(l) + '<textarea data-line="' + esc(l.id) + '" aria-label="Personal line for ' + esc(l.company) + '">' + esc(l.personalLine || '') + '</textarea></div>' +
         '<div class="row" style="flex-direction:column"><button type="button" class="btn light small" data-approve="' + esc(l.id) + '">Approve</button><button type="button" class="btn small" data-reject="' + esc(l.id) + '">Reject</button></div></div>';
     }).join('') : '<p class="empty">No new leads waiting. The daily task adds them here with a score and a personal line.</p>');
   }
 
   // C1 (6 Dec): one personal line per angle; the box shows the line that will be sent (batch half's angle, else top angle)
+  function selfNote(l) {          // C8: the batch email for this lead, rendered, failed the self-check
+    var f = l.batch && l.selfCheck && l.selfCheck.fails;
+    return f && f.length ? '<div class="s bad"><b>⚠ Email check failed – not imported until fixed:</b> ' + esc(f.join(' · ')) + '</div>' : '';
+  }
   function linesNote(l) {
     var pl = l.personalLines || {}, ks = Object.keys(pl).filter(function (k) { return pl[k]; });
     if (!ks.length) return '';
@@ -369,11 +373,15 @@
   function renderBatches() {
     var bs = batches(), live = bs.filter(function (b) { return b.status !== 'closed'; });
     var html = live.length ? live.map(function (b) {
+      function tplNote(b, a) {   // C8: template-level fails block Go for this half
+        var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
+        return t && t.length ? '<br><span class="s bad">⚠ Email check: ' + esc(t.join(' · ')) + ' – Go blocked</span>' : '';
+      }
       var rows = b.angles.map(function (a) {
         var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
         var wait = mine.filter(function (l) { return l.status === 'found'; }).length, appr = mine.filter(function (l) { return l.status !== 'found' && l.status !== 'rejected'; }).length;
         var sent = mine.filter(function (l) { return reached(l, 'sent'); }).length, rep = mine.filter(function (l) { return reached(l, 'replied'); }).length;
-        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span></td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
+        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
       }).join('');
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +

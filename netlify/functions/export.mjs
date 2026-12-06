@@ -1,6 +1,7 @@
 // CSV for Warmerly import: GET /api/export?campaign=<name>[&all=1]   (logged in)
 // Default: only approved leads of that campaign that were not exported before; they get marked exported.
 import { readJSON, writeJSON, isLoggedIn, json } from './lib/common.mjs';
+import { selfCheckOk } from './lib/selfcheck.mjs';   // C8
 
 export const exportGroup = (l) => {
   const c = String(l.campaign || 'Other').replace(/\s*\(not in Warmerly yet\)\s*/i, '').trim();
@@ -17,7 +18,7 @@ export default async (req) => {
   const all = u.searchParams.get('all') === '1';
   const leads = await readJSON('leads', []);
   const rows = leads
-    .filter((l) => l.status === 'approved' && l.email && exportGroup(l) === group && (all || !l.exportedAt))
+    .filter((l) => l.status === 'approved' && l.email && selfCheckOk(l) && exportGroup(l) === group && (all || !l.exportedAt))
     .sort((a, b) => (b.score || 0) - (a.score || 0));
   const english = !/^LV/i.test(group);
   const header = group === 'LV – bez vārda' ? ['email', 'companyName', 'personal_line', 'website'] : ['email', 'firstName', 'companyName', 'personal_line', 'website'];

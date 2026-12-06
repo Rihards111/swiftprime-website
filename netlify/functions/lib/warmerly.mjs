@@ -1,4 +1,5 @@
 import { lineToSend } from './lines.mjs';
+import { selfCheckOk } from './selfcheck.mjs';
 // Warmerly API client + hourly snapshot + safety checks (3 Dec 2026).
 // Read-only except: pausing/resuming campaigns (emergency stop, holidays) – never texts, never leads' panel status.
 import { readJSON, writeJSON, env, uid } from './common.mjs';
@@ -276,7 +277,7 @@ function label(r) {
 
 // approved → Warmerly Verify (same check as the Verify page) → Safe: into its campaign · otherwise Rihards' rule
 async function verifyAndImport(leads, links, log, alerts) {
-  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && groupOf(l)).slice(0, 40);
+  const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt && groupOf(l) && selfCheckOk(l)).slice(0, 40);   // C8: batch leads only with a clean email check
   const now = new Date().toISOString();
   for (const l of todo) {
     // verify (reuse an earlier result; retry "Unknown – retryable" once a day, max 3 tries)

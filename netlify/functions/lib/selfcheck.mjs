@@ -1,0 +1,126 @@
+// C8 (Rihards, 6 Dec 2026, 18:29) – self-check of the Improver's batch emails, run on the RENDERED email of each lead
+// (fields filled in), never on the raw template. Email 1 + follow-up 1 + follow-up 2.
+//
+// Template of one batch half (stored by C9 as batch.templates[angle]):
+//   { emails: [ { step: 'email1' | 'fu1' | 'fu2', subject, body, ps?, parts: ['personal', 'BAB:before', ...] } ] }
+// body = what is counted (sign-off, legal footer and the email-1 P.S. are separate and not counted).
+// parts = one label per sentence of the template body: which framework move each sentence is. Neutral labels
+// (greeting, personal, intro, cta, signoff) belong to every framework.
+import { FRAMEWORKS } from './frameworks.mjs';
+import { hasLine } from './lines.mjs';
+import { checkEmail } from './wording.mjs';
+
+// framework names → short codes; move labels per framework
+const CODES = [['PAS', /\bPAS\b/], ['BAB', /\bBAB\b/], ['AIDA', /\bAIDA\b/], ['VF', /Value-First/], ['SP', /Social Proof/], ['DQ', /Direct Question/]];
+export const MOVES = { PAS: ['problem', 'agitate', 'solve'], BAB: ['before', 'after', 'bridge'], AIDA: ['attention', 'interest', 'desire', 'action'],
+  VF: ['value'], SP: ['proof'], DQ: ['question'] };
+const NEUTRAL = ['greeting', 'personal', 'intro', 'cta', 'signoff'];
+// Rihards' forbidden hybrid pairs
+export const FORBIDDEN_PAIRS = [['PAS', 'BAB'], ['PAS', 'AIDA'], ['BAB', 'AIDA'], ['VF', 'SP'], ['VF', 'DQ'], ['SP', 'DQ']];
+
+export const codesOf = (fw) => CODES.filter(([, re]) => re.test(String(fw || ''))).map(([c]) => c);
+
+// Framework of the batch half: must be on the angle's list and must not be a forbidden pair.
+// "Social Proof / Direct Question" (angle 4, pure) = one OR the other per email, never both (SP + DQ is forbidden).
+export function checkFramework(fw, angle) {
+  const hits = [];
+  if (!(FRAMEWORKS[angle] || []).includes(fw)) hits.push('framework "' + fw + '" is not allowed for angle ' + angle);
+  if (!/ \/ /.test(fw)) { const c = codesOf(fw); for (const [a, b] of FORBIDDEN_PAIRS) if (c.includes(a) && c.includes(b)) hits.push('forbidden mix ' + a + ' + ' + b); }
+  return hits;
+}
+
+// {{greeting}} and {{personal_line}} each count as one sentence of the template
+const split = (t) => String(t || '').split(/(?<=[.!?]|\{\{greeting\}\}|\{\{personal_line\}\})\s+/).map((x) => x.trim()).filter(Boolean);
+
+// Moves inside one email: every sentence labelled, every label from the batch's framework (or neutral),
+// no forbidden pair inside the email, and the moves of the chosen framework / mix actually present.
+export function checkMoves(email, fw) {
+  const hits = [], allowed = codesOf(fw), sn = split(email.body), parts = email.parts || [];
+  if (parts.length !== sn.length) { hits.push('framework map has ' + parts.length + ' labels for ' + sn.length + ' sentences'); return { hits, used: [] }; }
+  const used = new Set();
+  parts.forEach((p, i) => {
+    if (NEUTRAL.includes(p)) return;
+    const [code, move] = String(p).split(':');
+    if (!MOVES[code] || !MOVES[code].includes(move)) { hits.push('sentence ' + (i + 1) + ': unknown label "' + p + '"'); return; }
+    if (!allowed.includes(code)) hits.push('sentence ' + (i + 1) + ' is a ' + code + ' move – not part of ' + fw);
+    used.add(code);
+  });
+  for (const [a, b] of FORBIDDEN_PAIRS) if (used.has(a) && used.has(b)) hits.push('forbidden mix inside the email: ' + a + ' + ' + b);
+  // pure "Social Proof / Direct Question" needs one of the two; a mix needs both of its parts
+  const need = / \/ /.test(fw) ? [] : allowed;
+  if (/ \/ /.test(fw) && !allowed.some((c) => used.has(c))) hits.push('no ' + fw + ' move in the email');
+  for (const c of need) if (!used.has(c)) hits.push(fw + ': no ' + c + ' move in the email');
+  return { hits, used: [...used] };
+}
+
+// Backup for wrong labels: plain words that give away a move from another framework (EN only – proposal, Rihards to confirm)
+const MARKERS = { PAS: /\b(frustrat\w*|headache|costly|risk(s|y)?|worse|pain(ful)?|hassle)\b/i, BAB: /\b(imagine|picture this)\b/i,
+  SP: /\b(other (brands|producers)|brands like|we('ve| have) worked with|our clients)\b/i };
+export function checkMarkers(text, fw, lv) {
+  if (lv) return [];
+  const allowed = codesOf(fw), hits = [];
+  for (const [c, re] of Object.entries(MARKERS)) if (!allowed.includes(c) && re.test(text)) hits.push('"' + text.match(re)[0] + '" reads like a ' + c + ' move – not part of ' + fw);
+  return hits;
+}
+
+// fields as the hourly import sends them to Warmerly (example_link is a fixed-length short link)
+export function fieldsOf(lead) {
+  const line = lead.personalLineOn === false ? '' : (lead.personalLine || '');
+  return { firstName: lead.firstName || '', companyName: String(lead.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(),
+    personal_line: line, example_link: 'https://swiftprimedesign.com/b/xxxxxx', proof_name: (lead.proof && lead.proof.name) || '',
+    website: lead.website || '', greeting: lead.firstName && lead.firstName.toLowerCase() !== 'there' ? 'Hi ' + lead.firstName + ',' : 'Hi,' };
+}
+export const render = (t, f) => String(t || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in f && f[k] !== '' ? f[k] : m));
+
+// One lead, one batch half: render every email and run every check on the rendered text.
+export function checkLead(tpl, fw, angle, lead) {
+  const f = fieldsOf(lead), on = lead.personalLineOn !== false && /\bBAB\b|Value-First/.test(fw), out = [];
+  const line = String((lead.personalLines && lead.personalLines[angle]) || '').trim();
+  if (on && !hasLine(lead, angle)) out.push('personal line ' + (line ? 'is flagged – fix it first' : 'is empty'));
+  for (const e of tpl.emails || []) {
+    const tag = (e.step || 'email') + ': ', raw = [e.subject, e.body, e.ps].join('\n');
+    const subject = render(e.subject, f), body = render(e.body, f), ps = render(e.ps, f);
+    for (const t of [subject, body, ps]) { const left = String(t).match(/\{\{[^}]*\}\}/g); if (left) out.push(tag + 'not filled in: ' + [...new Set(left)].join(', ')); }
+    if (on && e.step === 'email1' && line && !body.includes(line)) out.push(tag + 'the personal line is not in the email');
+    if (!on && (/\{\{\s*personal_line\s*\}\}/.test(raw) || (line && body.includes(line)))) out.push(tag + 'personal line is OFF for ' + fw + ' but the email has one');
+    const { used } = checkMoves(e, fw);
+    const hits = checkEmail({ subject, body, directQuestion: used.includes('DQ') }, lead);
+    // the intro / word rules for follow-ups: intro only in email 1
+    out.push(...hits.filter((h) => e.step === 'email1' || !/^intro /.test(h)).map((h) => tag + h));
+    out.push(...checkMarkers(body + ' ' + ps, fw, lead.country === 'LV').map((h) => tag + h));
+  }
+  return [...new Set(out)];
+}
+
+// Whole half: template-level fails (framework, moves, or the same fail for every lead) block Go;
+// lead-level fails keep that lead in "Leads to approve" in red, and the hourly import skips it.
+export function checkHalf(tpl, fw, angle, leads) {
+  const tplFails = [...checkFramework(fw, angle)];
+  if (!tpl || !(tpl.emails || []).length) return { tplFails: ['no template for this half yet'], leadFails: {} };
+  for (const e of tpl.emails) tplFails.push(...checkMoves(e, fw).hits.map((h) => (e.step || 'email') + ': ' + h));
+  const leadFails = {};
+  for (const l of leads) { const f = checkLead(tpl, fw, angle, l); if (f.length) leadFails[l.id] = f; }
+  const ids = Object.keys(leadFails);
+  if (leads.length && ids.length === leads.length) {
+    const common = leadFails[ids[0]].filter((h) => ids.every((id) => leadFails[id].includes(h)));
+    tplFails.push(...common.map((h) => 'every lead: ' + h));
+  }
+  return { tplFails: [...new Set(tplFails)], leadFails };
+}
+
+// Store the result on the batch and on each of its leads (called after routing).
+export function runSelfCheck(leads, batches) {
+  for (const b of batches || []) {
+    if (b.status === 'closed') continue;
+    b.selfCheck = {};
+    for (const a of b.angles || []) {
+      const fw = (b.frameworks || {})[a], mine = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a) && l.status !== 'contacted');
+      const r = checkHalf((b.templates || {})[a], fw, a, mine);
+      b.selfCheck[a] = { tplFails: r.tplFails, at: new Date().toISOString() };
+      for (const l of mine) l.selfCheck = { fails: [...r.tplFails, ...(r.leadFails[l.id] || [])] };
+    }
+  }
+  for (const l of leads) if (!l.batch) delete l.selfCheck;
+}
+// the hourly import: a batch lead goes out only with a clean self-check
+export const selfCheckOk = (l) => !l.batch || !!(l.selfCheck && l.selfCheck.fails && l.selfCheck.fails.length === 0);
