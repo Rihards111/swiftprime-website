@@ -333,11 +333,18 @@
       var bb = l.batch && batchById(l.batch);
       return '<div class="item"><span class="score s' + esc(l.score) + '">Score ' + esc(l.score || '?') + '</span><div class="grow"><div class="t">' + esc(l.company) + ' <span class="s">· ' + esc([l.niche, l.country, l.campaign].filter(Boolean).join(' · ')) + '</span>' + (bb ? ' <span class="s"><b>· Batch: ' + esc(batchLabel(bb)) + ' – angle ' + esc(l.batchHalf) + ' half</b></span>' : '') + '</div>' +
         '<div class="s">' + (l.stageCheckedAt ? (l.stage ? '<b>' + (l.stage === 'new' ? '🌱 New' : '🏪 Running') + '</b> – ' + esc(l.stageProof || '') : '<b>❔ No proof yet</b> – ' + esc(l.stageNote || '')) + (l.size ? ' · <b>' + (l.size === 'big' ? '🏭 Big' : 'Small') + '</b> – ' + esc(l.sizeProof || '') : '') + '<br>' : '') + factsLine(l) + angleLine(l) + (l.verify ? '<b>Email: ' + esc(l.verify) + '</b> · ' : '') + esc(l.scoreReasons || '') + (l.website ? ' · <a href="' + esc(l.website) + '" target="_blank" rel="noopener">site ↗</a>' : '') + (l.shop ? ' · <a href="' + esc(l.shop) + '" target="_blank" rel="noopener">products ↗</a>' : '') + (l.instagram ? ' · <a href="https://instagram.com/' + esc(String(l.instagram).replace('@', '')) + '" target="_blank" rel="noopener">IG ↗</a>' : '') + '</div>' +
-        '<textarea data-line="' + esc(l.id) + '" aria-label="Personal line for ' + esc(l.company) + '">' + esc(l.personalLine || '') + '</textarea></div>' +
+        linesNote(l) + '<textarea data-line="' + esc(l.id) + '" aria-label="Personal line for ' + esc(l.company) + '">' + esc(l.personalLine || '') + '</textarea></div>' +
         '<div class="row" style="flex-direction:column"><button type="button" class="btn light small" data-approve="' + esc(l.id) + '">Approve</button><button type="button" class="btn small" data-reject="' + esc(l.id) + '">Reject</button></div></div>';
     }).join('') : '<p class="empty">No new leads waiting. The daily task adds them here with a score and a personal line.</p>');
   }
 
+  // C1 (6 Dec): one personal line per angle; the box shows the line that will be sent (batch half's angle, else top angle)
+  function linesNote(l) {
+    var pl = l.personalLines || {}, ks = Object.keys(pl).filter(function (k) { return pl[k]; });
+    if (!ks.length) return '';
+    var slot = String(l.batchHalf || l.angle || 1), ed = l.personalLinesEdited || {};
+    return '<div class="s muted">Personal line for angle ' + esc(slot) + (ed[slot] ? ' (your edit – kept)' : '') + (ks.length > 1 ? ' · lines written for angles ' + esc(ks.join(', ')) : '') + '</div>';
+  }
   // ---------- B1 batches + B3 Queue (6 Dec) ----------
   var approveFilter = null, queueOpen = null;
   var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
@@ -668,7 +675,8 @@
     var id = b.dataset.approve || b.dataset.reject;
     var line = document.querySelector('[data-line="' + id + '"]');
     var a = [];
-    if (line) a.push({ type: 'field', id: id, field: 'personalLine', value: line.value });
+    var cur = (D.leads.filter(function (x) { return x.id === id; })[0] || {}).personalLine || '';
+    if (line && line.value.trim() !== cur.trim()) a.push({ type: 'field', id: id, field: 'personalLine', value: line.value });   // only a real edit is saved (and kept)
     a.push({ type: 'status', id: id, status: b.dataset.approve ? 'approved' : 'rejected' });
     act(a, b.dataset.approve ? 'Approved' : 'Rejected');
   });

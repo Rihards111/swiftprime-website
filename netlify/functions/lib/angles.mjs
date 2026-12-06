@@ -1,3 +1,4 @@
+import { syncLine } from './lines.mjs';
 // B2 – angle points (Rihards, approved and locked 6 Dec 2026, 17:04). Pure counting, no judgment:
 // angle 1 = A (shelf & competitors), 2 = B (brand image), 3 = C (news & speed), 4 = D (complaints & trust, risk only).
 // No qualifying fact = 0 · first qualifying fact = 2 · each further SEPARATE qualifying fact +1 · max 5.
@@ -60,4 +61,4 @@ export function scoreAngles(lead, now = Date.now()) {
 }
 
 // apply onto a lead object (clears an old override first)
-export function applyAngles(lead, now = Date.now()) { delete lead.angleOverride; Object.assign(lead, scoreAngles(lead, now)); return lead; }
+export function applyAngles(lead, now = Date.now()) { delete lead.angleOverride; Object.assign(lead, scoreAngles(lead, now)); syncLine(lead); return lead; }

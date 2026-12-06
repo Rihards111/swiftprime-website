@@ -4,6 +4,7 @@
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
 import { routeLeads } from './lib/batches.mjs';
+import { mergeLines, syncLine, editLine } from './lib/lines.mjs';
 import { readJSON, writeJSON, json, isLoggedIn, hasApiKey, env, uid, today } from './lib/common.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -149,14 +150,16 @@ async function applyActions(actions, who) {
         const f = a.lead || {};
         let t = f.id ? byId[f.id] : leads.find((x) => f.email && x.email && x.email.toLowerCase() === f.email.toLowerCase());
         if (!t) { t = { id: f.id || uid(), createdAt: new Date().toISOString(), status: 'found', history: [{ s: 'found', at: new Date().toISOString() }] }; leads.push(t); byId[t.id] = t; }
-        const { status, ...rest } = f;
+        const { status, personalLines, ...rest } = f;
+        if (t.personalLinesEdited && t.personalLinesEdited[String(t.batchHalf || t.angle || 1)]) delete rest.personalLine;   // C1: never overwrite Rihards' edit
         Object.assign(t, rest);
+        mergeLines(t, personalLines); syncLine(t);
         if (rest.facts || rest.factsAuto) applyAngles(t);   // B2 angle points (6 Dec) – recounted whenever facts arrive
         if (status && status !== t.status) setStatus(t, status, { by: who });
         break;
       }
       case 'status': if (l) setStatus(l, a.status, { by: who, note: a.note }); if (l && a.reason) l.reason = a.reason; if (l && a.value != null) l.value = Number(a.value); break;
-      case 'field': if (l) l[a.field] = a.value; break;
+      case 'field': if (l) { if (a.field === 'personalLine') editLine(l, a.value); else l[a.field] = a.value; } break;   // C1: a line edit marks that angle's slot as Rihards' own
       case 'finderAdd': {                         // 12:37 sync: companies exported from Warmerly's lead finder wait here until the nightly run scores them
         fi = fi || await readJSON('finder-inbox', []);
         const known = new Set(), doms = new Set();

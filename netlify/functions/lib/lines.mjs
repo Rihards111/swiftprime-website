@@ -1,0 +1,34 @@
+// C1 (Rihards, approved 6 Dec 2026, 17:26): one personal line per angle.
+// The nightly run writes personalLines {"1": …, "3": …} – one for every angle the lead has a qualifying fact for.
+// The server copies the right one into personalLine (what Warmerly sends): the batch half's angle, otherwise the top angle.
+// A line Rihards edited in the panel is marked in personalLinesEdited and is never overwritten by a re-run or recount.
+
+export function lineSlot(lead) { return String(lead.batchHalf || lead.angle || 1); }
+
+export function syncLine(lead) {
+  if (!lead.personalLines && lead.personalLine) lead.personalLines = { 1: lead.personalLine };   // older leads: their line is angle-1 wording
+  const lines = lead.personalLines || {}, slot = lineSlot(lead);
+  if (lines[slot]) lead.personalLine = lines[slot];
+  return lead;
+}
+
+export const hasLine = (lead, angle) => !!(lead.personalLines && String(lead.personalLines[angle] || '').trim());
+
+// merge lines from the nightly run without touching slots Rihards edited
+export function mergeLines(lead, incoming) {
+  if (!incoming || typeof incoming !== 'object') return;
+  const edited = lead.personalLinesEdited || {};
+  lead.personalLines = lead.personalLines || {};
+  for (const [k, v] of Object.entries(incoming)) if (['1', '2', '3', '4'].includes(String(k)) && v && !edited[k]) lead.personalLines[k] = String(v).slice(0, 600);
+}
+
+// Rihards edits the line shown in the panel (the lead's current slot)
+export function editLine(lead, text, angle) {
+  const slot = String(angle || lineSlot(lead)), t = String(text || '').trim().slice(0, 600);
+  lead.personalLines = lead.personalLines || {};
+  if ((lead.personalLines[slot] || '') === t) return false;
+  lead.personalLines[slot] = t;
+  lead.personalLinesEdited = { ...(lead.personalLinesEdited || {}), [slot]: new Date().toISOString() };
+  lead.personalLine = t;
+  return true;
+}
