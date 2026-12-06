@@ -125,10 +125,30 @@ export async function siteReader({ force = false } = {}) {
 }
 
 // Photos of companies the nightly run dropped are deleted; photos of added leads are kept.
+// A6 (Rihards 6 Dec): competitors for the A fact = other brands from the same lead-finder search word.
+// Instead of deleting every dropped company's photos, the newest POOL_SIZE companies per search word (added or
+// dropped) keep their photos in a comparison pool; a company pushed out of the pool loses its photos unless it is a lead.
+export const POOL_SIZE = 5;
+export const searchWord = (x) => String((x && x.search) || '').split(' · ')[0].trim().toLowerCase();
 export async function cleanupPhotos(items, leads) {
   const keep = new Set(leads.map((l) => String(l.email || '').toLowerCase()));
+  const pool = await readJSON('comp-pool', {});
+  const drop = [];
   for (const x of items) {
-    if (keep.has(String(x.email || '').toLowerCase())) continue;
-    for (const p of (x.site && x.site.products) || []) if (p.photo) { try { await photos().delete(p.photo); } catch (e) { /* ignore */ } }
+    const ph = ((x.site && x.site.products) || []).filter((p) => p.photo);
+    const w = searchWord(x);
+    if (w && ph.length) {
+      const list = (pool[w] || []).filter((c) => c.email !== String(x.email || '').toLowerCase());
+      list.unshift({ email: String(x.email || '').toLowerCase(), company: x.company || '', website: x.website || '', at: new Date().toISOString(),
+        photos: ph.slice(0, 4).map((p) => ({ key: p.photo, name: p.name || '' })) });
+      while (list.length > POOL_SIZE) drop.push(list.pop());
+      pool[w] = list;
+    } else if (!keep.has(String(x.email || '').toLowerCase())) drop.push({ email: x.email, photos: ph.map((p) => ({ key: p.photo })) });
+  }
+  await writeJSON('comp-pool', pool);
+  const inPool = new Set(Object.values(pool).flat().flatMap((c) => c.photos.map((p) => p.key)));
+  for (const c of drop) {
+    if (keep.has(String(c.email || '').toLowerCase())) continue;
+    for (const p of c.photos || []) if (p.key && !inPool.has(p.key)) { try { await photos().delete(p.key); } catch (e) { /* ignore */ } }
   }
 }

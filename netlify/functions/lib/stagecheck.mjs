@@ -66,6 +66,7 @@ async function tsdrProof(l, out) {
   let t; try { t = await get('https://tsdr.uspto.gov/statusview/sn' + sn, 8000); }
   catch (e) { out.notes.push('USPTO record ' + sn + ' not reachable (' + e.message + ')'); out.tsdrBlocked = true; return; }
   const r = parseTsdr(t);
+  if (!r.error) out.tsdr = r;
   if (r.error) { out.notes.push('USPTO record ' + sn + ' ' + r.error); out.tsdrBlocked = true; return; }
   if (r.use) out.proofs.push({ date: r.use, what: 'USPTO: selling since (first use)' });
   else if (r.curItu) out.notSelling = { what: 'USPTO: filed "intent to use" ' + (r.filed ? fmt(r.filed) : '') + ' – not selling yet' };
@@ -132,7 +133,10 @@ async function shopProof(l, out, deadline) {
       for (let p = 1; p <= 4 && deadline - Date.now() > 3000; p++) {
         const j = await get(origin + '/products.json?limit=250&page=' + p, 7000, true);
         const ps = j.products || []; if (!ps.length) break;
-        for (const x of ps) { const d = String(x.created_at || '').slice(0, 10); if (d && (!oldest || d < oldest)) oldest = d; }
+        for (const x of ps) {
+          const d = String(x.created_at || '').slice(0, 10); if (d && (!oldest || d < oldest)) oldest = d;
+          if (d && (!out.newest || d > out.newest.date)) out.newest = { date: d, title: String(x.title || '').slice(0, 80) };
+        }
         if (ps.length < 250) break;
       }
       if (oldest) out.proofs.push({ date: oldest, what: 'oldest shop product added' });
@@ -203,6 +207,22 @@ export function nameFromEmail(email) {
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
+
+// ---------- facts the server can prove by itself (A6, decided 6 Dec) ----------
+// letter · date · source · text. The nightly run adds the rest (B website text, A own shop + competitors, D reviews).
+export function autoFacts(l, out, html, size, now = new Date()) {
+  const today = now.toISOString().slice(0, 10), f = [];
+  if (out.newest) f.push({ letter: 'C', date: out.newest.date, source: 'shop product list', text: out.newest.title ? 'newest product added: "' + out.newest.title + '"' : 'newest product added' });
+  if (out.tsdr) {
+    const t = out.tsdr;
+    if (t.curItu && !t.use) f.push({ letter: 'C', date: t.filed, source: 'USPTO record', text: 'trademark "' + t.mark + '" filed as intent to use – launch coming' });
+    else if (t.filed) f.push({ letter: 'C', date: t.filed, source: 'USPTO record', text: 'trademark "' + t.mark + '" filed' + (t.use ? ' (selling since ' + t.use + ')' : '') });
+  }
+  if (html) { const m = plain(html).match(CHAIN_RE); if (m) { const tx = plain(html); f.push({ letter: 'A', date: today, source: 'own website', text: '"' + tx.slice(Math.max(0, m.index - 40), m.index + m[0].length + 30).trim() + '"' }); } }
+  if (size && size.size === 'big') f.push({ letter: 'D', date: today, source: 'size check', text: 'big producer – ' + size.sizeProof });
+  return f;
+}
+
 // ---------- one lead ----------
 export async function checkLead(l, deadline) {
   const out = { proofs: [], notSelling: null, notes: [], tsdrBlocked: false };
@@ -214,7 +234,7 @@ export async function checkLead(l, deadline) {
   const d = decide(out.proofs, out.notSelling);
   const sz = deadline - Date.now() > 4000 ? await sizeProof(l, out, html, deadline) : { size: null, sizeProof: 'not checked (time)' };
   const nm = !lv && !l.firstName ? nameFromEmail(l.email) : null;
-  return { ...out, result: d, size: sz, firstName: nm };
+  return { ...out, result: d, size: sz, firstName: nm, facts: autoFacts(l, out, html, sz) };
 }
 
 function due(l, now) {
@@ -240,7 +260,8 @@ export async function stageCheck({ force = false, ids = null } = {}) {
         ? { stage: r.result.stage, stageProof: r.result.proof, stageNote: null }
         : { stage: null, stageProof: null, stageNote: r.notes.join(' · ') || 'no proof found' },
         { size: r.size.size, sizeProof: r.size.sizeProof },
-        r.firstName ? { firstName: r.firstName, firstNameProof: 'from the email address ' + l.email } : {});
+        r.firstName ? { firstName: r.firstName, firstNameProof: 'from the email address ' + l.email } : {},
+        { factsAuto: r.facts });
     } catch (e) { results[l.id] = { stage: l.stage || null, stageProof: l.stageProof || null, stageNote: 'check failed: ' + (e.message || e) }; }
   }
   const done = Object.keys(results);

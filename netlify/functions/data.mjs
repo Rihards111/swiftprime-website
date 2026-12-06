@@ -398,6 +398,10 @@ export default async (req) => {
     return json({ draftQueue: dqAll.filter((x) => x.status === 'pending'), draftFailed: dqAll.filter(recentFail) });
   }
 
+  if (task && url.searchParams.get('comp') === '1') {      // A6: comparison pool for the nightly run – other brands per search word with their photo keys
+    return json({ pool: await readJSON('comp-pool', {}) });
+  }
+
   if (task && url.searchParams.get('photo')) {             // a stored website photo for the nightly run (key-protected)
     const key = url.searchParams.get('photo');
     const r = await sitePhotos().getWithMetadata(key, { type: 'arrayBuffer' });
