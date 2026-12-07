@@ -11,7 +11,9 @@ t(r.status === 'pass' && /pass score not set yet/.test(r.note), 'fresh test afte
 t(check1(snap({ pl: { latestScore: 88, latestStartedAt: '2026-12-05T00:00:00Z' } }), b, null, {}, now).status === 'not-proven', 'test older than the batch → not proven');
 t(check1(snap({ pl: { latestScore: 88, latestStartedAt: '2026-11-15T00:00:00Z' } }), { openedAt: '2026-11-01' }, null, {}, now).status === 'not-proven', 'test over 30 days old → not proven');
 t(check1(snap({ pl: { latestScore: 60, latestStartedAt: '2026-12-12T00:00:00Z' } }), b, null, { placementPassScore: 80 }, now).status === 'fail', 'score below the pass score → fail');
-t(check1(snap({ pl: { latestScore: 90, latestStartedAt: '2026-12-12T00:00:00Z', latestDegraded: true } }), b, null, {}, now).status === 'fail', 'degraded → fail');
+t(check1(snap({ pl: { latestScore: 100, latestStartedAt: '2026-12-12T00:00:00Z', latestDegraded: true } }), b, null, {}, now).status === 'pass', 'degraded (limited test) with score 100 → pass, not "worse"');
+const sp = snap({ pl: { latestScore: 50, latestStartedAt: '2026-12-12T00:00:00Z' } }); sp.placement.tests = [{ details: { summary: { inbox: 1, spam: 1, missing: 0, promotions: 0 } } }];
+t(check1(sp, b, null, {}, now).fails.some((f) => /1 in spam/.test(f)), 'a test inbox in spam → fail');
 t(check1(snap({ dns: { dmarc: 'fail' } }), b, null, {}, now).fails.some((f) => /DMARC/.test(f)), 'DMARC not passing → fail');
 t(check1(snap({ dns: { domainBlocklist: { status: 'listed', listings: ['spamhaus-dbl'] } } }), b, null, {}, now).status === 'fail', 'blocklisted → fail');
 t(check1(snap({ mailbox: { needsReconnect: true } }), b, null, {}, now).status === 'fail', 'mailbox needs reconnecting → fail');

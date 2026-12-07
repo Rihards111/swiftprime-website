@@ -128,7 +128,10 @@ export function problems(s, prev, inject) {
     if (/"listed":\s*true|"status":"listed"/.test(bl)) add('warn', 'blocklist', 'Domain or sending IP is on a blocklist');
   }
   if (s.site && !s.site.ok) add(prev && prev.site && !prev.site.ok ? 'stop' : 'warn', 'site_down', 'swiftprimedesign.com is not answering (' + (s.site.status || s.site.error) + ') – domain suspended or DNS broken?');
-  if (s.placement && s.placement.summary && s.placement.summary.latestDegraded) add('warn', 'placement', 'Inbox placement got worse (latest score ' + s.placement.summary.latestScore + ')');
+  // 7 Dec: Warmerly's "degraded" flag is NOT "got worse" – the 6 Dec test scored 100 (2 of 2 inbox) and was still
+  // degraded: a limited test (only 2 seed inboxes, no Gmail / Outlook). Warn only on spam / missing seeds or a low score.
+  const pl = s.placement && s.placement.summary, t0 = s.placement && (s.placement.tests || [])[0], sm = t0 && t0.details && t0.details.summary;
+  if (pl && pl.latestStatus === 'done' && ((sm && (sm.spam > 0 || sm.missing > 0)) || (pl.latestScore != null && pl.latestScore < 80))) add('warn', 'placement', 'Inbox placement test: score ' + pl.latestScore + (sm ? ' (inbox ' + sm.inbox + ', spam ' + sm.spam + ', missing ' + sm.missing + ')' : ''));
   // Bounce spike today: 3+ bounces and ≥20 % of today's sends across all campaigns
   const day = new Date().toISOString().slice(0, 10);
   let sent = 0, bounced = 0;

@@ -30,9 +30,11 @@ export function check1(snap, batch, check0Half, settings = {}, now = Date.now())
   let note = '';
   if (fresh) {
     const pass = Number(settings.placementPassScore);
-    if (pl.latestDegraded) fails.push('latest placement test is worse than before');
+    // Warmerly's "degraded" = a limited test (few seed inboxes), not "worse" (7 Dec) – noted, never a fail
+    const t0 = (snap.placement.tests || [])[0], sm = t0 && t0.details && t0.details.summary;
+    if (sm && (sm.spam > 0 || sm.missing > 0)) fails.push('placement test: ' + sm.spam + ' in spam, ' + sm.missing + ' missing of ' + (sm.inbox + sm.spam + sm.missing + (sm.promotions || 0)) + ' test inboxes');
     if (pl.latestScore != null && pass && Number(pl.latestScore) < pass) fails.push('placement score ' + pl.latestScore + ' below the pass score ' + pass);
-    note = 'placement score ' + (pl.latestScore ?? '?') + ' (' + String(pl.latestStartedAt).slice(0, 10) + ')' + (pass ? '' : ' – pass score not set yet');
+    note = 'placement score ' + (pl.latestScore ?? '?') + ' (' + String(pl.latestStartedAt).slice(0, 10) + ')' + (pl.latestDegraded ? ' – limited test (few test inboxes)' : '') + (pass ? '' : ' – pass score not set yet');
   }
   const status = fails.length ? 'fail' : fresh ? 'pass' : 'not-proven';
   if (!fresh) note = isNaN(at) ? 'no placement test yet – run one in Warmerly' : 'placement test from ' + String(pl.latestStartedAt).slice(0, 10) + ' is too old or older than this batch – run a new one';
