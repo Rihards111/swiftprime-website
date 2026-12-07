@@ -3,6 +3,7 @@
 // POST /api/data             (logged in)  -> panel actions (status change, reason tag, change log …)
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
+import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
 import { supplyBySource } from './lib/supply.mjs';
 import { routeLeads } from './lib/batches.mjs';
 import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
@@ -147,6 +148,7 @@ let pushResult = null;
 let notifyQueue = [];
 async function applyActions(actions, who) {
   const leads = await readJSON('leads', []);
+  const leadsBefore = snapshotLeads(leads);          // 7 Dec: save only this request's changes (lost-update fix)
   const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
   let fi = null, changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null; notifyQueue = []; const doneClaims = [];
   for (const a of actions) {
@@ -374,7 +376,7 @@ async function applyActions(actions, who) {
     runSelfCheck(leads, st.batches);              // C8: rendered batch emails checked per lead
     if (settings) settings.lineAngles = lineAngles(settings.batches);   // C2: which angles the nightly run writes personal lines for
   }
-  await writeJSON('leads', leads);
+  await saveLeads(leads, leadsBefore);
   for (const [m, i] of doneClaims) await markDone(m, i);
   if (changelog) await writeJSON('changelog', changelog);
   if (settings) await writeJSON('settings', settings);
