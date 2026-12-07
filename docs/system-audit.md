@@ -448,6 +448,20 @@ The full list of what makes the batches and emails stronger, in the agreed order
 
   7 Dec, 23:36 – DECIDED (Rihards): panel pushes to ntfy. (1) One morning push \~08:15, only when something waits: leads to approve, lines to rate, emails waiting for Go, missing campaign links. (2) Instant pushes when he is needed: Improver emails ready for Go; Go pressed but no campaign link; a half reached 100 sent (first real result); a half closed (lesson card ready for his note); a challenger suggested (with the reason); Queue piling up with no open batch. Each push says what to do. Follow-up structure per sequence: Rihards sends it tomorrow.
 
+  **CHECKLIST FOR 8 DEC (Rihards, 7 Dec 23:43)**
+  - [ ] Improver draft step: writes both halves (email 1 + follow-ups) from the rules + the lead's facts + matching lessons; push "emails ready for Go"
+  - [ ] Follow-up structure per sequence (Rihards sends it) + self-check: no 5+ word phrase repeated from email 1
+  - [ ] Lesson memory: "why I changed it" note with scope tag, lesson card per closed half, scope suggested by the diagnosis; notes written as principles (what felt wrong, how it should feel, why, an example not to copy)
+  - [ ] Winner lane: champion + one-part challenger (angle → framework → offer) with suggestion + reason line
+  - [ ] Losing side up to 20% of daily sends
+  - [ ] Finder push: under 3 cosmetics leads a night, 2 nights in a row
+  - [ ] Approved-but-not-in-Warmerly leads → batches; one-time niche sort for old leads
+  - [ ] Friday 17:00 diagnosis task (switched on at the deploy)
+  - [ ] Everything to ntfy: "send a push" panel action; all scheduled tasks switched to it; morning panel list \~08:15; "you're needed" pushes
+  - [ ] Panel clean-up: Export to Warmerly folded into a closed "Emergency: manual CSV export" box; Today rewritten to show only what needs Rihards (same as the morning push; automated tasks and the Instagram line removed); Change log keeps the history, manual "Add" form removed; Website section – Rihards decides keep or remove
+  - [ ] Remaining Latvian briefs (Rihards)
+  - [ ] Then: deploy list + 15 credits for Rihards' yes (before 18 Dec)
+
   **E1 – FINAL (7 Dec, 13:04, agreed with Rihards).**
   1. **Layout:** one niche at a time; two batches side by side (new / running), same language. Inside a batch half everything is fixed (angle, framework, offer, structure); only the personal line and name change. Each cohort batch may have its own angle pair – never force an angle the verified facts don't support (a lead needs 2+ points in both test angles); prefer one shared angle in both batches when the facts allow. First niche: Cosmetics EN.
   2. **Reading rule:** 30–50 per half = smoke check (bounces, stop spikes, zero traction); 100 per half = actionable read (keep a clear winner, stop/adjust a clear loser, not final proof); 380+ only for close matchups, never a reason to keep feeding a batch that looks bad at 100. Stats worker already updated to 30 / 100 / 380 (7 Dec).
