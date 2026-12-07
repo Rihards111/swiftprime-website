@@ -15,7 +15,7 @@ import { batchName } from './batches.mjs';
 
 const RANK = { contacted: 1, followup1: 1, followup2: 1, lost_silent: 1, replied: 2, recontact: 2, lost_no: 2, interested: 3, brief_sent: 3, lost_brief: 3,
   qualified: 4, concept_sent: 5, revision: 5, lost_ghost: 5, lost_price: 5, lost_concept: 5, won: 6, delivered: 6 };
-const rankOf = (l) => Math.max(RANK[l.status] || 0, ...(l.history || []).map((h) => RANK[h.s] || 0), (l.replies || []).length ? 2 : 0, gotEmail1(l) ? 1 : 0);
+export const rankOf = (l) => Math.max(RANK[l.status] || 0, ...(l.history || []).map((h) => RANK[h.s] || 0), (l.replies || []).length ? 2 : 0, gotEmail1(l) ? 1 : 0);
 // funnel steps: [name, rank reached, target share of the step before]
 const FUNNEL = [['replied', 2, 0.04], ['interested', 3, 0.30], ['brief', 4, 0.50], ['concept', 5, 0.90], ['paid', 6, 0.30]];
 const STEPS = ['email1', 'fu1', 'fu2'], POS = { yes: 1, go: 1, brief: 1, changes: 1, reason: 1 };

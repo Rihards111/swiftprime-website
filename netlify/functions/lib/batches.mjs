@@ -47,6 +47,9 @@ export function routeLeads(leads, batches, now = Date.now()) {
       setStatus(l, 'recontact', 'waited ' + QUEUE_MAX_DAYS + ' days in the Queue without a fitting batch', now);
       l.recontactAt = iso(now + 30 * DAY); delete l.recheckAt; moved++; continue;
     }
+    // US only per English test batch (Rihards 7 Dec 2026, 16:45): non-US English leads (e.g. UK / EU trademark filers)
+    // never enter a test batch – they stay as they are and go to the "EU – English" campaign as before.
+    if (l.country && l.country !== 'US' && l.country !== 'LV') { if (l.status === 'queued') { setStatus(l, 'found', 'not US – stays out of the test batches', now); delete l.queueReason; delete l.recheckAt; delete l.queuedAt; moved++; } continue; }
     const before = l.status + '|' + (l.queueReason || '') + '|' + (l.batch || '');
     if (!l.angleScores) { queue(l, 'angle points not counted yet', 1, now); }
     else if (l.angleNoFacts) queue(l, 'NO_FACTS – no fact for any angle', 30, now);

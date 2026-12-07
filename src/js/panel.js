@@ -126,7 +126,14 @@
     if (!rows.length) { el.innerHTML = ''; return; }
     el.innerHTML = '<h3 style="font-size:13px;margin:14px 0 6px">By stage (who replies better)</h3><table><tr><th>Stage</th><th>Contacted</th><th>Replied</th><th>Interested</th><th>Brief in</th><th>Concept</th><th>Paid</th></tr>' +
       rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + r[1] + '</td>' + [2, 3, 4, 5, 6].map(function (i) { return '<td>' + r[i] + (r[1] ? ' <span class="muted">(' + pct(r[i], r[1]) + '%)</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
-      '</table><p class="s muted">% = of contacted. Compare only when each stage has about 300 contacted' + (rows.some(function (r) { return r[1] < 300; }) ? ' – too early for now' : '') + '.</p>' + proofLine(leads);
+      '</table><p class="s muted">% = of contacted. Strength (the smaller stage decides): under 30 too early · 30–99 early signal · 100–379 moderate · 380+ high' + (rows.some(function (r) { return r[1] < 30; }) ? ' – too early for now' : '') + '.</p>' + proofLine(leads) + nicheBlock();
+  }
+  // Rihards 7 Dec 2026: which niche brings the most clients and money (server: lib/niches.mjs)
+  function nicheBlock() {
+    var n = D.niches; if (!n || !n.rows.length) return '';
+    return '<h3 style="font-size:13px;margin:14px 0 6px">By niche (who brings clients and money)</h3><table><tr><th>Niche</th><th>Contacted</th><th>Interested</th><th>Brief in</th><th>Paid</th><th>€ quoted</th><th>€ paid</th><th>Clients / 100</th><th>€ / 100 contacted</th><th>Strength</th></tr>' +
+      n.rows.map(function (x) { return '<tr><td>' + esc(x.niche) + '</td><td>' + x.contacted + '</td><td>' + x.interested + '</td><td>' + x.brief + '</td><td>' + x.paid + '</td><td>' + (x.quotes ? '€' + x.quoted : '–') + '</td><td>' + (x.paidEur ? '€' + x.paidEur : '–') + '</td><td>' + x.per100 + '</td><td>€' + x.eurPer100 + '</td><td>' + esc(x.strength) + '</td></tr>'; }).join('') +
+      '</table><p class="s muted">' + esc(n.verdict) + '. Paying clients are rare – a fair niche-vs-niche answer needs about 300 contacted per niche, with the niches sending at the same time.</p>';
   }
   // A6 facts A–D (6 Dec): server-proven (factsAuto) + nightly run (facts); each letter shows a fact or "checked – nothing found"
   function factsLine(l) {
