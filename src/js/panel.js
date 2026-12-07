@@ -686,13 +686,24 @@
     var fiAll = D.finderInbox || [], cnt = function (st) { return fiAll.filter(function (x) { return x.site && x.site.status === st; }).length; };
     var fiRead = cnt('ok') + cnt('nophotos'), fiBad = cnt('unreachable'), fiTodo = fiN - fiRead - fiBad;
     var fiLine = '<p class="s" style="margin:0 0 8px">Warmerly lead finder: <b>' + fiN + '</b> waiting · <b>' + fiRead + '</b> websites read' + (cnt('nophotos') ? ' (' + cnt('nophotos') + ' without product photos)' : '') + ' · ' + fiBad + ' not reachable · ' + fiTodo + ' still to read. The server reads each website (text + up to 4 product photos); the 04:37 nightly run looks at them, scores the labels and writes the personal line (or drops it).</p>';
-    $('#runs-list').innerHTML = fiLine + (r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
+    var sp = D.supply || { rows: [] };
+    var spLine = sp.rows.length ? '<p class="s" style="margin:8px 0 4px"><b>Where leads get lost – last ' + sp.days + ' days</b> (checked = added + dropped by the nightly run; later = dropped afterwards by the address check)</p><table><tr><th>Source</th><th>Checked</th><th>Added</th><th>Dropped by the run (top reasons)</th><th>Dropped later</th><th>Usable</th></tr>' + sp.rows.map(function (x) {
+      var pct = x.checked ? ' (' + Math.round(x.usable / x.checked * 100) + '%)' : '';
+      return '<tr><td>' + esc(x.source) + '</td><td>' + (x.splitKnown ? x.checked : x.added + ' + ?') + '</td><td>' + x.added + '</td><td>' + esc(x.dropped + (x.top.length ? ' – ' + x.top.join(', ') : '') + (x.splitKnown ? '' : ' (older runs have no split per source)')) + '</td><td>' + x.droppedLater + '</td><td>' + x.usable + (x.splitKnown ? pct : '') + '</td></tr>';
+    }).join('') + '</table>' : '';
+    var fq = (D.settings && D.settings.finderFocus) || '';
+    var focusLine = '<p class="s" style="margin:4px 0 8px">Lead finder looks for: <select id="finder-focus"><option value=""' + (fq ? '' : ' selected') + '>both niches (alternating)</option><option value="cosmetics & personal care"' + (fq === 'cosmetics & personal care' ? ' selected' : '') + '>cosmetics &amp; personal care only</option><option value="food & drink"' + (fq === 'food & drink' ? ' selected' : '') + '>food &amp; drink only</option></select></p>';
+    $('#runs-list').innerHTML = fiLine + focusLine + spLine + (r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
       var src = x.sources ? Object.keys(x.sources).map(function (k) { return k + ' ' + x.sources[k]; }).join(', ') : '';
       var dr = x.dropped != null ? x.dropped + (x.droppedReasons ? ' (' + Object.keys(x.droppedReasons).map(function (k) { return k + ' ' + x.droppedReasons[k]; }).join(', ') + ')' : '') : '';
       return '<tr><td>' + esc(x.at.slice(0, 16).replace('T', ' ')) + (x.trigger ? ' · ' + esc(x.trigger) : '') + '</td><td>' + esc(x.added != null ? x.added : '') + '</td><td>' + esc(src) + '</td><td>' + esc(dr) + '</td><td>' + esc(x.apifyUsd != null ? '$' + x.apifyUsd : '') + '</td><td>' + esc((x.errors || []).join('; ')) + '</td></tr>';
     }).join('') + '</table>' : '<p class="empty">No runs logged yet. Each nightly run (04:37) and each “Start lead search now” adds a line here.</p>');
     var b = $('#start-run'); if (b) b.title = D.canStartRun ? 'Starts a lead search in the cloud (10–30 min)' : 'Opens the lead search in Claude – click Run now there';
   }
+  document.addEventListener('change', function (e) {
+    if (e.target.id !== 'finder-focus') return;
+    api('POST', { actions: [{ type: 'settings', settings: { finderFocus: e.target.value } }] }).then(load).then(function () { toast('Lead finder: ' + (e.target.value || 'both niches')); });
+  });
   var RUN_PAGE = 'https://claude.ai/scheduled-task/trig_018koRbeRqAwB8RWuD2jXqKG';
   $('#start-run').addEventListener('click', function () {
     if (!D.canStartRun) { window.open(RUN_PAGE, '_blank'); toast('Click “Run now” on the page that opened'); return; }

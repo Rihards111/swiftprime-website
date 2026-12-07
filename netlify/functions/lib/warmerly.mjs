@@ -1,4 +1,5 @@
 import { lineToSend, reviewBlockedLine, lineSlot } from './lines.mjs';
+import { keywordsFor, finderSkip } from './finder.mjs';
 import { selfCheckOk } from './selfcheck.mjs';
 import { batchName } from './batches.mjs';
 import { runCheck0 } from './bounce.mjs';
@@ -515,9 +516,8 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
 
 // ======================= STEP 3 (3 Dec 2026): lead finder → panel waiting list (weekdays, once a day) =======================
 // Two niches only (Rihards 6 Dec 2026): food & drink and cosmetics & personal care, alternating so both fill up.
-const KEYWORDS = ['skincare', 'coffee', 'soap', 'tea', 'cosmetics', 'honey', 'body butter', 'hot sauce', 'lip balm', 'spices', 'bath bombs', 'snacks', 'hair care', 'chocolate', 'natural deodorant', 'jam', 'beard oil', 'granola', 'body scrub', 'olive oil', 'face serum', 'craft beer'];
+// E2 (7 Dec): search words per niche + wider skip list live in finder.mjs; settings.finderFocus picks the niche.
 const domOf = (u) => String(u || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
-const SKIP_WORDS = /amazon|walmart|ebay|etsy|target\.com|marketplace|wholesale|distribut|pharma|medical|clinic|salon|spa\b|restaurant|cafe|agency|consult/i;
 
 function parseCsv(text) {
   const rows = []; let row = [], cur = '', q = false;
@@ -542,7 +542,8 @@ export async function leadFinder(leads, settings, log, alerts, { force = false }
   const known = new Set(), doms = new Set();
   leads.forEach((x) => { if (x.email) known.add(x.email.toLowerCase()); if (x.website) doms.add(domOf(x.website)); });
   fi.forEach((x) => { known.add(x.email); if (x.website) doms.add(domOf(x.website)); });
-  const start = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5) % KEYWORDS.length;
+  const start = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5) % keywordsFor(settings.finderFocus).length;
+  const KEYWORDS = keywordsFor(settings.finderFocus);
   const picked = [], used = [];
   for (let k = 0; k < 3 && picked.length < 20; k++) {
     const kw = KEYWORDS[(start + k) % KEYWORDS.length]; used.push(kw);
@@ -559,7 +560,7 @@ export async function leadFinder(leads, settings, log, alerts, { force = false }
       if (!d) continue;
       if (em && !em.includes('@')) { stat.noEmail++; continue; }     // masked / no address
       if (doms.has(d) || (em && known.has(em))) { stat.known++; continue; }
-      if (SKIP_WORDS.test((r.companyName || '') + ' ' + (r.industry || '') + ' ' + d)) { stat.skipWord++; continue; }
+      if (finderSkip({ companyName: r.companyName, industry: r.industry, domain: d })) { stat.skipWord++; continue; }
       if (picked.find((p) => p.d === d)) continue;
       picked.push({ d, kw, city: r.city || '' });
       if (picked.length >= 20) break;
