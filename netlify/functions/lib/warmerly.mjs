@@ -35,7 +35,9 @@ export async function wm(path, { method = 'GET', body, raw = false } = {}) {
       text = await r.text();
       if (r.ok || !(r.status === 429 || r.status >= 500) || i >= 2) break;
     } catch (err) { if (i >= 2) throw err; }
-    await new Promise((res) => setTimeout(res, 1000 * (i + 1)));
+    // 7 Dec 2026: Warmerly's rate limit (429) – wait as long as it asks (Retry-After, max 8 s), otherwise 2 s, then 5 s
+    const ra = r && r.status === 429 ? Number(r.headers.get('retry-after')) : NaN;
+    await new Promise((res) => setTimeout(res, ra > 0 ? Math.min(ra, 8) * 1000 : [2000, 5000][i] || 5000));
   }
   if (!r.ok) { const e = new Error('Warmerly ' + r.status + ' ' + method + ' ' + path + ': ' + text.slice(0, 200)); e.status = r.status; throw e; }
   if (raw) return text;
@@ -302,18 +304,25 @@ function batchTarget(l, settings) {
   const id = b && b.goAt && b.status !== 'closed' && (b.wmCampaign || {})[l.batchHalf];
   return id ? { id, b, group: (b.lang === 'lv' ? 'LV' : 'EN') + ' batch ' + b.id + ' angle ' + l.batchHalf } : null;
 }
-async function verifyAndImport(leads, links, log, alerts, settings = {}) {
+export async function verifyAndImport(leads, links, log, alerts, settings = {}) {
   // batch leads (Rihards 19:42): verified as soon as they are approved; imported only after Go + campaign + clean check
   const ready = (l) => !!(batchTarget(l, settings) && selfCheckOk(l));
   const lineOk = (l) => l.personalLineOn === false || !reviewBlockedLine(l, lineSlot(l));   // D5: a line marked Generic / Wrong never goes out
   const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt &&
-    (l.batch ? (!l.verify || l.verifyRetry || (l.verify === 'Safe' && ready(l) && lineOk(l))) : (groupOf(l) && selfCheckOk(l) && lineOk(l)))).slice(0, 40);   // C8: batch leads only with a clean email check
+    (l.batch ? (!l.verify || l.verifyRetry || (l.verify === 'Safe' && ready(l) && lineOk(l))) : (groupOf(l) && selfCheckOk(l) && lineOk(l)))).slice(0, 20);   // C8: batch leads only with a clean email check (20 per hour – 7 Dec, rate limit)
   const now = new Date().toISOString();
+  // 7 Dec 2026 (429 rate limit): calls are spaced out, the step stops after ~12 s of work, and a 429 ends it quietly –
+  // the leads not reached yet simply wait for the next hourly sync. Rihards is only alerted when it happens 3 hours in a row.
+  const t0 = Date.now(), PAUSE = 700, BUDGET = 12000, sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  let calls = 0, left = 0;
+  const call = async (path, opts) => { if (calls++) await sleep(PAUSE); return wm(path, opts); };
+  try {
   for (const l of todo) {
+    if (Date.now() - t0 > BUDGET) { left = todo.length - todo.indexOf(l); break; }
     // verify (reuse an earlier result; retry "Unknown – retryable" once a day, max 3 tries)
     if (l.verifyRetry && l.verifyRetry.next > now) continue;        // waiting for tomorrow's retry
     if (!l.verify || l.verifyRetry) {
-      const res = (await wm('/verify', { method: 'POST', body: { email: l.email } })).result || {};
+      const res = (await call('/verify', { method: 'POST', body: { email: l.email } })).result || {};
       const lab = label(res);
       const tries = ((l.verifyRetry && l.verifyRetry.n) || 0) + 1;
       l.verifyDetail = { status: res.status, confidence: res.confidence, reason: res.reason, at: now, tries };
@@ -328,7 +337,7 @@ async function verifyAndImport(leads, links, log, alerts, settings = {}) {
     const bt = l.batch ? batchTarget(l, settings) : null, group = bt ? bt.group : groupOf(l);
     if (l.verify === 'Safe' && l.batch && !(ready(l) && lineOk(l))) { log.push((l.company || l.email) + ': verified Safe – waits for Go, the campaign link and a clean email check'); continue; }
     if (l.verify === 'Safe') {
-      const r = await wm('/campaigns/' + (bt ? bt.id : NAME_TO_ID[group]) + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links, bt && bt.b)] } });
+      const r = await call('/campaigns/' + (bt ? bt.id : NAME_TO_ID[group]) + '/leads', { method: 'POST', body: { leads: [wmLead(l, group, links, bt && bt.b)] } });
       if ((r.added || 0) + (r.skipped || 0) < 1) { alerts.push(['warn', (l.company || l.email) + ': Warmerly did not take it into ' + group + ' (' + JSON.stringify(r) + ')']); continue; }
       l.exportedAt = now; l.campaign = group;
       log.push((l.company || l.email) + ' → ' + group);
@@ -340,6 +349,15 @@ async function verifyAndImport(leads, links, log, alerts, settings = {}) {
     setStatus(l, st, 'Warmerly verification: ' + l.wmVerdict + ' + score ' + (l.score || '?'));
     log.push((l.company || l.email) + ' → ' + st + ' (' + l.wmVerdict + ')');
   }
+  } catch (e) {
+    if (e.status !== 429) throw e;
+    settings.wm429Streak = (settings.wm429Streak || 0) + 1;
+    log.push('Warmerly busy (rate limit) – the rest waits for the next hourly sync (' + settings.wm429Streak + ' hour(s) in a row)');
+    if (settings.wm429Streak === 3) alerts.push(['warn', 'Warmerly rate limit 3 hours in a row – approved leads are going in slowly. Nothing is lost; tell Claude if it keeps happening.']);
+    return;
+  }
+  settings.wm429Streak = 0;
+  if (left) log.push(left + ' approved lead(s) left for the next hourly sync (time limit)');
 }
 
 // Bad address or blocked sending? Re-check the address: invalid = bad lead; still fine = WE were blocked.
@@ -503,7 +521,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
     await writeJSON('leads', fresh);
   }
   const fs2 = await readJSON('settings', {});
-  for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone']) if (settings[k] !== undefined) fs2[k] = settings[k];
+  for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone', 'wm429Streak']) if (settings[k] !== undefined) fs2[k] = settings[k];
   for (const b of settings.batches || []) { const f = (fs2.batches || []).find((x) => x.id === b.id); if (f && b.check0) f.check0 = b.check0; if (f && b.check1) f.check1 = b.check1; if (f && b.check4) f.check4 = b.check4; if (f && b.check5) f.check5 = b.check5; }   // D2 / D3: only the check results
   await writeJSON('settings', fs2);
   const newCodes = Object.keys(links).filter((k) => !linksBefore.has(k));
