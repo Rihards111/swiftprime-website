@@ -342,22 +342,16 @@
     D.leads.forEach(function (l) {
       var d;
       if (l.status === 'replied') t.push([0, l, 'Replied – read it in Gmail and set Interested or Lost + reason', l.repliedAfter || '']);
-      if (l.status === 'interested') t.push([0, l, 'Said yes – send the brief', 'Send the “after yes” message with the brief link']);
-      if (l.status === 'lost_no' && !l.reason) t.push([1, l, 'Said no – send the numbered question', 'Then tag the reason']);
-      if (l.status === 'brief_sent' && (d = since(lastAt(l, 'brief_sent'))) >= 2) t.push([2, l, 'Brief reminder (' + d + ' days)', l.briefClicks ? 'Opened the brief ' + l.briefClicks + '× but no brief yet' : 'Brief link not opened yet']);
+      if (l.status === 'interested') t.push([0, l, 'Said yes – answer yourself + make a brief link', 'Write the reply in Gmail; make the brief link in the lead']);
       if (l.status === 'recontact' && l.recontactAt && String(l.recontactAt).slice(0, 10) <= new Date().toISOString().slice(0, 10)) t.push([1, l, 'Said “later” – check back today', l.recontactDraftAt ? 'Check-in draft is in Gmail Drafts – press Send' : 'Check-in draft comes at 17:53']);
       if (l.status === 'qualified') t.push([1, l, 'Make the concepts', 'Brief in ' + since(lastAt(l, 'qualified')) + ' day(s) ago – 48h promise']);
-      if (l.status === 'concept_sent') {
-        d = since(lastAt(l, 'concept_sent'));
-        var f = d >= 10 ? 'Day 10: “close your file?”' : d >= 5 ? 'Day 5 follow-up (change anything?)' : d >= 2 ? 'Day 2 follow-up' : null;
-        if (f) t.push([2, l, f, 'Concept sent ' + d + ' days ago · ' + (l.conceptClicks ? 'opened ' + l.conceptClicks + '× (last ' + String(l.conceptClickedAt).slice(5, 10) + '), no reply' : ((l.conceptLinks || []).length ? 'concept link NOT opened' : 'no tracked concept link')) ]);
-      }
-      if (l.igTodo) t.push([3, l, 'Instagram: ' + l.igTodo, l.igText || '']);
     });
+    // 8 Dec: Today shows only what needs Rihards – the same list as the morning push (automatic drafts and reminders are not listed)
+    (D.morning || []).forEach(function (m) { t.push([1, { company: 'Panel' }, m, 'Batches & Queue / Leads to approve']); });
     t.sort(function (a, b) { return a[0] - b[0]; });
     $('#today-count').textContent = t.length + ' to do';
     $('#today-list').innerHTML = speedLine() + (t.length ? t.map(function (x) {
-      return '<div class="item' + (x[0] === 0 ? ' hot' : '') + '"><div class="grow"><div class="t">' + esc(x[1].company || x[1].email) + ' · ' + esc(x[2]) + '</div><div class="s">' + esc(x[3]) + '</div></div><button type="button" class="btn small" data-open="' + esc(x[1].id) + '">Open</button></div>';
+      return '<div class="item' + (x[0] === 0 ? ' hot' : '') + '"><div class="grow"><div class="t">' + esc(x[1].company || x[1].email) + ' · ' + esc(x[2]) + '</div><div class="s">' + esc(x[3]) + '</div></div>' + (x[1].id ? '<button type="button" class="btn small" data-open="' + esc(x[1].id) + '">Open</button>' : '<a class="btn small ghost" href="#batches">Go</a>') + '</div>';
     }).join('') : '<p class="empty">Nothing waiting. New tasks appear here as leads move.</p>');
   }
 
@@ -720,16 +714,13 @@
   }
 
   function renderChanges() {
-    var sel = document.querySelector('#change-form select');
-    if (!sel.options.length) sel.innerHTML = STEPS.slice(1).map(function (s) { return '<option>' + esc(s.label) + '</option>'; }).join('') + '<option>Targeting</option><option>Other</option>';
+    var sel = document.querySelector('#change-form select');   // the manual form was removed 8 Dec – history only
+    if (sel && !sel.options.length) sel.innerHTML = STEPS.slice(1).map(function (s) { return '<option>' + esc(s.label) + '</option>'; }).join('') + '<option>Targeting</option><option>Other</option>';
     $('#change-list').innerHTML = D.changelog.length ? D.changelog.slice(0, 20).map(function (c) {
       return '<div class="item"><span class="mono muted">' + esc(c.at.slice(0, 10)) + '</span><div class="grow"><div class="t">' + esc(c.text) + '</div><div class="s">' + esc(c.step) + '</div></div></div>';
     }).join('') : '<p class="empty">No changes logged yet.</p>';
   }
-  $('#change-form').addEventListener('submit', function (e) {
-    e.preventDefault(); var f = e.target;
-    act([{ type: 'change', step: f.step.value, text: f.text.value }], 'Change logged').then(function () { f.text.value = ''; });
-  });
+
 
 
   // ---------- export to Warmerly ----------

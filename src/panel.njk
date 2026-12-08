@@ -80,10 +80,7 @@ permalink: /panel/index.html
       <div id="approve-list" class="list"></div>
     </section>
 
-    <section id="export" class="card">
-      <div class="head"><h2>Export to Warmerly</h2><span class="mono muted">Approved leads → CSV → Warmerly campaign → Audience → Import leads</span></div>
-      <div id="export-list" class="list"></div>
-    </section>
+
 
     <section id="briefs" class="card">
       <div class="head"><h2>Briefs</h2><span class="mono muted">Personal brief links: sent → opened → filled</span></div>
@@ -118,15 +115,16 @@ permalink: /panel/index.html
         <div id="health"></div>
       </section>
       <section id="changes" class="card">
-        <div class="head"><h2>Change log</h2><span class="mono muted">One change at a time</span></div>
-        <form id="change-form" class="row wrap">
-          <select name="step" aria-label="Step"></select>
-          <input name="text" placeholder="What did you change? e.g. new first line in day 0 email" aria-label="What changed" required>
-          <button class="btn primary small" type="submit">Add</button>
-        </form>
+        <div class="head"><h2>Change log</h2><span class="mono muted">What the system did</span></div>
+
         <div id="change-list" class="list"></div>
       </section>
     </div>
+
+        <section id="export" class="card">
+      <details><summary class="head"><h2 style="display:inline">Emergency: manual CSV export</h2><span class="mono muted">Approved leads → CSV → Warmerly campaign → Audience → Import leads</span></summary>
+      <p class="s muted">Only if the hourly sync is broken – it loads approved leads into Warmerly by itself since 3 Dec.</p><div id="export-list" class="list"></div></details>
+    </section>
   </main>
 </div>
 
