@@ -456,12 +456,42 @@
           var camp = (b.wmCampaign || {})[a];
           var ln = laneP(b, a);
           return '<td style="vertical-align:top;width:50%"><b>Angle ' + a + ' ' + ANGLE_NAME[a] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
-            (em.length && !locked ? '<div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button></div>' : '') +
+            (em.length && !locked ? '<div class="s" style="margin-top:6px">Why I changed it (optional) <input data-note="' + esc(b.id) + '|' + a + '" size="34" placeholder="what felt wrong · how it should feel · why"> for ' + scopeSel('data-note-scope="' + esc(b.id) + '|' + a + '"', 'framework') + '</div><div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button></div>' : '') +
+            lessonsFor(b, a) +
             '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="paste the campaign link" size="22"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
         }).join('');
         var mode = '<select data-subject-mode="' + esc(b.id) + '"><option value="">subject mode…</option><option value="shared"' + (b.subjectMode === 'shared' ? ' selected' : '') + '>shared subject (tests the angle)</option><option value="per-angle"' + (b.subjectMode === 'per-angle' ? ' selected' : '') + '>subject per angle (tests angle + subject)</option></select>';
         var go = b.goAt ? '<span class="s">✓ Go ' + esc(String(b.goAt).slice(0, 16).replace('T', ' ')) + ' – testing ' + esc(b.tested || '') + '</span>' : '<button type="button" class="btn small" data-tpl-go="' + esc(b.id) + '">Go</button>';
         return '<details style="margin-top:6px"' + (b.goAt ? '' : ' open') + '><summary class="s">Emails of this batch (email 1 + follow-ups)</summary><table><tr>' + cols + '</tr></table><div class="row">' + mode + ' ' + go + '</div></details>';
+      }
+      // Lesson memory (7–8 Dec): notes and lesson cards that match this half, shown next to its email
+      var SCOPES = ['general', 'angle', 'framework', 'offer', 'personal line', 'niche + new/running', 'not a message lesson'];
+      function scopeSel(attr, cur) { return '<select ' + attr + '>' + SCOPES.map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>'; }
+      function lessonMatch(x, b, a) {
+        var sc = x.scope; if (sc === 'general') return true; if (!sc || sc.none) return false;
+        var fw = (b.frameworks || {})[a], want = { angle: a, framework: fw, lane: laneP(b, a), niche: b.niche, cohort: b.cohort, lang: b.lang || 'en' }, hit = false;
+        for (var k in want) { if (sc[k] == null) continue; if (String(sc[k]) !== String(want[k])) return false; hit = true; }
+        return hit;
+      }
+      function lessonsFor(b, a) {
+        var st = D.settings || {}, all = [].concat(st.lessons || [], st.tplNotes || []).filter(function (x) { return x.batchId !== b.id && lessonMatch(x, b, a); });
+        if (!all.length) return '';
+        return '<details class="s" style="margin-top:6px"><summary>📝 ' + all.length + ' lesson(s) for this half</summary>' + all.slice(-8).reverse().map(function (x) {
+          return '<div style="margin:4px 0">' + (x.result ? '<b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '')) + '</b> – ' + esc(x.verdict) + '; ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your notes: ' + esc(x.notes.join(' · ')) : '') + (x.own ? '<br>Your lesson: ' + esc(x.own) : '')
+            : 'Your note (' + esc(x.batch + ', angle ' + x.angle) + '): ' + esc(x.text)) + ' <span class="muted">[' + esc(x.scopeKind || '') + ']</span></div>';
+        }).join('') + '</details>';
+      }
+      function lessonsList() {       // every lesson card, with your own line and the scope you can change
+        var L = ((D.settings || {}).lessons || []).slice().reverse();
+        if (!L.length) return '';
+        return '<details style="margin-top:10px"><summary><b>Lessons</b> <span class="s muted">(' + L.length + ' – one card per closed batch half)</span></summary>' + L.map(function (x) {
+          var r = x.result || {};
+          return '<div class="s" style="border-top:1px solid #ddd;padding:6px 0"><b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '') + ' · lane ' + (x.lane || '?') + ' · line ' + x.personalLine) + '</b><br>' +
+            'Result: ' + r.sent + ' sent · ' + x.replyRate + '% replies · ' + r.interested + ' interested · ' + r.paid + ' paid' + (r.paidEur ? ' (€' + r.paidEur + ')' : '') + ' – <b>' + esc(x.verdict) + '</b><br>' +
+            'Diagnosis: ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your edit notes: ' + esc(x.notes.join(' · ')) : '') +
+            '<br>Applies to: ' + scopeSel('data-lesson-scope="' + esc(x.id) + '"', x.scopeKind) + ' <span class="muted">' + esc(x.scopeWhy || '') + '</span>' +
+            '<br>Your lesson <input data-lesson-own="' + esc(x.id) + '" size="50" value="' + esc(x.own || '') + '" placeholder="what felt wrong · how it should feel · why"> <button type="button" class="btn small ghost" data-lesson-save="' + esc(x.id) + '">Save</button></div>';
+        }).join('') + '</details>';
       }
       function bounceNote(b, a) {   // D2: list bounces ÷ sends, check 0 (computed hourly by the server)
         var c = b.check0 && b.check0[a]; if (!c) return '<br><span class="s muted">Bounces: not counted yet (next hourly run)</span>';
@@ -520,7 +550,7 @@
       '<label>Angle 4 move <select name="a4"><option value="sp">Social Proof (concept piece + portfolio)</option><option value="dq">Direct Question (no offer)</option></select></label>' +
       '<label>Leads per half <input name="size" type="number" min="10" max="2000" value="380" style="width:80px"></label>' +
       '<button type="submit" class="btn small">Open batch</button></form><p class="s muted" id="batch-suggest"></p>';
-    $('#batches-box').innerHTML = html + qh + form;
+    $('#batches-box').innerHTML = html + qh + form + lessonsList();
     suggestInForm();
   }
   function suggestInForm() {
@@ -561,7 +591,10 @@
         D.leads.filter(function (l) { return ids.indexOf(l.id) >= 0; }).map(function (l) { return '<li>' + esc(l.company || l.email) + ' – ' + esc(l.status) + ' · stage ' + esc(SPCompare.cohortOf(l)) + '</li>'; }).join('') + '</ul>';
     }
     if (t.dataset.review) { var nt = document.querySelector('[data-review-note="' + t.dataset.review + '"]'); act([{ type: 'lineReview', id: t.dataset.review, angle: +t.dataset.angle, verdict: t.dataset.verdict, note: nt ? nt.value.trim() : '' }], t.dataset.verdict === 'good' ? 'Marked good' : 'Marked ' + t.dataset.verdict + ' – blocked until rewritten'); }
-    if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards' }], 'Saved – checked again; press Go when it is clean'); }
+    if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) { var nk = bb.id + '|' + t.dataset.angle, nIn = document.querySelector('[data-note="' + nk + '"]'), nSc = document.querySelector('[data-note-scope="' + nk + '"]');
+      act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards', note: nIn ? nIn.value : '', scopeKind: nSc ? nSc.value : '' }], 'Saved – checked again; press Go when it is clean'); } }
+    if (t.dataset.lessonSave) { var li = t.dataset.lessonSave, own = document.querySelector('[data-lesson-own="' + li + '"]'), sc = document.querySelector('[data-lesson-scope="' + li + '"]');
+      act([{ type: 'lessonEdit', id: li, own: own ? own.value : '', scopeKind: sc ? sc.value : '' }], 'Lesson saved'); }
     if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }
     if (t.dataset.campSave) { var inp = document.querySelector('[data-camp-id="' + t.dataset.campSave + '"][data-angle="' + t.dataset.angle + '"]'); if (inp && inp.value.trim()) act([{ type: 'batchCampaign', id: t.dataset.campSave, angle: +t.dataset.angle, campaignId: inp.value.trim() }], 'Campaign saved'); }
     if (t.dataset.batchSet) {

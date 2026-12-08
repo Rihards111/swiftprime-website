@@ -1,0 +1,25 @@
+import { lessonCards, editNote, suggestScope, scopeFor, promoteHints } from '../../netlify/functions/lib/lessons.mjs';
+import { matchLessons } from '../../netlify/functions/lib/improver.mjs';
+let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
+const b = { id: 'b1', niche: 'cosmetics & personal care', cohort: 'new', lang: 'en', angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' },
+  diagnosis: { 1: { stop: 6, email: 'email1', conclusion: 'Which email: email1.' }, 3: { stop: 1, conclusion: 'Stops at check 1 (delivery).' } } };
+const L = [];
+for (let i = 0; i < 120; i++) L.push({ id: 'a' + i, batch: 'b1', batchHalf: 1, status: i < 2 ? 'replied' : 'contacted', history: [] });
+for (let i = 0; i < 110; i++) L.push({ id: 'c' + i, batch: 'b1', batchHalf: 3, status: i < 8 ? 'interested' : 'contacted', history: [], ...(i === 0 ? { status: 'won', value: 450 } : {}) });
+const st = { tplNotes: [editNote(b, 1, 'PAS opening too negative – should feel curious', 'framework', 'old', 'new')], lessons: [] };
+const cards = lessonCards(b, L, st);
+const c1 = cards.find((c) => c.angle === 1), c3 = cards.find((c) => c.angle === 3);
+t(cards.length === 2 && c1.result.sent === 120 && c3.result.paid === 1 && c3.result.paidEur === 450, 'a card per half with its result');
+t(/LOST \(moderate, 110 each\)/.test(c1.verdict) && /WON/.test(c3.verdict), 'verdict vs the other half with strength', c1.verdict + ' / ' + c3.verdict);
+t(c1.scopeKind === 'framework' && c1.scope.framework === 'PAS' && c1.notes[0].startsWith('PAS opening'), 'check 6 → scope angle + framework; edit notes attached');
+t(c3.scopeKind === 'not a message lesson' && c3.scope.none, 'check 1 (delivery) → not a message lesson');
+st.lessons.push(...cards);
+t(lessonCards(b, L, st).length === 0, 'never two cards for the same half');
+const h = { angle: 1, framework: 'PAS', lane: 2, niche: 'cosmetics & personal care', cohort: 'running', lang: 'en' };
+const m = matchLessons([...st.lessons, ...st.tplNotes], h);
+t(m.length === 2 && m.every((x) => x.angle === 1), 'next PAS half gets the PAS card + note, the delivery card is never used', m.length);
+t(suggestScope({ stop: 5 }).kind === 'niche + new/running' && suggestScope({ stop: 4 }).kind === 'personal line' && suggestScope({ stop: 'leak', leak: { step: 'brief' } }).kind === 'not a message lesson', 'scope suggestions for checks 4, 5 and a leak');
+t(scopeFor('general', h) === 'general' && scopeFor('offer', h).lane === 2, 'scope kinds map to blocks');
+const n2 = editNote({ ...b, id: 'b2' }, 1, 'Too pushy', 'angle'), n3 = editNote({ ...b, id: 'b3' }, 3, 'too pushy', 'angle');
+t(promoteHints([n2, n3]).length === 1, 'the same note in 2 places → offered as general');
+console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);

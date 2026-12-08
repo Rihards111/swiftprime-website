@@ -3,6 +3,7 @@
 // POST /api/data             (logged in)  -> panel actions (status change, reason tag, change log …)
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
+import { lessonCards, editNote, scopeFor } from './lib/lessons.mjs';
 import { improverQueue } from './lib/improver.mjs';
 import { byNiche } from './lib/niches.mjs';
 import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
@@ -219,7 +220,19 @@ async function applyActions(actions, who) {
       case 'batchSet': {                          // open ↔ paused, or closed (closed batches take no leads; their unapproved leads go back to the Queue)
         settings = settings || await readJSON('settings', {});
         const b = (settings.batches || []).find((x) => x.id === a.id);
-        if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') { b.status = a.status; b[a.status + 'At'] = new Date().toISOString(); }
+        if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') {
+          b.status = a.status; b[a.status + 'At'] = new Date().toISOString();
+          if (a.status === 'closed') { settings.lessons = settings.lessons || []; settings.lessons.push(...lessonCards(b, leads, settings)); }   // Lesson memory (A)
+        }
+        break;
+      }
+      case 'lessonEdit': {                        // Rihards adds his own line to a lesson card and / or changes its scope
+        settings = settings || await readJSON('settings', {});
+        const list = a.kind === 'note' ? (settings.tplNotes || []) : (settings.lessons || []);
+        const x = list.find((y) => y.id === a.id);
+        if (!x) throw new Error('no such ' + (a.kind === 'note' ? 'note' : 'lesson'));
+        if (a.own != null) x.own = String(a.own).slice(0, 600);
+        if (a.scopeKind) { x.scopeKind = a.scopeKind; x.scope = scopeFor(a.scopeKind, x); }
         break;
       }
       case 'diagnose': {                          // D7: the weekly diagnosis (Fridays) – the weekly task sends its data check per half
@@ -245,6 +258,12 @@ async function applyActions(actions, who) {
         // Rihards 19:42: follow-ups come from the half's offer lane – filled in when the writer sends only email 1
         const lane = laneOfHalf(b, ang);
         if (lane && !emails.some((e) => e.step === 'fu1' || e.step === 'fu2') && (b.lang || 'en') === 'en') emails = [...emails, ...laneFollowups(lane, ang, (b.frameworks || {})[ang], (b.angle4Pick || {})[ang])];
+        // Lesson memory (B): Rihards' "why I changed it" note, with the old and new email 1
+        if (a.note && String(a.note).trim()) {
+          const old1 = (((b.templates || {})[ang] || {}).emails || []).find((e) => e.step === 'email1'), new1 = emails.find((e) => e.step === 'email1');
+          settings.tplNotes = settings.tplNotes || [];
+          settings.tplNotes.push(editNote(b, ang, a.note, a.scopeKind, old1 && old1.body, new1 && new1.body));
+        }
         b.templates = b.templates || {}; b.templates[ang] = { emails, savedAt: new Date().toISOString(), by: a.by || 'Improver' };
         if (a.subjectMode) b.subjectMode = a.subjectMode === 'shared' ? 'shared' : 'per-angle';
         delete b.goAt;                                // any change needs a new Go
