@@ -462,6 +462,8 @@ The full list of what makes the batches and emails stronger, in the agreed order
   - [ ] Remaining Latvian briefs (Rihards)
   - [ ] Then: deploy list + 15 credits for Rihards' yes (before 18 Dec)
 
+  8 Dec, 12:00 – added to today: Latvian texts say "īsa anketa par Jūsu produktiem" instead of only "brīfs" (Viola, Līvānu ķiploks, did not understand the word). Done today: Viola's details saved as a note on her lead (re-contact 21 Dec); test brief link removed from Ūdensdzirnavas (Krapes muiža) with Rihards' OK – brief link, its 3 test clicks and the 2 "brief\_sent" history lines removed, status back to "contacted" (code Dx6bSw still exists but is not on any lead).
+
   **E1 – FINAL (7 Dec, 13:04, agreed with Rihards).**
   1. **Layout:** one niche at a time; two batches side by side (new / running), same language. Inside a batch half everything is fixed (angle, framework, offer, structure); only the personal line and name change. Each cohort batch may have its own angle pair – never force an angle the verified facts don't support (a lead needs 2+ points in both test angles); prefer one shared angle in both batches when the facts allow. First niche: Cosmetics EN.
   2. **Reading rule:** 30–50 per half = smoke check (bounces, stop spikes, zero traction); 100 per half = actionable read (keep a clear winner, stop/adjust a clear loser, not final proof); 380+ only for close matchups, never a reason to keep feeding a batch that looks bad at 100. Stats worker already updated to 30 / 100 / 380 (7 Dec).
