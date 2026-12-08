@@ -6,7 +6,7 @@
 //   NOT PROVEN (diagnosis stops here, no push): no placement test that is under 30 days old AND newer than the batch's
 //         opening – run one in Warmerly (1 before each new batch, 1 a month in between, 1 extra if replies drop)
 //   WARN  (shown, never fails): DNS findings such as SPF ~all / DMARC p=none
-// The placement pass score is set by Rihards after the first result shows the scale (settings.placementPassScore);
+// The placement pass score is 80 (Rihards 8 Dec 17:04; settings.placementPassScore can override it);
 // until then a fresh test passes with the note "pass score not set yet".
 import { batchName } from './batches.mjs';
 const DAY = 864e5;
@@ -29,7 +29,7 @@ export function check1(snap, batch, check0Half, settings = {}, now = Date.now())
   const fresh = !isNaN(at) && now - at <= 30 * DAY && at >= opened;
   let note = '';
   if (fresh) {
-    const pass = Number(settings.placementPassScore);
+    const pass = Number(settings.placementPassScore ?? 80);   // 80 agreed by Rihards 8 Dec 17:04
     // Warmerly's "degraded" = a limited test (few seed inboxes), not "worse" (7 Dec) – noted, never a fail
     const t0 = (snap.placement.tests || [])[0], sm = t0 && t0.details && t0.details.summary;
     if (sm && (sm.spam > 0 || sm.missing > 0)) fails.push('placement test: ' + sm.spam + ' in spam, ' + sm.missing + ' missing of ' + (sm.inbox + sm.spam + sm.missing + (sm.promotions || 0)) + ' test inboxes');
