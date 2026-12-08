@@ -498,6 +498,8 @@ The full list of what makes the batches and emails stronger, in the agreed order
 
   **8 Dec 17:26 – DECIDED + BUILT: diagnosis memory** (commit 2761c41 on `waiting`, not deployed). Check 2 (few opens) now makes a "subject line" lesson for that angle + framework; check 3 a body lesson. The Improver gets "fixFirst": when the exact same setup (niche + new/running + language + angle + framework + lane) failed before at check 2–6, it must fix that part first and write in its note what it changed and why. Delivery problems and NOT VALID tests never become email lessons.
 
+  **8 Dec 21:47 – confirmed:** the diagnosis memory remembers the WEAKEST PART the diagnosis found (whatever check it stopped at), not only the subject line. Check 2 = subject line, 3 = email 1 body, 4 = personal lines, 5 = wrong leads (not the email), 6 = the weakest email (email 1 / follow-up 1 / follow-up 2 – always named, even when no check failed). The subject line was only the example. No code change needed (built that way in 2761c41).
+
   **Website "brīfs" search (17:26):** only the Latvian privacy page (swiftprimedesign.com/privatums) – 4 spots. Not in: the English/Latvian home page, project pages, the 5 live Warmerly campaigns' emails, batch email texts, follow-up texts, Improver / nightly prompts. Waiting for Rihards' yes on the 4 new wordings.
 
   **RIHARDS' TO-DO – tracking test (when Warmerly un-pauses the custom tracking domain):**
