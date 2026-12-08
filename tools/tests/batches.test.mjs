@@ -9,7 +9,7 @@ let leads = [L('a')]; routeLeads(leads, [], now); ok('no batch → untouched', l
 // 2 one open batch food · running · 1 vs 3
 const B = [{ id: 'b1', niche: 'food & drink', cohort: 'running', angles: [1, 3], size: 380, status: 'open' }];
 leads = [L('a'), L('b'), L('c', { angleScores: { 1: 2, 2: 2, 3: 0, 4: 0 } }), L('d', { angleScores: { 1: 0, 2: 0, 3: 0, 4: 0 }, angle: null, angleNoFacts: true }),
-  L('e', { nicheGroup: 'cosmetics & personal care' }), L('f', { stage: null }), L('g', { status: 'approved' }), L('h', { angleScores: undefined })];
+  L('e', { nicheGroup: 'cosmetics & personal care' }), L('f', { stage: null }), L('g', { status: 'approved', exportedAt: '2026-12-01' }), L('h', { angleScores: undefined })];
 routeLeads(leads, B, now);
 const by = Object.fromEntries(leads.map((l) => [l.id, l]));
 ok('fits both test angles → to approve, half 1', by.a.status === 'found' && by.a.batch === 'b1' && by.a.batchHalf === 1);
@@ -18,7 +18,7 @@ ok('only one test angle → Queue', by.c.status === 'queued' && /waiting for a b
 ok('NO_FACTS → Queue, re-check in 30 days', by.d.status === 'queued' && /NO_FACTS/.test(by.d.queueReason) && Date.parse(by.d.recheckAt) - now === 30 * DAY);
 ok('other niche → Queue "no open batch"', by.e.status === 'queued' && /no open batch for cosmetics/.test(by.e.queueReason), by.e.queueReason);
 ok('cohort not proven → Queue', by.f.status === 'queued' && /not proven/.test(by.f.queueReason));
-ok('approved lead untouched', by.g.status === 'approved' && !by.g.batch);
+ok('approved lead already in Warmerly untouched (7 Dec: approved leads NOT in Warmerly go to the batches)', by.g.status === 'approved' && !by.g.batch);
 ok('points not counted yet → Queue (1 day)', by.h.status === 'queued' && Date.parse(by.h.recheckAt) - now === DAY);
 ok('waiting angle lead re-check in 21 days', Date.parse(by.c.recheckAt) - now === 21 * DAY);
 
