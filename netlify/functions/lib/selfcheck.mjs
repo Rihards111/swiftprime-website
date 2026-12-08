@@ -197,6 +197,7 @@ export const selfCheckOk = (l) => !l.batch || !!(l.selfCheck && l.selfCheck.fail
 // can Go be pressed: both halves written, no template-level fail, subject mode fine
 export function goBlockers(b) {
   const out = [...checkSubjects(b)];
+  for (const a of b.angles || []) if (laneOfHalf(b, a) == null) out.push('angle ' + a + ': its framework has no offer lane in the follow-up table – pick a framework from the table');   // guardrail 3
   for (const a of b.angles || []) { const sc = (b.selfCheck || {})[a]; if (!sc) out.push('angle ' + a + ': not checked yet'); else out.push(...sc.tplFails.map((h) => 'angle ' + a + ': ' + h)); }
   return out;
 }

@@ -1,6 +1,7 @@
 import { proofFor } from './proof.mjs';
 import { lineOn, DEFAULT_FRAMEWORK } from './frameworks.mjs';
 import { syncLine, hasLine } from './lines.mjs';
+import { laneOfHalf } from './lanes.mjs';
 // B1 batches + B3 Queue (Rihards, 6 Dec 2026).
 // A batch = niche + cohort (new / running) + two test angles; Rihards opens it in the panel.
 // A NEW lead (status "found" or "queued") goes to "Leads to approve" only if it fits an open batch:
@@ -32,6 +33,9 @@ function queue(lead, reason, days, now) {
   setStatus(lead, 'queued', reason, now);
 }
 
+// big producer (proven): may not get the Lane 1 offer (2 concepts in 48h)
+export const noLane1 = (l) => l.size === 'big' || [].concat(l.facts || [], l.factsAuto || []).some((f) => f && f.kind === 'big');
+
 export function routeLeads(leads, batches, now = Date.now()) {
   batches = Array.isArray(batches) ? batches : [];
   if (!batches.length) return { routed: 0 };                     // nothing opened yet → as before
@@ -59,10 +63,13 @@ export function routeLeads(leads, batches, now = Date.now()) {
       syncLine(l);                                                 // C1: older leads get their line in slot 1
       const fwOf = (b, a) => (b.frameworks || {})[a] || DEFAULT_FRAMEWORK[a];
       // C2: a test angle needs a personal line only if its framework sends one
-      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && (b.lang || 'en') === (l.country === 'LV' ? 'lv' : 'en') && b.angles.every((a) => (l.angleScores[a] || 0) >= 2 && (!lineOn(fwOf(b, a)) || hasLine(l, a))));
+      // Guardrail 1 (Rihards 8 Dec 2026, 12:27): a lead that may not get the 48h concept offer (big producer) never goes
+      // into a Lane 1 half; it can take the batch's other half if that one is not Lane 1, otherwise it waits in the Queue.
+      const allowed = (b) => b.angles.filter((a) => !(noLane1(l) && laneOfHalf(b, a) === 1));
+      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && (b.lang || 'en') === (l.country === 'LV' ? 'lv' : 'en') && b.angles.every((a) => (l.angleScores[a] || 0) >= 2 && (!lineOn(fwOf(b, a)) || hasLine(l, a))) && allowed(b).length);
       if (fit) {
-        const [a, b] = fit.angles, na = half[fit.id + '|' + a] || 0, nb = half[fit.id + '|' + b] || 0;
-        l.batch = fit.id; l.batchHalf = na <= nb ? a : b; half[fit.id + '|' + l.batchHalf] = (half[fit.id + '|' + l.batchHalf] || 0) + 1;
+        const ok = allowed(fit), [a, b] = fit.angles, na = half[fit.id + '|' + a] || 0, nb = half[fit.id + '|' + b] || 0;
+        l.batch = fit.id; l.batchHalf = ok.length === 1 ? ok[0] : (na <= nb ? a : b); half[fit.id + '|' + l.batchHalf] = (half[fit.id + '|' + l.batchHalf] || 0) + 1;
         delete l.queueReason; delete l.recheckAt; delete l.queuedAt;
         syncLine(l);                                               // C1: the half's angle decides which personal line is sent
         l.framework = fwOf(fit, l.batchHalf); l.personalLineOn = lineOn(l.framework);
@@ -71,7 +78,9 @@ export function routeLeads(leads, batches, now = Date.now()) {
         setStatus(l, 'found', 'batch ' + batchName(fit) + ' – angle ' + l.batchHalf + ' half', now);
       } else {
         const same = open.filter((b) => b.niche === l.nicheGroup && b.cohort === l.stage);
-        queue(l, same.length ? 'waiting for a batch with angle ' + (l.angle || '?') + ' (needs 2+ points in both test angles, and a personal line where the framework uses one)' : 'no open batch for ' + l.nicheGroup + ' · ' + l.stage, 21, now);
+        const lane1Only = same.some((b) => b.angles.every((a) => (l.angleScores[a] || 0) >= 2) && !allowed(b).length);
+        if (lane1Only) queue(l, 'big producer – no 48-hour concept offer, and every open half for it is Lane 1', 21, now);
+        else queue(l, same.length ? 'waiting for a batch with angle ' + (l.angle || '?') + ' (needs 2+ points in both test angles, and a personal line where the framework uses one)' : 'no open batch for ' + l.nicheGroup + ' · ' + l.stage, 21, now);
       }
     }
     if (before !== l.status + '|' + (l.queueReason || '') + '|' + (l.batch || '')) moved++;

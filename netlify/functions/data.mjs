@@ -200,7 +200,12 @@ async function applyActions(actions, who) {
         const niche = ['food & drink', 'cosmetics & personal care'].includes(a.niche) ? a.niche : null, cohort = ['new', 'running'].includes(a.cohort) ? a.cohort : null;
         const angles = [...new Set((a.angles || []).map(Number).filter((x) => [1, 2, 3, 4].includes(x)))].sort();
         const frameworks = {};                     // C2: framework per test angle (System part one step 3), default = the single framework
-        for (const x of angles) { const f = (a.frameworks || {})[x]; frameworks[x] = FRAMEWORKS[x].includes(f) ? f : DEFAULT_FRAMEWORK[x]; }
+        for (const x of angles) {
+          const f = (a.frameworks || {})[x];
+          // Guardrail 3 (Rihards 8 Dec 2026): a framework that is not one of the 14 rows of the follow-up table is refused, never swapped silently
+          if (f && !FRAMEWORKS[x].includes(f)) throw new Error('angle ' + x + ': "' + f + '" is not in the follow-up table – pick one of: ' + FRAMEWORKS[x].join(', '));
+          frameworks[x] = f || DEFAULT_FRAMEWORK[x];
+        }
         if (!niche || !cohort || angles.length !== 2) throw new Error('batch needs a niche, a cohort and two different angles');
         settings.batches = settings.batches || [];
         const lang = a.lang === 'lv' ? 'lv' : 'en';     // C9: one template = one language
