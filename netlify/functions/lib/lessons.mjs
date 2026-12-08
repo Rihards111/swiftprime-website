@@ -11,7 +11,7 @@ import { laneOfHalf } from './lanes.mjs';
 import { lineOn, angleOf } from './frameworks.mjs';
 import { batchName } from './batches.mjs';
 
-export const SCOPE_KINDS = ['general', 'angle', 'framework', 'offer', 'personal line', 'niche + new/running'];
+export const SCOPE_KINDS = ['general', 'angle', 'framework', 'offer', 'personal line', 'subject line', 'niche + new/running'];
 const tier = (n) => (n < 30 ? 'too early' : n < 100 ? 'early signal' : n < 380 ? 'moderate' : 'high');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -27,6 +27,7 @@ export function scopeFor(kind, h) {
     case 'framework': return { angle: h.angle, framework: h.framework };
     case 'offer': return { lane: h.lane };
     case 'personal line': return { part: 'personal line', angle: h.angle };
+    case 'subject line': return { part: 'subject line', angle: h.angle, framework: h.framework };
     case 'niche + new/running': return { niche: h.niche, cohort: h.cohort };
     case 'not a message lesson': return { none: true };
     default: return { angle: h.angle, framework: h.framework };
@@ -50,6 +51,8 @@ export function suggestScope(diag) {
   const s = diag.stop;
   if (s === 'data' || s === 0 || s === 1) return { kind: 'not a message lesson', why: 'the diagnosis stopped at ' + (s === 'data' ? 'the data check' : s === 0 ? 'check 0 (bounces – the list)' : 'check 1 (delivery)') + ' – the email text is not blamed' };
   if (s === 'leak') return { kind: 'not a message lesson', why: 'the leak is after the reply (' + ((diag.leak && diag.leak.step) || 'later step') + ') – not the cold email' };
+  if (s === 2) return { kind: 'subject line', why: 'check 2 – few opens: the subject line (or sender name) of this angle + framework' };
+  if (s === 3) return { kind: 'framework', why: 'check 3 – opened but no reply: the email 1 body of this angle + framework' };
   if (s === 4) return { kind: 'personal line', why: 'check 4 – too many generic / wrong personal lines' };
   if (s === 5) return { kind: 'niche + new/running', why: 'check 5 – mostly "wrong lead" reasons: targeting, not the email' };
   if (s === 6) return { kind: 'framework', why: 'check 6 – ' + (diag.email || 'one email') + ' is the weakest: this angle + framework' };
@@ -87,7 +90,7 @@ export function lessonCards(b, leads, settings, now = new Date().toISOString()) 
     cards.push({
       id: uid(), at: now, ...h, personalLine: lineOn(h.framework) ? 'ON' : 'OFF',
       role, round: b.round || null, result: r, replyRate: Math.round(rate(r) * 1000) / 10, vs: o ? { angle: other, replyRate: Math.round(rate(o) * 1000) / 10 } : null, verdict,
-      diagnosis: diag ? diag.conclusion : 'no diagnosis yet',
+      diagnosis: diag ? diag.conclusion : 'no diagnosis yet', diagStop: diag ? diag.stop : null, diagEmail: diag && diag.email ? diag.email : null,
       notes: (settings.tplNotes || []).filter((n) => n.batchId === b.id && String(n.half != null ? n.half : n.angle) === String(a)).map((n) => n.text),
       scopeKind: sug.kind, scopeWhy: sug.why, scope: scopeFor(sug.kind, h), own: ''
     });

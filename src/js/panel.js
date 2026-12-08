@@ -427,7 +427,7 @@
     return { emails: em };
   }
   // Lesson memory (7–8 Dec): notes and lesson cards that match this half, shown next to its email
-  var SCOPES = ['general', 'angle', 'framework', 'offer', 'personal line', 'niche + new/running', 'not a message lesson'];
+  var SCOPES = ['general', 'angle', 'framework', 'offer', 'personal line', 'subject line', 'niche + new/running', 'not a message lesson'];
   function scopeSel(attr, cur) { return '<select ' + attr + '>' + SCOPES.map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>'; }
   function lessonMatch(x, b, a) {
     var sc = x.scope; if (sc === 'general') return true; if (!sc || sc.none) return false;

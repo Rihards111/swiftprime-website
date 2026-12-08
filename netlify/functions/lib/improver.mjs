@@ -27,6 +27,25 @@ export function matchLessons(items, h) {
   return (items || []).map((x) => ({ x, s: score(x) })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s).map((y) => y.x).slice(0, 12);
 }
 
+// Diagnosis memory (Rihards 8 Dec 17:18): when this exact setup (niche + new/running + language + angle + framework + lane)
+// was sent before and its diagnosis found a message problem, the Improver must fix that part first and say so in its note.
+const FIX_PART = {
+  2: 'the subject line (few opens) – write a new subject, different idea, max 30 characters',
+  3: 'the email 1 body (opened but no reply) – change the opening and the offer sentence, keep the framework moves',
+  4: 'the personal lines (too many generic / wrong) – the line slot must use a real, specific fact',
+  5: 'nothing in the email – the replies said wrong leads (targeting); write normally and say so in the note',
+  6: null   // filled with the weakest email
+};
+export function fixFirst(lessons, h) {
+  return (lessons || []).filter((x) => x.diagStop != null && FIX_PART.hasOwnProperty(x.diagStop) && !/^NOT VALID/.test(x.verdict || '') &&
+      String(x.angle) === String(h.angle) && x.framework === h.framework && String(x.lane) === String(h.lane) &&
+      x.niche === h.niche && x.cohort === h.cohort && (x.lang || 'en') === h.lang)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 3)
+    .map((x) => ({ at: String(x.at).slice(0, 10), check: x.diagStop, diagnosis: x.diagnosis,
+      fix: x.diagStop === 6 ? (x.diagEmail || 'the weakest email') + ' – the email where people stopped answering; change that one first' : FIX_PART[x.diagStop],
+      line: 'Last time this setup failed at check ' + x.diagStop + ' (' + String(x.at).slice(0, 10) + ') – fix this part first' }));
+}
+
 const factLine = (l, angle) => [].concat(l.facts || [], l.factsAuto || [])
   .filter((f) => f && !f.none && f.letter === LETTER[angle]).slice(0, 2).map((f) => (f.kind ? f.kind + ': ' : '') + f.text).join(' · ');
 
@@ -67,6 +86,7 @@ export function improverQueue(leads, settings) {
           : { given: [], path: FU1_ROWS[fu1RowKey(angleOf(a), fw, pick)] || (LANES[lane] && LANES[lane].fu1.body), close: LANES[lane] && LANES[lane].fu2.body,
               note: 'Latvian: write follow-up 1 and 2 yourself, following email 1 and this lane path (same meaning, natural Latvian), no 5+ word phrase repeated from email 1' },
         leads: half.map((l) => ({ company: l.company, niche: l.niche, stage: l.stage, facts: factLine(l, angleOf(a)), line: (l.personalLines || {})[angleOf(a)] || l.personalLine || '' })),
+        fixFirst: fixFirst(lessons, h),
         lessons: matchLessons(lessons, h),
         notes: matchLessons(notes, h)
       });
