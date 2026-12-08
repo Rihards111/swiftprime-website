@@ -502,6 +502,8 @@ The full list of what makes the batches and emails stronger, in the agreed order
 
   **8 Dec 21:55 – DECIDED + BUILT: "brīfs" → "anketa" on the Latvian privacy page** (commit a36ec6b on `waiting`, goes live with the deploy): button "Aizpildīt anketu"; "anketas vai piemēra saites"; heading "Anketas un e-pasti"; "Ja aizpildāt pieteikuma anketu (Google Forms)…". No "brīfs" left on the website.
 
+  **8 Dec 22:01 – tracking before the deploy (Rihards):** while the custom domain is paused, we use Warmerly's basic open tracking (decided 6 Dec 21:37) and TEST it before the deploy. Reason for the test: Warmerly's guide (read 7 Dec) says that without a verified tracking domain the mailbox may send with no tracking at all. Test: a Warmerly email from a campaign with Track opens ON to Rihards' own inbox → he opens it with pictures on → Claude reads the email (read only) for the tracking picture → Warmerly must show the open. Works → checks 2–3 use Warmerly opens (rough). Doesn't work → opens stay "not proven" until the custom domain. Netlify credits: Rihards checks. The 104 leads: already in the panel – Rihards removes them from the Warmerly campaigns only AFTER the deploy, then Claude runs releaseFromLive.
+
   **Website "brīfs" search (17:26):** only the Latvian privacy page (swiftprimedesign.com/privatums) – 4 spots. Not in: the English/Latvian home page, project pages, the 5 live Warmerly campaigns' emails, batch email texts, follow-up texts, Improver / nightly prompts. Waiting for Rihards' yes on the 4 new wordings.
 
   **RIHARDS' TO-DO – tracking test (when Warmerly un-pauses the custom tracking domain):**
