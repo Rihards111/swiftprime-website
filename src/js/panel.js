@@ -139,7 +139,7 @@
   var SLICE_DIMS = [['niche', 'niche'], ['cohort', 'new/running'], ['angle', 'angle'], ['framework', 'framework'], ['lane', 'offer lane'], ['lang', 'language']];
   function sliceBlock() {
     var sl = D.slices; if (!sl) return '';
-    var pick = '<span class="s">Group by: ' + SLICE_DIMS.map(function (d) { return '<label><input type="checkbox" data-slice-dim="' + d[0] + '"' + (sl.dims.indexOf(d[0]) >= 0 ? ' checked' : '') + '> ' + d[1] + '</label>'; }).join(' ') + '</span>';
+    var pick = '<span class="s">Group by: ' + SLICE_DIMS.map(function (d) { return '<label class="inline"><input type="checkbox" data-slice-dim="' + d[0] + '"' + (sl.dims.indexOf(d[0]) >= 0 ? ' checked' : '') + '> ' + d[1] + '</label>'; }).join(' ') + '</span>';
     var head = '<tr>' + sl.dims.map(function (d) { var x = SLICE_DIMS.filter(function (y) { return y[0] === d; })[0]; return '<th>' + esc(x ? x[1] : d) + '</th>'; }).join('') + '<th>Sent</th><th>Replied</th><th>Interested</th><th>Brief in</th><th>Paid</th><th>€ paid</th><th>€ / 100 sent</th><th>Strength</th></tr>';
     var row = function (x, cells) { return '<tr>' + cells + '<td>' + x.sent + '</td><td>' + x.replyRate + '%</td><td>' + x.interested + '</td><td>' + x.brief + '</td><td>' + x.paid + '</td><td>' + (x.paidEur ? '€' + x.paidEur : '–') + '</td><td>€' + x.eurPer100 + '</td><td>' + esc(x.strength) + '</td></tr>'; };
     var body = sl.rows.map(function (x) { return row(x, x.parts.map(function (p) { return '<td>' + esc(p) + '</td>'; }).join('')); }).join('');
@@ -403,7 +403,7 @@
   var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
   function batches() { return ((D.settings || {}).batches || []); }
   function batchById(id) { return batches().filter(function (b) { return b.id === id; })[0]; }
-  function batchLabel(b) { return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1]; }
+  function batchLabel(b) { return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + hName(b, b.angles[0]) + ' vs ' + hName(b, b.angles[1]); }
   function isUnclear(l) { return l.status === 'on_hold' && /^(TYPE|NICHE) UNCLEAR/.test(l.scoreReasons || ''); }
   function angleCounts(niche, cohort) {
     var n = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -425,6 +425,35 @@
       o[f] = f === 'parts' ? inp.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : inp.value;
     });
     return { emails: em };
+  }
+  // Lesson memory (7–8 Dec): notes and lesson cards that match this half, shown next to its email
+  var SCOPES = ['general', 'angle', 'framework', 'offer', 'personal line', 'niche + new/running', 'not a message lesson'];
+  function scopeSel(attr, cur) { return '<select ' + attr + '>' + SCOPES.map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>'; }
+  function lessonMatch(x, b, a) {
+    var sc = x.scope; if (sc === 'general') return true; if (!sc || sc.none) return false;
+    var fw = (b.frameworks || {})[a], want = { angle: a, framework: fw, lane: laneP(b, a), niche: b.niche, cohort: b.cohort, lang: b.lang || 'en' }, hit = false;
+    for (var k in want) { if (sc[k] == null) continue; if (String(sc[k]) !== String(want[k])) return false; hit = true; }
+    return hit;
+  }
+  function lessonsFor(b, a) {
+    var st = D.settings || {}, all = [].concat(st.lessons || [], st.tplNotes || []).filter(function (x) { return x.batchId !== b.id && lessonMatch(x, b, a); });
+    if (!all.length) return '';
+    return '<details class="s" style="margin-top:6px"><summary>📝 ' + all.length + ' lesson(s) for this half</summary>' + all.slice(-8).reverse().map(function (x) {
+      return '<div style="margin:4px 0">' + (x.result ? '<b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '')) + '</b> – ' + esc(x.verdict) + '; ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your notes: ' + esc(x.notes.join(' · ')) : '') + (x.own ? '<br>Your lesson: ' + esc(x.own) : '')
+        : 'Your note (' + esc(x.batch + ', angle ' + x.angle) + '): ' + esc(x.text)) + ' <span class="muted">[' + esc(x.scopeKind || '') + ']</span></div>';
+    }).join('') + '</details>';
+  }
+  function lessonsList() {       // every lesson card, with your own line and the scope you can change
+    var L = ((D.settings || {}).lessons || []).slice().reverse();
+    if (!L.length) return '';
+    return '<details style="margin-top:10px"><summary><b>Lessons</b> <span class="s muted">(' + L.length + ' – one card per closed batch half)</span></summary>' + L.map(function (x) {
+      var r = x.result || {};
+      return '<div class="s" style="border-top:1px solid #ddd;padding:6px 0"><b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '') + ' · lane ' + (x.lane || '?') + ' · line ' + x.personalLine) + '</b><br>' +
+        'Result: ' + r.sent + ' sent · ' + x.replyRate + '% replies · ' + r.interested + ' interested · ' + r.paid + ' paid' + (r.paidEur ? ' (€' + r.paidEur + ')' : '') + ' – <b>' + esc(x.verdict) + '</b><br>' +
+        'Diagnosis: ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your edit notes: ' + esc(x.notes.join(' · ')) : '') +
+        '<br>Applies to: ' + scopeSel('data-lesson-scope="' + esc(x.id) + '"', x.scopeKind) + ' <span class="muted">' + esc(x.scopeWhy || '') + '</span>' +
+        '<br>Your lesson <input data-lesson-own="' + esc(x.id) + '" size="50" value="' + esc(x.own || '') + '" placeholder="what felt wrong · how it should feel · why"> <button type="button" class="btn small ghost" data-lesson-save="' + esc(x.id) + '">Save</button></div>';
+    }).join('') + '</details>';
   }
   function renderBatches() {
     var bs = batches(), live = bs.filter(function (b) { return b.status !== 'closed'; });
@@ -476,23 +505,6 @@
         var go = b.goAt ? '<span class="s">✓ Go ' + esc(String(b.goAt).slice(0, 16).replace('T', ' ')) + ' – testing ' + esc(b.tested || '') + '</span>' : '<button type="button" class="btn small" data-tpl-go="' + esc(b.id) + '">Go</button>';
         return '<details style="margin-top:6px"' + (b.goAt ? '' : ' open') + '><summary class="s">Emails of this batch (email 1 + follow-ups)</summary><table><tr>' + cols + '</tr></table><div class="row">' + mode + ' ' + go + '</div></details>';
       }
-      // Lesson memory (7–8 Dec): notes and lesson cards that match this half, shown next to its email
-      var SCOPES = ['general', 'angle', 'framework', 'offer', 'personal line', 'niche + new/running', 'not a message lesson'];
-      function scopeSel(attr, cur) { return '<select ' + attr + '>' + SCOPES.map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>'; }
-      function lessonMatch(x, b, a) {
-        var sc = x.scope; if (sc === 'general') return true; if (!sc || sc.none) return false;
-        var fw = (b.frameworks || {})[a], want = { angle: a, framework: fw, lane: laneP(b, a), niche: b.niche, cohort: b.cohort, lang: b.lang || 'en' }, hit = false;
-        for (var k in want) { if (sc[k] == null) continue; if (String(sc[k]) !== String(want[k])) return false; hit = true; }
-        return hit;
-      }
-      function lessonsFor(b, a) {
-        var st = D.settings || {}, all = [].concat(st.lessons || [], st.tplNotes || []).filter(function (x) { return x.batchId !== b.id && lessonMatch(x, b, a); });
-        if (!all.length) return '';
-        return '<details class="s" style="margin-top:6px"><summary>📝 ' + all.length + ' lesson(s) for this half</summary>' + all.slice(-8).reverse().map(function (x) {
-          return '<div style="margin:4px 0">' + (x.result ? '<b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '')) + '</b> – ' + esc(x.verdict) + '; ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your notes: ' + esc(x.notes.join(' · ')) : '') + (x.own ? '<br>Your lesson: ' + esc(x.own) : '')
-            : 'Your note (' + esc(x.batch + ', angle ' + x.angle) + '): ' + esc(x.text)) + ' <span class="muted">[' + esc(x.scopeKind || '') + ']</span></div>';
-        }).join('') + '</details>';
-      }
       function nextBlock(b) {        // Winner lane: champion keeps sending, the other half changes ONE part (suggestion + reason; you pick)
         var c = (D.challenge || {})[b.id]; if (!c) return '';
         if (!c.ready) return '<p class="s muted" style="margin-top:6px">Next test: suggested once both halves have 100 sent (' + c.sent.join(' / ') + ').</p>';
@@ -504,20 +516,8 @@
             : '<span class="muted">' + esc(sg.reason || 'no suggestion') + '</span><br>') +
           'Challenger: angle <select data-win-angle="' + key + '">' + [1, 2, 3, 4].map(function (a) { return '<option' + (a === chAng ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select> ' +
           'framework <select data-win-fw="' + key + '">' + fwList.map(function (f) { return '<option' + (f === sg.framework ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select> ' +
-          '<label><input type="checkbox" data-win-share="' + key + '"> losing new/running lane – up to 20% of daily sends</label><br>' +
+          '<label class="inline"><input type="checkbox" data-win-share="' + key + '"> this is the losing new/running side – cap it at 20% of daily sends</label><br>' +
           '<button type="button" class="btn small" data-win-open="' + key + '">Close this batch and open the winner lane</button></details>';
-      }
-      function lessonsList() {       // every lesson card, with your own line and the scope you can change
-        var L = ((D.settings || {}).lessons || []).slice().reverse();
-        if (!L.length) return '';
-        return '<details style="margin-top:10px"><summary><b>Lessons</b> <span class="s muted">(' + L.length + ' – one card per closed batch half)</span></summary>' + L.map(function (x) {
-          var r = x.result || {};
-          return '<div class="s" style="border-top:1px solid #ddd;padding:6px 0"><b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '') + ' · lane ' + (x.lane || '?') + ' · line ' + x.personalLine) + '</b><br>' +
-            'Result: ' + r.sent + ' sent · ' + x.replyRate + '% replies · ' + r.interested + ' interested · ' + r.paid + ' paid' + (r.paidEur ? ' (€' + r.paidEur + ')' : '') + ' – <b>' + esc(x.verdict) + '</b><br>' +
-            'Diagnosis: ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your edit notes: ' + esc(x.notes.join(' · ')) : '') +
-            '<br>Applies to: ' + scopeSel('data-lesson-scope="' + esc(x.id) + '"', x.scopeKind) + ' <span class="muted">' + esc(x.scopeWhy || '') + '</span>' +
-            '<br>Your lesson <input data-lesson-own="' + esc(x.id) + '" size="50" value="' + esc(x.own || '') + '" placeholder="what felt wrong · how it should feel · why"> <button type="button" class="btn small ghost" data-lesson-save="' + esc(x.id) + '">Save</button></div>';
-        }).join('') + '</details>';
       }
       function bounceNote(b, a) {   // D2: list bounces ÷ sends, check 0 (computed hourly by the server)
         var c = b.check0 && b.check0[a]; if (!c) return '<br><span class="s muted">Bounces: not counted yet (next hourly run)</span>';

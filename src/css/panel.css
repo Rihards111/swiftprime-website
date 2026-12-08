@@ -76,3 +76,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 .fu{overflow-x:auto}.fu table td,.fu table th{white-space:nowrap}.fu .stage td{color:#FF6A2B;font-weight:600;padding-top:14px;border-bottom:none}
 .fu .v-ok{color:#3DDC84}.fu .v-bad{color:#FF8A8F}.fu .v-wait{color:#A9A7A1}.fu .hint{font-size:12px;color:#A9A7A1;margin-top:8px}
 b.bad{color:#FF8A8F}
+label.inline{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin-right:12px}
+label.inline input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;margin:0}
