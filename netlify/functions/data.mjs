@@ -3,6 +3,7 @@
 // POST /api/data             (logged in)  -> panel actions (status change, reason tag, change log …)
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
+import { improverQueue } from './lib/improver.mjs';
 import { byNiche } from './lib/niches.mjs';
 import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
 import { supplyBySource } from './lib/supply.mjs';
@@ -493,6 +494,12 @@ export default async (req) => {
     const dqAll = await readJSON('draft-queue', []);
     const recentFail = (x) => x.status === 'failed' && Date.now() - new Date(x.doneAt || x.at).getTime() < 3 * 864e5;
     return json({ draftQueue: dqAll.filter((x) => x.status === 'pending'), draftFailed: dqAll.filter(recentFail) });
+  }
+
+  if (task && url.searchParams.get('improver') === '1') {  // Improver draft step: which batch halves need an email, with everything needed to write it
+    const lds = await readJSON('leads', []), st = await readJSON('settings', {});
+    runSelfCheck(lds, st.batches);
+    return json({ needs: improverQueue(lds, st) });
   }
 
   if (task && url.searchParams.get('comp') === '1') {      // A6: comparison pool for the nightly run – other brands per search word with their photo keys

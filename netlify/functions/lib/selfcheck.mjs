@@ -143,11 +143,23 @@ export function checkLead(tpl, fw, angle, lead) {
 
 // Whole half: template-level fails (framework, moves, or the same fail for every lead) block Go;
 // lead-level fails keep that lead in "Leads to approve" in red, and the hourly import skips it.
+const words = (t) => String(t || '').replace(/\{\{[^}]*\}\}/g, ' | ').toLowerCase().replace(/[^\p{L}\p{N}|' ]+/gu, ' ').split(/\s+/).filter(Boolean);
+export function repeatedPhrase(a, b, n = 5) {
+  const wa = words(a), seen = new Set();
+  for (let i = 0; i + n <= wa.length; i++) { const g = wa.slice(i, i + n); if (!g.includes('|')) seen.add(g.join(' ')); }
+  const wb = words(b);
+  for (let i = 0; i + n <= wb.length; i++) { const g = wb.slice(i, i + n).join(' '); if (seen.has(g)) return g; }
+  return null;
+}
+
 export function checkHalf(tpl, fw, angle, leads, lane = null) {
   const tplFails = [...checkFramework(fw, angle)];
   if (!tpl || !(tpl.emails || []).length) return { tplFails: ['no template for this half yet'], leadFails: {} };
   for (const e of emailsOf(tpl)) tplFails.push(...[...checkMoves(e, fw).hits, ...checkJob(e, lane)].map((h) => (e.tag || e.step || 'email') + ': ' + h));
   for (const s of ['email1', 'fu1', 'fu2']) if (!tpl.emails.some((e) => e.step === s)) tplFails.push(s + ' missing');
+  // Rihards 7 Dec 2026: a follow-up may not repeat any phrase of 5+ words from email 1 (fields like {{companyName}} ignored)
+  const e1 = tpl.emails.find((e) => e.step === 'email1');
+  if (e1) for (const e of tpl.emails.filter((x) => x.step === 'fu1' || x.step === 'fu2')) { const r = repeatedPhrase(e1.body, e.body); if (r) tplFails.push(e.step + ': repeats "' + r + '" from email 1'); }
   if (/ \/ /.test(fw) && (lane === 4 || lane === 5)) {   // pure angle 4: email 1 uses the move chosen for the half
     const e1 = tpl.emails.find((e) => e.step === 'email1'), used = e1 ? checkMoves(e1, fw).used : [];
     const want = lane === 5 ? 'DQ' : 'SP';
