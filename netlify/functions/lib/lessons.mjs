@@ -6,6 +6,7 @@
 // Notes are principles (what felt wrong · how it should feel · why · an example not to copy) – the Improver applies the
 // principle and never copies the example word for word.
 import { rankOf } from './diagnosis.mjs';
+import { clearlyBetter } from './sig.mjs';
 import { laneOfHalf } from './lanes.mjs';
 import { lineOn, angleOf } from './frameworks.mjs';
 import { batchName } from './batches.mjs';
@@ -63,14 +64,16 @@ export function lessonCards(b, leads, settings, now = new Date().toISOString()) 
     const h = halfOf(b, a), r = res[a], other = (b.angles || []).find((x) => x !== a), o = other != null ? res[other] : null;
     const rate = (x) => (x.sent ? x.replied / x.sent : 0);
     let verdict = 'no other half';
-    if (o) {
+    if (o) {   // 90 % rule (8 Dec 16:50): WON / LOST only when clearly better; otherwise a tie (the champion stays)
       const n = Math.min(r.sent, o.sent), t = tier(n);
-      verdict = t === 'too early' || t === 'early signal' ? t + ' (' + n + ' each)' : (rate(r) > rate(o) ? 'WON' : rate(r) < rate(o) ? 'LOST' : 'TIE') + ' (' + t + ', ' + n + ' each)';
+      verdict = t === 'too early' || t === 'early signal' ? t + ' (' + n + ' each)'
+        : (clearlyBetter(r.replied, r.sent, o.replied, o.sent) ? 'WON' : clearlyBetter(o.replied, o.sent, r.replied, r.sent) ? 'LOST' : 'TIE – not clearly different') + ' (' + t + ', ' + n + ' each)';
     }
+    const role = b.kind === 'winner' ? (Number(a) === Number(b.champion) ? 'champion' : 'challenger') : 'test';
     const diag = (b.diagnosis || {})[a] || null, sug = suggestScope(diag);
     cards.push({
       id: uid(), at: now, ...h, personalLine: lineOn(h.framework) ? 'ON' : 'OFF',
-      result: r, replyRate: Math.round(rate(r) * 1000) / 10, vs: o ? { angle: other, replyRate: Math.round(rate(o) * 1000) / 10 } : null, verdict,
+      role, round: b.round || null, result: r, replyRate: Math.round(rate(r) * 1000) / 10, vs: o ? { angle: other, replyRate: Math.round(rate(o) * 1000) / 10 } : null, verdict,
       diagnosis: diag ? diag.conclusion : 'no diagnosis yet',
       notes: (settings.tplNotes || []).filter((n) => n.batchId === b.id && String(n.half != null ? n.half : n.angle) === String(a)).map((n) => n.text),
       scopeKind: sug.kind, scopeWhy: sug.why, scope: scopeFor(sug.kind, h), own: ''

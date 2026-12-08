@@ -511,7 +511,7 @@
         var sg = c.suggestion || {}, key = esc(b.id);
         var chAng = sg.angle || angOf(c.champion), fwList = FW[chAng] || [];
         return '<details class="s" style="margin-top:6px" open><summary><b>Next test (winner lane)</b></summary>' +
-          'Champion (keeps sending): <select data-win-champ="' + key + '">' + b.angles.map(function (a) { return '<option value="' + a + '"' + (String(a) === String(c.champion) ? ' selected' : '') + '>angle ' + hName(b, a) + ' · ' + esc(fwOf(b, a)) + '</option>'; }).join('') + '</select><br>' +
+          (c.note ? '<span class="muted">Result: ' + esc(c.note) + '</span><br>' : '') + 'Champion (keeps sending): <select data-win-champ="' + key + '">' + b.angles.map(function (a) { return '<option value="' + a + '"' + (String(a) === String(c.champion) ? ' selected' : '') + '>angle ' + hName(b, a) + ' · ' + esc(fwOf(b, a)) + '</option>'; }).join('') + '</select><br>' +
           (sg.type ? 'Suggested challenger (' + esc(sg.type) + ' round): <b>angle ' + sg.angle + ' · ' + esc(sg.framework || '') + (sg.pick ? ' (' + esc(sg.pick) + ')' : '') + '</b><br><span class="muted">Why: ' + esc(sg.reason) + '</span><br>'
             : '<span class="muted">' + esc(sg.reason || 'no suggestion') + '</span><br>') +
           'Challenger: angle <select data-win-angle="' + key + '">' + [1, 2, 3, 4].map(function (a) { return '<option' + (a === chAng ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select> ' +

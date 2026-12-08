@@ -7,6 +7,7 @@ import { morningList } from './lib/panelpush.mjs';
 import { runNicheSort } from './lib/nichesort.mjs';
 import { bySlice } from './lib/slices.mjs';
 import { suggestChallenger, winnerBatch } from './lib/winner.mjs';
+import { clearlyBetter } from './lib/sig.mjs';
 import { angleOf } from './lib/frameworks.mjs';
 import { lineSlot as lineSlotOf } from './lib/lines.mjs';
 import { lessonCards, editNote, scopeFor } from './lib/lessons.mjs';
@@ -502,10 +503,15 @@ function challengeFor(leads, settings) {
   const out = {};
   for (const b of (settings && settings.batches) || []) {
     if (b.status === 'closed' || (b.angles || []).length !== 2) continue;
-    const r = (k) => { const m = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(k)); const sent = m.filter((l) => !['found', 'approved', 'queued', 'bad_lead', 'on_hold'].includes(l.status)).length; return { k, sent, rate: sent ? m.filter((l) => (l.replies || []).length).length / sent : 0 }; };
-    const [x, y] = b.angles.map(r), champ = x.rate >= y.rate ? x : y;
+    const r = (k) => { const m = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(k)); const sent = m.filter((l) => !['found', 'approved', 'queued', 'bad_lead', 'on_hold'].includes(l.status)).length; const replied = m.filter((l) => (l.replies || []).length).length; return { k, sent, replied, rate: sent ? replied / sent : 0 }; };
+    const [x, y] = b.angles.map(r);
     if (Math.min(x.sent, y.sent) < 100) { out[b.id] = { ready: false, sent: [x.sent, y.sent] }; continue; }
-    out[b.id] = { ready: true, champion: champ.k, suggestion: suggestChallenger({ leads, lessons: settings.lessons || [], niche: b.niche, cohort: b.cohort, lang: b.lang || 'en',
+    // 90 % rule + tie = champion stays (Rihards 8 Dec 16:50)
+    let champ, clear;
+    const old = b.kind === 'winner' && b.champion != null ? [x, y].find((h) => Number(h.k) === Number(b.champion)) : null;
+    if (old) { const ch = old === x ? y : x; clear = clearlyBetter(ch.replied, ch.sent, old.replied, old.sent); champ = clear ? ch : old; }
+    else { const hi = x.rate >= y.rate ? x : y, lo = hi === x ? y : x; clear = clearlyBetter(hi.replied, hi.sent, lo.replied, lo.sent); champ = hi; }
+    out[b.id] = { ready: true, champion: champ.k, clear, note: clear ? 'clearly better (90 % sure)' : old ? 'tie – not clearly different, the champion stays' : 'not clearly different yet – the higher one keeps sending; a bigger sample would make it sure', suggestion: suggestChallenger({ leads, lessons: settings.lessons || [], niche: b.niche, cohort: b.cohort, lang: b.lang || 'en',
       champion: { angle: champ.k, framework: (b.frameworks || {})[champ.k], pick: (b.angle4Pick || {})[champ.k] } }) };
   }
   return out;

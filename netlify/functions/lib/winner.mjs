@@ -7,6 +7,7 @@
 //   this angle in this niche + cohort; untested first. None → move on to the offer round.
 // - offer round: only offers of that exact angle + framework (in the table only the pure angle-4 framework has two:
 //   Social Proof = lane 4, Direct Question = lane 5). One offer → no offer round.
+// 90 % rule (8 Dec 16:50): a challenger wins only when clearly better (lib/sig.mjs); a tie keeps the champion.
 // Every suggestion carries a reason line with the numbers; Rihards makes the final pick.
 // The losing cohort of a niche gets its own lane with share 0.2 = up to 20 % of the daily sends (8 Dec 13:02).
 import { FRAMEWORKS, angleOf } from './frameworks.mjs';
@@ -36,8 +37,11 @@ export function suggestChallenger({ leads, lessons, niche, cohort, lang = 'en', 
         ' · ' + s.n + ' waiting leads with 2+ points for angles ' + ca + ' and ' + s.a +
         (skipped.length ? ' · not suggested: ' + skipped.map((a) => 'angle ' + a + whyNot(a, pool, tried, minLeads)).join(', ') : '') };
   }
-  // 2) framework round (same angle)
-  const fws = FRAMEWORKS[ca].filter((f) => f !== cfw && (laneOf(f) != null || f === 'Social Proof / Direct Question'))
+  // 2) framework round (same angle) – settled after 2 failed challengers in a row (Rihards 8 Dec 16:50)
+  const fwRounds = mine.filter((x) => x.role === 'challenger' && x.round === 'framework' && angleOf(x.angle) === ca).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  let failed = 0; for (const x of fwRounds) { if (/^WON/.test(x.verdict || '')) break; if (/^(LOST|TIE)[^(]*\((moderate|high)/.test(x.verdict || '')) failed++; }
+  const fwSettled = failed >= 2;
+  const fws = fwSettled ? [] : FRAMEWORKS[ca].filter((f) => f !== cfw && (laneOf(f) != null || f === 'Social Proof / Direct Question'))
     .map((f) => ({ f, tested: tried((x) => x.angle === ca && x.framework === f).length > 0, lostIt: tried((x) => x.angle === ca && x.framework === f).some(lost) }))
     .filter((x) => !x.lostIt);
   fws.sort((x, y) => x.tested - y.tested);
@@ -51,7 +55,7 @@ export function suggestChallenger({ leads, lessons, niche, cohort, lang = 'en', 
     if (!tried((x) => x.angle === 4 && x.framework === cfw && x.lane === (other === 'dq' ? 5 : 4)).some(lost))
       return { type: 'offer', angle: 4, framework: cfw, pick: other, reason: 'same angle 4 + framework, the other offer: ' + (other === 'dq' ? 'Direct Question (lane 5, no link)' : 'Social Proof (lane 4, concept + portfolio)') };
   }
-  return { type: null, reason: 'nothing left to test for angle ' + ca + ' + ' + cfw + ' in ' + niche + ' · ' + cohort + ' – keep the champion' };
+  return { type: null, settled: fwSettled, reason: (fwSettled ? 'frameworks settled – 2 challengers in a row did not clearly beat the champion. ' : '') + 'Nothing left to test for angle ' + ca + ' + ' + cfw + ' in ' + niche + ' · ' + cohort + ' – keep the champion (the "getting weaker" push tells you when to test again)' };
 }
 
 function whyNot(a, pool, tried, minLeads) {

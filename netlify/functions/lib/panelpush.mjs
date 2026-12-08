@@ -4,6 +4,8 @@
 //   campaign links missing, a Queue piling up with no open batch
 // - a half reached 100 sent → first real result + the next-test suggestion is ready
 // - the lead finder finds fewer than 3 leads of the focus niche a night, 2 nights in a row
+// - "getting weaker" (8 Dec 16:50): a champion package (niche + new/running + angle + framework + lane) with 200+ sends
+//   that had a week to answer, whose last 100 get under half the reply rate of the sends before → one push per package
 import { rankOf } from './diagnosis.mjs';
 import { batchName, halfName } from './batches.mjs';
 
@@ -52,6 +54,40 @@ export function panelPushes(leads, settings, runs, now = new Date()) {
     if (nightly.length === 2 && nightly.every((r) => (r.niches[focus] || 0) < 3) && pp.finderLow !== nightly[0].at) {
       pp.finderLow = nightly[0].at;
       out.push(['warn', '🔎 Lead finder: under 3 ' + focus + ' leads a night, 2 nights in a row (' + nightly.map((r) => r.niches[focus] || 0).join(', ') + '). Check the search words or switch the niche in Lead runs.']);
+    }
+  }
+  // a champion is getting weaker
+  for (const w of weakerPackages(leads, settings, now)) {
+    if (pp['weak|' + w.key]) continue;
+    pp['weak|' + w.key] = now.toISOString();
+    out.push(['info', '📉 Champion getting weaker: ' + w.label + ' – last 100 sends ' + w.last + '% replies vs ' + w.before + '% before. Time to test a new challenger: open Batches → Next test.']);
+  }
+  return out;
+}
+
+export function weakerPackages(leads, settings, now = new Date(), wait = 7) {
+  const champs = new Set();
+  for (const b of settings.batches || []) if (b.status !== 'closed' && b.kind === 'winner' && b.champion != null) champs.add(b.id + '|' + b.champion);
+  const cut = now.getTime() - wait * 864e5, groups = {};
+  for (const l of leads) {
+    if (!champs.has(l.batch + '|' + l.batchHalf) || rankOf(l) < 1 || !l.exportedAt || Date.parse(l.exportedAt) > cut) continue;
+    const key = [l.nicheGroup, l.stage, l.batchAngle, l.framework, l.lane].join('|');
+    (groups[key] = groups[key] || []).push(l);
+  }
+  // the same package sent before it became champion counts too (earlier batches)
+  for (const l of leads) {
+    if (rankOf(l) < 1 || !l.exportedAt || Date.parse(l.exportedAt) > cut || champs.has(l.batch + '|' + l.batchHalf)) continue;
+    const key = [l.nicheGroup, l.stage, l.batchAngle, l.framework, l.lane].join('|');
+    if (groups[key]) groups[key].push(l);
+  }
+  const out = [], rate = (a) => a.filter((l) => (l.replies || []).length).length / a.length;
+  for (const [key, arr] of Object.entries(groups)) {
+    if (arr.length < 200) continue;
+    arr.sort((x, y) => String(x.exportedAt).localeCompare(String(y.exportedAt)));
+    const last = arr.slice(-100), before = arr.slice(0, -100), rb = rate(before), rl = rate(last);
+    if (rb > 0 && rl < rb / 2) {
+      const [niche, stage, angle, fw] = key.split('|');
+      out.push({ key, label: niche + ' · ' + stage + ' · angle ' + angle + ' · ' + fw, last: Math.round(rl * 1000) / 10, before: Math.round(rb * 1000) / 10 });
     }
   }
   return out;
