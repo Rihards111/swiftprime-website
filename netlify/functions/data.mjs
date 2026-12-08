@@ -3,6 +3,7 @@
 // POST /api/data             (logged in)  -> panel actions (status change, reason tag, change log …)
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
+import { runNicheSort } from './lib/nichesort.mjs';
 import { bySlice } from './lib/slices.mjs';
 import { suggestChallenger, winnerBatch } from './lib/winner.mjs';
 import { angleOf } from './lib/frameworks.mjs';
@@ -244,6 +245,17 @@ async function applyActions(actions, who) {
         if ((settings.batches || []).some((b) => b.status !== 'closed' && b.niche === nb.niche && b.cohort === nb.cohort && (b.lang || 'en') === nb.lang)) throw new Error('a batch for this niche, cohort and language is already open – close it first');
         settings.batches.push(nb);
         break;
+      }
+      case 'nicheSort': {                         // one-time niche sort of old leads from what they sell
+        const r = runNicheSort(leads); pushResult = { ...(pushResult || {}), nicheSort: r }; break;
+      }
+      case 'releaseFromLive': {                   // deploy day: leads removed from the live Warmerly campaigns (0 sent) go back to the batch path
+        const ids = new Set(a.ids || []); let n = 0;
+        for (const l of leads) if (ids.has(l.id) && l.status === 'approved' && !((l.wm || {}).sent > 0)) {
+          delete l.exportedAt; delete l.wm; delete l.wmAdded; l.campaign = String(l.campaign || '').replace(/ \(not in Warmerly yet\)$/, '') + ' (not in Warmerly yet)';
+          l.status = 'found'; (l.history = l.history || []).push({ s: 'found', at: new Date().toISOString(), by: who === 'task' ? 'task' : 'Rihards', note: 'removed from the live campaign – goes through the batches' }); n++;
+        }
+        pushResult = { ...(pushResult || {}), released: n }; break;
       }
       case 'lessonEdit': {                        // Rihards adds his own line to a lesson card and / or changes its scope
         settings = settings || await readJSON('settings', {});

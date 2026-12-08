@@ -47,6 +47,10 @@ export function routeLeads(leads, batches, now = Date.now()) {
   for (const l of leads) if (l.batch) { const k = l.batch + '|' + l.batchHalf; half[k] = (half[k] || 0) + 1; }
   let moved = 0;
   for (const l of leads) {
+    // approved leads that never reached Warmerly also go to the batches (Rihards 7 Dec 2026, "one route"); they are approved
+    // again there, because the batch gives them a new angle and personal line
+    const approvedWaiting = l.status === 'approved' && !l.batch && !l.exportedAt && !l.wm && !l.wmAdded;
+    if (approvedWaiting) setStatus(l, 'found', 'approved before the batches – sorted into a batch, approve it again', now);
     if (!ROUTABLE.has(l.status)) continue;
     if (l.status === 'found' && l.batch && live.has(l.batch)) continue;     // already sorted into an open / paused batch
     if (l.status === 'queued' && l.queuedAt && now - Date.parse(l.queuedAt) > QUEUE_MAX_DAYS * DAY) {

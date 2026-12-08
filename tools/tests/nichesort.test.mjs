@@ -1,0 +1,22 @@
+import { sortNiche, runNicheSort } from '../../netlify/functions/lib/nichesort.mjs';
+import { routeLeads } from '../../netlify/functions/lib/batches.mjs';
+let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
+const g = (x) => (sortNiche(x) || {}).group || null;
+t(g('Handmade goat milk soaps and lotions') === 'cosmetics & personal care', 'soap → cosmetics');
+t(g('Raw honey, jams and herbal teas') === 'food & drink', 'honey → food & drink');
+t(g('Lavender essential oils and body butter') === 'cosmetics & personal care', 'essential oils + body butter → cosmetics (oil alone is not food)');
+t(g('Olive oil and balsamic vinegar') === 'food & drink', 'olive oil + vinegar → food');
+t(g('Honey and beeswax lip balm') === 'cosmetics & personal care', 'honey as an ingredient of a lip balm → cosmetics'); t(g('Loose leaf teas and botanical skincare') === null, 'really both niches → left unset'); t(g('Automotive engine oils') === null, 'engine oil is not food');
+t(g('Organic cotton t-shirts') === null && g('Soy candles') === null && g('Dog treats and pet food') === null, 'clothing, candles, pet → not sorted');
+const L = [{ id: 'x', niche: 'Hot sauce' }, { id: 'y', niche: 'Candles' }, { id: 'z', niche: 'Soap', nicheGroup: 'food & drink' }];
+const r = runNicheSort(L);
+t(r.sorted === 1 && L[0].nicheGroup === 'food & drink' && /hot sauce/i.test(L[0].nicheGroupProof) && L[2].nicheGroup === 'food & drink', 'only unset leads sorted, proof word saved, existing group untouched');
+// approved but never in Warmerly → batch path (approve again); already imported → untouched
+const B = [{ id: 'b', status: 'open', niche: 'food & drink', cohort: 'running', angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' } }];
+const lines = { 1: "I came across Acme's sauce – a fine name, and with a label family it could stand out even more on the shelf.", 3: "I saw Acme added sauce in November – a great pick, and with a label ready as fast as the product it could be in your customers' hands right away." };
+const a1 = { id: 'a1', status: 'approved', country: 'US', nicheGroup: 'food & drink', stage: 'running', angleScores: { 1: 2, 3: 2 }, angle: 1, company: 'Acme', niche: 'sauce', history: [], personalLines: lines };
+const a2 = { ...a1, id: 'a2', exportedAt: '2026-12-01', wm: { sent: 0 } };
+routeLeads([a1, a2], B, Date.parse('2026-12-08'));
+t(a1.status === 'found' && a1.batch === 'b' && a1.history.some((h) => /approve it again/.test(h.note || '')), 'approved, not in Warmerly → into the batch, to approve again');
+t(a2.status === 'approved' && !a2.batch, 'already in a live Warmerly campaign → untouched (released only on deploy day)');
+console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);
