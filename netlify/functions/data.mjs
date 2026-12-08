@@ -10,7 +10,7 @@ import { suggestChallenger, winnerBatch } from './lib/winner.mjs';
 import { clearlyBetter } from './lib/sig.mjs';
 import { angleOf } from './lib/frameworks.mjs';
 import { lineSlot as lineSlotOf } from './lib/lines.mjs';
-import { lessonCards, editNote, scopeFor } from './lib/lessons.mjs';
+import { lessonCards, editNote, scopeFor, invalidReason } from './lib/lessons.mjs';
 import { improverQueue } from './lib/improver.mjs';
 import { byNiche } from './lib/niches.mjs';
 import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
@@ -506,6 +506,8 @@ function challengeFor(leads, settings) {
     const r = (k) => { const m = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(k)); const sent = m.filter((l) => !['found', 'approved', 'queued', 'bad_lead', 'on_hold'].includes(l.status)).length; const replied = m.filter((l) => (l.replies || []).length).length; return { k, sent, replied, rate: sent ? replied / sent : 0 }; };
     const [x, y] = b.angles.map(r);
     if (Math.min(x.sent, y.sent) < 100) { out[b.id] = { ready: false, sent: [x.sent, y.sent] }; continue; }
+    const bad = invalidReason(b);   // 8 Dec 17:18: list / delivery / data problem → the result is not valid
+    if (bad) { out[b.id] = { ready: false, invalid: 'NOT VALID – ' + bad + ' first, then compare again', sent: [x.sent, y.sent] }; continue; }
     // 90 % rule + tie = champion stays (Rihards 8 Dec 16:50)
     let champ, clear;
     const old = b.kind === 'winner' && b.champion != null ? [x, y].find((h) => Number(h.k) === Number(b.champion)) : null;

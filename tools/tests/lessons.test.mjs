@@ -10,7 +10,7 @@ const st = { tplNotes: [editNote(b, 1, 'PAS opening too negative – should feel
 const cards = lessonCards(b, L, st);
 const c1 = cards.find((c) => c.angle === 1), c3 = cards.find((c) => c.angle === 3);
 t(cards.length === 2 && c1.result.sent === 120 && c3.result.paid === 1 && c3.result.paidEur === 450, 'a card per half with its result');
-t(/LOST \(moderate, 110 each\)/.test(c1.verdict) && /WON/.test(c3.verdict), 'verdict vs the other half with strength', c1.verdict + ' / ' + c3.verdict);
+t(/^NOT VALID – angle 3 half failed check 1/.test(c1.verdict) && /^NOT VALID/.test(c3.verdict), 'half 3 stopped at check 1 (delivery) → no winner, NOT VALID (8 Dec 17:18)', c1.verdict + ' / ' + c3.verdict);
 t(c1.scopeKind === 'framework' && c1.scope.framework === 'PAS' && c1.notes[0].startsWith('PAS opening'), 'check 6 → scope angle + framework; edit notes attached');
 t(c3.scopeKind === 'not a message lesson' && c3.scope.none, 'check 1 (delivery) → not a message lesson');
 st.lessons.push(...cards);

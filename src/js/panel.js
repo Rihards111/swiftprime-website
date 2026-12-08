@@ -507,6 +507,7 @@
       }
       function nextBlock(b) {        // Winner lane: champion keeps sending, the other half changes ONE part (suggestion + reason; you pick)
         var c = (D.challenge || {})[b.id]; if (!c) return '';
+        if (c.invalid) return '<p class="s" style="margin-top:6px"><b>Next test: ' + esc(c.invalid) + '</b> (' + c.sent.join(' / ') + ' sent)</p>';
         if (!c.ready) return '<p class="s muted" style="margin-top:6px">Next test: suggested once both halves have 100 sent (' + c.sent.join(' / ') + ').</p>';
         var sg = c.suggestion || {}, key = esc(b.id);
         var chAng = sg.angle || angOf(c.champion), fwList = FW[chAng] || [];

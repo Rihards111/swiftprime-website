@@ -33,6 +33,17 @@ export function scopeFor(kind, h) {
   }
 }
 
+// NOT VALID (Rihards 8 Dec 17:18): when either half's diagnosis stopped at the data check, check 0 (bounces) or check 1
+// (delivery), the A/B result says nothing about the emails – no WON / LOST / TIE, nothing becomes champion.
+const STOP_NAME = { data: 'the data check (panel vs Gmail / Warmerly)', 0: 'check 0 (bounces – the list)', 1: 'check 1 (delivery / spam)' };
+export function invalidReason(b) {
+  for (const a of b.angles || []) {
+    const d = (b.diagnosis || {})[a];
+    if (d && Object.prototype.hasOwnProperty.call(STOP_NAME, d.stop)) return 'angle ' + a + ' half failed ' + STOP_NAME[d.stop] + ' – fix that';
+  }
+  return null;
+}
+
 // the diagnosis decides which block a lesson belongs to (Rihards agreed 7 Dec 20:05)
 export function suggestScope(diag) {
   if (!diag) return { kind: 'framework', why: 'no diagnosis yet – the half\'s angle + framework' };
@@ -64,7 +75,9 @@ export function lessonCards(b, leads, settings, now = new Date().toISOString()) 
     const h = halfOf(b, a), r = res[a], other = (b.angles || []).find((x) => x !== a), o = other != null ? res[other] : null;
     const rate = (x) => (x.sent ? x.replied / x.sent : 0);
     let verdict = 'no other half';
-    if (o) {   // 90 % rule (8 Dec 16:50): WON / LOST only when clearly better; otherwise a tie (the champion stays)
+    const bad = invalidReason(b);
+    if (o && bad) verdict = 'NOT VALID – ' + bad + ' first';   // 8 Dec 17:18: a half broken by the list / delivery / data → no winner
+    else if (o) {   // 90 % rule (8 Dec 16:50): WON / LOST only when clearly better; otherwise a tie (the champion stays)
       const n = Math.min(r.sent, o.sent), t = tier(n);
       verdict = t === 'too early' || t === 'early signal' ? t + ' (' + n + ' each)'
         : (clearlyBetter(r.replied, r.sent, o.replied, o.sent) ? 'WON' : clearlyBetter(o.replied, o.sent, r.replied, r.sent) ? 'LOST' : 'TIE – not clearly different') + ' (' + t + ', ' + n + ' each)';
