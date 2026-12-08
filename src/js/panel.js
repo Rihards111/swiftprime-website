@@ -56,7 +56,7 @@
 
   // ---------- api ----------
   function api(method, body) {
-    return fetch('/api/data', { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+    return fetch('/api/data' + (method === 'GET' && window.__sliceDims ? '?dims=' + encodeURIComponent(window.__sliceDims) : ''), { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { if (r.status === 401) { showLogin(); throw new Error('login'); } return r.json(); });
   }
   function act(actions, msg) {
@@ -126,7 +126,7 @@
     if (!rows.length) { el.innerHTML = ''; return; }
     el.innerHTML = '<h3 style="font-size:13px;margin:14px 0 6px">By stage (who replies better)</h3><table><tr><th>Stage</th><th>Contacted</th><th>Replied</th><th>Interested</th><th>Brief in</th><th>Concept</th><th>Paid</th></tr>' +
       rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + r[1] + '</td>' + [2, 3, 4, 5, 6].map(function (i) { return '<td>' + r[i] + (r[1] ? ' <span class="muted">(' + pct(r[i], r[1]) + '%)</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
-      '</table><p class="s muted">% = of contacted. Strength (the smaller stage decides): under 30 too early · 30–99 early signal · 100–379 moderate · 380+ high' + (rows.some(function (r) { return r[1] < 30; }) ? ' – too early for now' : '') + '.</p>' + proofLine(leads) + nicheBlock();
+      '</table><p class="s muted">% = of contacted. Strength (the smaller stage decides): under 30 too early · 30–99 early signal · 100–379 moderate · 380+ high' + (rows.some(function (r) { return r[1] < 30; }) ? ' – too early for now' : '') + '.</p>' + proofLine(leads) + nicheBlock() + sliceBlock();
   }
   // Rihards 7 Dec 2026: which niche brings the most clients and money (server: lib/niches.mjs)
   function nicheBlock() {
@@ -135,6 +135,22 @@
       n.rows.map(function (x) { return '<tr><td>' + esc(x.niche) + '</td><td>' + x.contacted + '</td><td>' + x.interested + '</td><td>' + x.brief + '</td><td>' + x.paid + '</td><td>' + (x.quotes ? '€' + x.quoted : '–') + '</td><td>' + (x.paidEur ? '€' + x.paidEur : '–') + '</td><td>' + x.per100 + '</td><td>€' + x.eurPer100 + '</td><td>' + esc(x.strength) + '</td></tr>'; }).join('') +
       '</table><p class="s muted">' + esc(n.verdict) + '. Paying clients are rare – a fair niche-vs-niche answer needs about 300 contacted per niche, with the niches sending at the same time.</p>';
   }
+  // Results by slice (8 Dec): all batches together, grouped by what you pick; leads from before the batches stay separate
+  var SLICE_DIMS = [['niche', 'niche'], ['cohort', 'new/running'], ['angle', 'angle'], ['framework', 'framework'], ['lane', 'offer lane'], ['lang', 'language']];
+  function sliceBlock() {
+    var sl = D.slices; if (!sl) return '';
+    var pick = '<span class="s">Group by: ' + SLICE_DIMS.map(function (d) { return '<label><input type="checkbox" data-slice-dim="' + d[0] + '"' + (sl.dims.indexOf(d[0]) >= 0 ? ' checked' : '') + '> ' + d[1] + '</label>'; }).join(' ') + '</span>';
+    var head = '<tr>' + sl.dims.map(function (d) { var x = SLICE_DIMS.filter(function (y) { return y[0] === d; })[0]; return '<th>' + esc(x ? x[1] : d) + '</th>'; }).join('') + '<th>Sent</th><th>Replied</th><th>Interested</th><th>Brief in</th><th>Paid</th><th>€ paid</th><th>€ / 100 sent</th><th>Strength</th></tr>';
+    var row = function (x, cells) { return '<tr>' + cells + '<td>' + x.sent + '</td><td>' + x.replyRate + '%</td><td>' + x.interested + '</td><td>' + x.brief + '</td><td>' + x.paid + '</td><td>' + (x.paidEur ? '€' + x.paidEur : '–') + '</td><td>€' + x.eurPer100 + '</td><td>' + esc(x.strength) + '</td></tr>'; };
+    var body = sl.rows.map(function (x) { return row(x, x.parts.map(function (p) { return '<td>' + esc(p) + '</td>'; }).join('')); }).join('');
+    var bef = sl.before.sent ? row(sl.before, '<td colspan="' + sl.dims.length + '"><i>before batches</i> (old live campaigns – not part of any slice)</td>') : '';
+    return '<h3 style="font-size:13px;margin:14px 0 6px">Results by slice (all batches together)</h3>' + pick + (body || bef ? '<table>' + head + body + bef + '</table>' : '<p class="s muted">No batch emails sent yet.</p>');
+  }
+  document.addEventListener('change', function (e) {
+    if (!e.target.dataset || !e.target.dataset.sliceDim) return;
+    var dims = Array.prototype.slice.call(document.querySelectorAll('[data-slice-dim]')).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.sliceDim; });
+    window.__sliceDims = dims.join(','); load();
+  });
   // A6 facts A–D (6 Dec): server-proven (factsAuto) + nightly run (facts); each letter shows a fact or "checked – nothing found"
   function factsLine(l) {
     var all = [].concat(l.factsAuto || [], l.facts || []);
