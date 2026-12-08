@@ -1,0 +1,58 @@
+// "You're needed" pushes (Rihards 7 Dec 2026, 23:32–23:36): everything goes to the ntfy app, each push says what to do.
+// Run by the hourly cloud sync. Flags in settings.panelPush stop a push from repeating.
+// - one morning list (~08:00 Stockholm, only if something waits): leads to approve, lines to rate, emails waiting for Go,
+//   campaign links missing, a Queue piling up with no open batch
+// - a half reached 100 sent → first real result + the next-test suggestion is ready
+// - the lead finder finds fewer than 3 leads of the focus niche a night, 2 nights in a row
+import { rankOf } from './diagnosis.mjs';
+import { batchName, halfName } from './batches.mjs';
+
+const stockholm = (d) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d);
+  const g = (t) => (p.find((x) => x.type === t) || {}).value; return { day: g('year') + '-' + g('month') + '-' + g('day'), hour: Number(g('hour')) }; };
+
+export function morningList(leads, settings) {
+  const B = (settings.batches || []).filter((b) => b.status !== 'closed');
+  const items = [];
+  const toApprove = leads.filter((l) => l.status === 'found' && l.batch && B.some((b) => b.id === l.batch)).length;
+  if (toApprove) items.push(toApprove + ' lead(s) to approve');
+  const toRate = leads.filter((l) => l.batch && ['found', 'approved'].includes(l.status) && l.personalLineOn && !(l.lineReviews || []).length).length;
+  if (toRate) items.push(toRate + ' personal line(s) to rate');
+  for (const b of B) {
+    if (b.status !== 'open') continue;
+    const ready = (b.angles || []).filter((a) => (b.templates || {})[a] && !(((b.selfCheck || {})[a] || {}).tplFails || []).length);
+    if (!b.goAt && ready.length === (b.angles || []).length) items.push(batchName(b) + ': emails waiting for Go');
+    if (b.goAt) for (const a of b.angles || []) if (!(b.wmCampaign || {})[a]) items.push(batchName(b) + ', angle ' + halfName(b, a) + ': paste the Warmerly campaign link');
+  }
+  const q = {};
+  for (const l of leads) if (l.status === 'queued' && /no open batch/.test(l.queueReason || '')) { const k = (l.nicheGroup || '?') + ' · ' + (l.stage || '?'); q[k] = (q[k] || 0) + 1; }
+  for (const [k, n] of Object.entries(q)) if (n >= 20) items.push(n + ' leads waiting – no open batch for ' + k);
+  return items;
+}
+
+export function panelPushes(leads, settings, runs, now = new Date()) {
+  const out = [], pp = (settings.panelPush = settings.panelPush || {}), t = stockholm(now);
+  // morning list
+  if (t.hour >= 8 && t.hour < 11 && pp.morning !== t.day) {
+    const items = morningList(leads, settings);
+    if (items.length) out.push(['info', '📋 Panel today: ' + items.join(' · ')]);
+    pp.morning = t.day;
+  }
+  // a half reached 100 sent
+  for (const b of settings.batches || []) {
+    if (b.status === 'closed') continue;
+    for (const a of b.angles || []) {
+      const k = b.id + '|' + a, sent = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a) && rankOf(l) >= 1).length;
+      if (sent >= 100 && !pp[k]) { pp[k] = now.toISOString(); out.push(['info', '📊 ' + batchName(b) + ', angle ' + halfName(b, a) + ': 100 sent – first real result ready. Open Batches → Compare; the next-test suggestion is there when both halves have 100.']); }
+    }
+  }
+  // finder: < 3 leads of the focus niche a night, 2 nights in a row
+  const focus = settings.finderFocus;
+  if (focus) {
+    const nightly = (runs || []).filter((r) => r.trigger === 'nightly' && r.niches).sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 2);
+    if (nightly.length === 2 && nightly.every((r) => (r.niches[focus] || 0) < 3) && pp.finderLow !== nightly[0].at) {
+      pp.finderLow = nightly[0].at;
+      out.push(['warn', '🔎 Lead finder: under 3 ' + focus + ' leads a night, 2 nights in a row (' + nightly.map((r) => r.niches[focus] || 0).join(', ') + '). Check the search words or switch the niche in Lead runs.']);
+    }
+  }
+  return out;
+}

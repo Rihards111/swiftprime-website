@@ -1,4 +1,5 @@
 import { lineToSend, reviewBlockedLine, lineSlot } from './lines.mjs';
+import { panelPushes } from './panelpush.mjs';
 import { applyCaps, capsFromBatches } from './winner.mjs';
 import { keywordsFor, finderSkip } from './finder.mjs';
 import { selfCheckOk } from './selfcheck.mjs';
@@ -503,6 +504,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   await step('check 1', () => { for (const t of runCheck1(snap, settings.batches, settings)) alerts.push(['warn', t]); });
   await step('check 4', () => { for (const t of runCheck4(leads, settings.batches)) alerts.push(['warn', t]); });
   await step('check 5', () => { for (const t of runCheck5(leads, settings.batches)) alerts.push(['warn', t]); });   // D6: reply reasons per batch half   // D5: personal-line reviews per batch half   // D3: deliverability per batch half → panel + ntfy   // D2: list quality per batch half → panel + ntfy
+  await step('panel pushes', async () => { for (const x of panelPushes(leads, settings, await readJSON('runs', []))) alerts.push(x); });   // 8 Dec: you're-needed pushes to ntfy
   if (!stopped) {
     if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts, settings));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));
@@ -525,7 +527,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
     await writeJSON('leads', fresh);
   }
   const fs2 = await readJSON('settings', {});
-  for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone', 'wm429Streak']) if (settings[k] !== undefined) fs2[k] = settings[k];
+  for (const k of ['wmBalanceDone', 'wmBalance', 'finderDay', 'holidayPaused', 'holidayDone', 'wm429Streak', 'panelPush']) if (settings[k] !== undefined) fs2[k] = settings[k];
   for (const b of settings.batches || []) { const f = (fs2.batches || []).find((x) => x.id === b.id); if (f && b.check0) f.check0 = b.check0; if (f && b.check1) f.check1 = b.check1; if (f && b.check4) f.check4 = b.check4; if (f && b.check5) f.check5 = b.check5; }   // D2 / D3: only the check results
   await writeJSON('settings', fs2);
   const newCodes = Object.keys(links).filter((k) => !linksBefore.has(k));

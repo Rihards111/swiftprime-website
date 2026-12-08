@@ -13,7 +13,7 @@ import { improverQueue } from './lib/improver.mjs';
 import { byNiche } from './lib/niches.mjs';
 import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
 import { supplyBySource } from './lib/supply.mjs';
-import { routeLeads } from './lib/batches.mjs';
+import { routeLeads, batchName } from './lib/batches.mjs';
 import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
 import { laneOfHalf, laneFollowups } from './lib/lanes.mjs';
 import { reviewLine, lineExamples } from './lib/linereview.mjs';
@@ -227,7 +227,7 @@ async function applyActions(actions, who) {
         const b = (settings.batches || []).find((x) => x.id === a.id);
         if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') {
           b.status = a.status; b[a.status + 'At'] = new Date().toISOString();
-          if (a.status === 'closed') { settings.lessons = settings.lessons || []; settings.lessons.push(...lessonCards(b, leads, settings)); }   // Lesson memory (A)
+          if (a.status === 'closed') { settings.lessons = settings.lessons || []; const cs = lessonCards(b, leads, settings); settings.lessons.push(...cs); if (cs.length) notifyQueue.push(['info', '📝 ' + batchName(b) + ' closed – ' + cs.length + ' lesson card(s) ready. Add your own line in Batches → Lessons if you want.']); }   // Lesson memory (A)
         }
         break;
       }
@@ -256,6 +256,11 @@ async function applyActions(actions, who) {
           l.status = 'found'; (l.history = l.history || []).push({ s: 'found', at: new Date().toISOString(), by: who === 'task' ? 'task' : 'Rihards', note: 'removed from the live campaign – goes through the batches' }); n++;
         }
         pushResult = { ...(pushResult || {}), released: n }; break;
+      }
+      case 'push': {                              // a scheduled task's push to the ntfy app (topic stays private in the settings)
+        if (who !== 'task') throw new Error('push is for the scheduled tasks');
+        notifyQueue.push([['stop', 'reply', 'warn', 'info'].includes(a.level) ? a.level : 'info', String(a.text || '').slice(0, 1000), a.title ? String(a.title).slice(0, 80) : undefined]);
+        break;
       }
       case 'lessonEdit': {                        // Rihards adds his own line to a lesson card and / or changes its scope
         settings = settings || await readJSON('settings', {});
@@ -309,6 +314,8 @@ async function applyActions(actions, who) {
         const block = goBlockers(b);
         if (block.length) throw new Error('Go blocked: ' + block.join(' · '));
         b.goAt = new Date().toISOString(); b.tested = testedLabel(b);
+        const noLink = (b.angles || []).filter((x) => !(b.wmCampaign || {})[x]);
+        if (noLink.length) notifyQueue.push(['info', '🔗 ' + batchName(b) + ': Go pressed – create the Warmerly campaign(s) and paste the link for angle ' + noLink.join(' and ') + '.']);
         break;
       }
       case 'batchCampaign': {                     // C9: the Warmerly campaign (draft) of one half – its id, set once
