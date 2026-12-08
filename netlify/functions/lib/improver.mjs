@@ -3,7 +3,7 @@
 // it in one answer (rules, structure, the lane's follow-ups, real leads of that half, lessons and Rihards' notes),
 // saves it with tplSave, reads the self-check back, fixes it until it is clean, then pushes "emails ready for Go".
 // The server never writes text itself and never presses Go.
-import { FRAMEWORKS, lineOn } from './frameworks.mjs';
+import { FRAMEWORKS, lineOn, angleOf } from './frameworks.mjs';
 import { MOVES, FORBIDDEN_PAIRS, codesOf, halfLocked } from './selfcheck.mjs';
 import { laneOfHalf, LANES, laneFollowups, FU1_ROWS, fu1RowKey } from './lanes.mjs';
 import { INTRO, INTRO_SHORT } from './wording.mjs';
@@ -41,7 +41,7 @@ export function improverQueue(leads, settings) {
       if (tpl && !fails.length) continue;                             // written and clean → waits for Rihards' Go
       const fw = (b.frameworks || {})[a], lane = laneOfHalf(b, a), lang = b.lang || 'en';
       const pick = (b.angle4Pick || {})[a];
-      const h = { batchId: b.id, batch: batchName(b), angle: a, angleName: ANGLE_NAMES[a], framework: fw, lane, laneName: lane ? LANES[lane].name : null,
+      const h = { batchId: b.id, batch: batchName(b), half: a, angle: angleOf(a), angleName: ANGLE_NAMES[angleOf(a)], framework: fw, lane, laneName: lane ? LANES[lane].name : null,
         niche: b.niche, cohort: b.cohort, lang };
       const half = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a)).slice(0, 6);
       out.push({
@@ -63,10 +63,10 @@ export function improverQueue(leads, settings) {
         fields: ['{{greeting}}', '{{personal_line}}', '{{companyName}}', '{{proof_name}}', '{{example_link}}'],
         subject: 'email 1 needs a subject of max 30 characters; follow-ups are threaded replies (empty subject); batch subject mode: ' + (b.subjectMode || 'not chosen'),
         followups: lang === 'en'
-          ? { given: laneFollowups(lane, a, fw, pick), note: 'English follow-ups are Rihards\' approved texts – send only email 1, the server adds them' }
-          : { given: [], path: FU1_ROWS[fu1RowKey(a, fw, pick)] || (LANES[lane] && LANES[lane].fu1.body), close: LANES[lane] && LANES[lane].fu2.body,
+          ? { given: laneFollowups(lane, angleOf(a), fw, pick), note: 'English follow-ups are Rihards\' approved texts – send only email 1, the server adds them' }
+          : { given: [], path: FU1_ROWS[fu1RowKey(angleOf(a), fw, pick)] || (LANES[lane] && LANES[lane].fu1.body), close: LANES[lane] && LANES[lane].fu2.body,
               note: 'Latvian: write follow-up 1 and 2 yourself, following email 1 and this lane path (same meaning, natural Latvian), no 5+ word phrase repeated from email 1' },
-        leads: half.map((l) => ({ company: l.company, niche: l.niche, stage: l.stage, facts: factLine(l, a), line: (l.personalLines || {})[a] || l.personalLine || '' })),
+        leads: half.map((l) => ({ company: l.company, niche: l.niche, stage: l.stage, facts: factLine(l, angleOf(a)), line: (l.personalLines || {})[angleOf(a)] || l.personalLine || '' })),
         lessons: matchLessons(lessons, h),
         notes: matchLessons(notes, h)
       });

@@ -3,6 +3,9 @@
 // POST /api/data             (logged in)  -> panel actions (status change, reason tag, change log …)
 // POST /api/data?src=task    (x-api-key)  -> the daily cloud task / brief script sends data in
 import { applyAngles } from './lib/angles.mjs';
+import { suggestChallenger, winnerBatch } from './lib/winner.mjs';
+import { angleOf } from './lib/frameworks.mjs';
+import { lineSlot as lineSlotOf } from './lib/lines.mjs';
 import { lessonCards, editNote, scopeFor } from './lib/lessons.mjs';
 import { improverQueue } from './lib/improver.mjs';
 import { byNiche } from './lib/niches.mjs';
@@ -162,7 +165,7 @@ async function applyActions(actions, who) {
         let t = f.id ? byId[f.id] : leads.find((x) => f.email && x.email && x.email.toLowerCase() === f.email.toLowerCase());
         if (!t) { t = { id: f.id || uid(), createdAt: new Date().toISOString(), status: 'found', history: [{ s: 'found', at: new Date().toISOString() }] }; leads.push(t); byId[t.id] = t; }
         const { status, personalLines, ...rest } = f;
-        if (t.personalLinesEdited && t.personalLinesEdited[String(t.batchHalf || t.angle || 1)]) delete rest.personalLine;   // C1: never overwrite Rihards' edit
+        if (t.personalLinesEdited && t.personalLinesEdited[lineSlotOf(t)]) delete rest.personalLine;   // C1: never overwrite Rihards' edit
         Object.assign(t, rest);
         mergeLines(t, personalLines); syncLine(t);
         if (rest.facts || rest.factsAuto) applyAngles(t);   // B2 angle points (6 Dec) – recounted whenever facts arrive
@@ -226,6 +229,21 @@ async function applyActions(actions, who) {
         }
         break;
       }
+      case 'winnerOpen': {                        // Winner lane: close the tested batch (lesson cards) and open champion vs one-part challenger
+        settings = settings || await readJSON('settings', {});
+        const from = (settings.batches || []).find((x) => x.id === a.fromId);
+        if (!from) throw new Error('no such batch');
+        const champ = Number(a.champion), ch = a.challenger || {};
+        if (!(from.angles || []).map(String).includes(String(champ))) throw new Error('the champion must be one of the batch halves');
+        const chA = angleOf(ch.angle);
+        if (![1, 2, 3, 4].includes(chA) || !FRAMEWORKS[chA].includes(ch.framework)) throw new Error('challenger framework must be one of: ' + (FRAMEWORKS[chA] || []).join(', '));
+        if (chA === angleOf(champ) && ch.framework === (from.frameworks || {})[champ] && !(ch.framework === 'Social Proof / Direct Question' && ch.pick)) throw new Error('the challenger must change one part');
+        if (from.status !== 'closed') { from.status = 'closed'; from.closedAt = new Date().toISOString(); settings.lessons = settings.lessons || []; settings.lessons.push(...lessonCards(from, leads, settings)); }
+        const nb = winnerBatch(from, champ, ch, a.share ? Math.min(0.5, Math.max(0.05, Number(a.share))) : null, uid);
+        if ((settings.batches || []).some((b) => b.status !== 'closed' && b.niche === nb.niche && b.cohort === nb.cohort && (b.lang || 'en') === nb.lang)) throw new Error('a batch for this niche, cohort and language is already open – close it first');
+        settings.batches.push(nb);
+        break;
+      }
       case 'lessonEdit': {                        // Rihards adds his own line to a lesson card and / or changes its scope
         settings = settings || await readJSON('settings', {});
         const list = a.kind === 'note' ? (settings.tplNotes || []) : (settings.lessons || []);
@@ -245,7 +263,7 @@ async function applyActions(actions, who) {
       case 'lineReview': {                        // D5: Good / Generic / Wrong on a personal line (+ note)
         const l = leads.find((x) => x.id === a.id);
         if (!l) throw new Error('no such lead');
-        reviewLine(l, a.angle || l.batchHalf || l.angle || 1, String(a.verdict || '').toLowerCase(), a.note, who === 'task' ? 'task' : 'Rihards');
+        reviewLine(l, a.angle || lineSlotOf(l), String(a.verdict || '').toLowerCase(), a.note, who === 'task' ? 'task' : 'Rihards');
         break;
       }
       case 'tplSave': {                           // C9: the Improver (or Rihards) saves the template of one half – email 1 + follow-ups 1–2
@@ -257,7 +275,7 @@ async function applyActions(actions, who) {
         if (!emails.length) throw new Error('template has no emails');
         // Rihards 19:42: follow-ups come from the half's offer lane – filled in when the writer sends only email 1
         const lane = laneOfHalf(b, ang);
-        if (lane && !emails.some((e) => e.step === 'fu1' || e.step === 'fu2') && (b.lang || 'en') === 'en') emails = [...emails, ...laneFollowups(lane, ang, (b.frameworks || {})[ang], (b.angle4Pick || {})[ang])];
+        if (lane && !emails.some((e) => e.step === 'fu1' || e.step === 'fu2') && (b.lang || 'en') === 'en') emails = [...emails, ...laneFollowups(lane, angleOf(ang), (b.frameworks || {})[ang], (b.angle4Pick || {})[ang])];
         // Lesson memory (B): Rihards' "why I changed it" note, with the old and new email 1
         if (a.note && String(a.note).trim()) {
           const old1 = (((b.templates || {})[ang] || {}).emails || []).find((e) => e.step === 'email1'), new1 = emails.find((e) => e.step === 'email1');
@@ -458,6 +476,20 @@ async function runTest(kind) {
   return res;
 }
 
+// Winner lane suggestion per batch: the half with the higher reply rate is the champion (Rihards picks in the panel)
+function challengeFor(leads, settings) {
+  const out = {};
+  for (const b of (settings && settings.batches) || []) {
+    if (b.status === 'closed' || (b.angles || []).length !== 2) continue;
+    const r = (k) => { const m = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(k)); const sent = m.filter((l) => !['found', 'approved', 'queued', 'bad_lead', 'on_hold'].includes(l.status)).length; return { k, sent, rate: sent ? m.filter((l) => (l.replies || []).length).length / sent : 0 }; };
+    const [x, y] = b.angles.map(r), champ = x.rate >= y.rate ? x : y;
+    if (Math.min(x.sent, y.sent) < 100) { out[b.id] = { ready: false, sent: [x.sent, y.sent] }; continue; }
+    out[b.id] = { ready: true, champion: champ.k, suggestion: suggestChallenger({ leads, lessons: settings.lessons || [], niche: b.niche, cohort: b.cohort, lang: b.lang || 'en',
+      champion: { angle: champ.k, framework: (b.frameworks || {})[champ.k], pick: (b.angle4Pick || {})[champ.k] } }) };
+  }
+  return out;
+}
+
 export default async (req) => {
   const url = new URL(req.url);
   const task = url.searchParams.get('src') === 'task';
@@ -559,7 +591,7 @@ export default async (req) => {
   const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), challenge: challengeFor(leadsNow, settings), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };

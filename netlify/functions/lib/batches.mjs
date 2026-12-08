@@ -1,5 +1,5 @@
 import { proofFor } from './proof.mjs';
-import { lineOn, DEFAULT_FRAMEWORK } from './frameworks.mjs';
+import { lineOn, DEFAULT_FRAMEWORK, angleOf } from './frameworks.mjs';
 import { syncLine, hasLine } from './lines.mjs';
 import { laneOfHalf } from './lanes.mjs';
 // B1 batches + B3 Queue (Rihards, 6 Dec 2026).
@@ -14,8 +14,10 @@ export const QUEUE_MAX_DAYS = 90;
 const ROUTABLE = new Set(['found', 'queued']);
 const iso = (t) => new Date(t).toISOString();
 
+// a half's name: its angle, plus the framework when both halves have the same angle (framework round)
+export const halfName = (b, k) => String(angleOf(k)) + ((b.angles || []).filter((x) => angleOf(x) === angleOf(k)).length > 1 ? ' (' + ((b.frameworks || {})[k] || '') + ')' : '');
 export function batchName(b) {
-  return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + ' · angle ' + b.angles[0] + ' vs ' + b.angles[1];
+  return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + halfName(b, b.angles[0]) + ' vs ' + halfName(b, b.angles[1]);
 }
 
 function setStatus(lead, status, note, now) {
@@ -29,7 +31,7 @@ function queue(lead, reason, days, now) {
   const changed = lead.queueReason !== reason;
   lead.queueReason = reason;
   if (changed || !lead.recheckAt || Date.parse(lead.recheckAt) < now) lead.recheckAt = iso(now + days * DAY);
-  delete lead.batch; delete lead.batchHalf; delete lead.framework; delete lead.personalLineOn;
+  delete lead.batch; delete lead.batchHalf; delete lead.framework; delete lead.personalLineOn; delete lead.batchAngle; delete lead.lane;
   setStatus(lead, 'queued', reason, now);
 }
 
@@ -61,24 +63,24 @@ export function routeLeads(leads, batches, now = Date.now()) {
     else if (!l.stage) queue(l, 'new / running not proven yet', 21, now);
     else {
       syncLine(l);                                                 // C1: older leads get their line in slot 1
-      const fwOf = (b, a) => (b.frameworks || {})[a] || DEFAULT_FRAMEWORK[a];
+      const fwOf = (b, a) => (b.frameworks || {})[a] || DEFAULT_FRAMEWORK[angleOf(a)];
       // C2: a test angle needs a personal line only if its framework sends one
       // Guardrail 1 (Rihards 8 Dec 2026, 12:27): a lead that may not get the 48h concept offer (big producer) never goes
       // into a Lane 1 half; it can take the batch's other half if that one is not Lane 1, otherwise it waits in the Queue.
       const allowed = (b) => b.angles.filter((a) => !(noLane1(l) && laneOfHalf(b, a) === 1));
-      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && (b.lang || 'en') === (l.country === 'LV' ? 'lv' : 'en') && b.angles.every((a) => (l.angleScores[a] || 0) >= 2 && (!lineOn(fwOf(b, a)) || hasLine(l, a))) && allowed(b).length);
+      const fit = open.find((b) => b.niche === l.nicheGroup && b.cohort === l.stage && (b.lang || 'en') === (l.country === 'LV' ? 'lv' : 'en') && b.angles.every((a) => (l.angleScores[angleOf(a)] || 0) >= 2 && (!lineOn(fwOf(b, a)) || hasLine(l, angleOf(a)))) && allowed(b).length);
       if (fit) {
         const ok = allowed(fit), [a, b] = fit.angles, na = half[fit.id + '|' + a] || 0, nb = half[fit.id + '|' + b] || 0;
         l.batch = fit.id; l.batchHalf = ok.length === 1 ? ok[0] : (na <= nb ? a : b); half[fit.id + '|' + l.batchHalf] = (half[fit.id + '|' + l.batchHalf] || 0) + 1;
         delete l.queueReason; delete l.recheckAt; delete l.queuedAt;
         syncLine(l);                                               // C1: the half's angle decides which personal line is sent
-        l.framework = fwOf(fit, l.batchHalf); l.personalLineOn = lineOn(l.framework);
+        l.framework = fwOf(fit, l.batchHalf); l.personalLineOn = lineOn(l.framework); l.batchAngle = angleOf(l.batchHalf); l.lane = laneOfHalf(fit, l.batchHalf);   // slice data: lane saved on the lead (8 Dec)
         l.proof = proofFor(l.nicheGroup);                           // C3: niche-matched sample; the tracked example link points to it
         if (!l.exampleCode) l.exampleUrl = l.proof.url;   // C2: OFF = the line is not sent (it stays stored)
-        setStatus(l, 'found', 'batch ' + batchName(fit) + ' – angle ' + l.batchHalf + ' half', now);
+        setStatus(l, 'found', 'batch ' + batchName(fit) + ' – angle ' + halfName(fit, l.batchHalf) + ' half', now);
       } else {
         const same = open.filter((b) => b.niche === l.nicheGroup && b.cohort === l.stage);
-        const lane1Only = same.some((b) => b.angles.every((a) => (l.angleScores[a] || 0) >= 2) && !allowed(b).length);
+        const lane1Only = same.some((b) => b.angles.every((a) => (l.angleScores[angleOf(a)] || 0) >= 2) && !allowed(b).length);
         if (lane1Only) queue(l, 'big producer – no 48-hour concept offer, and every open half for it is Lane 1', 21, now);
         else queue(l, same.length ? 'waiting for a batch with angle ' + (l.angle || '?') + ' (needs 2+ points in both test angles, and a personal line where the framework uses one)' : 'no open batch for ' + l.nicheGroup + ' · ' + l.stage, 21, now);
       }

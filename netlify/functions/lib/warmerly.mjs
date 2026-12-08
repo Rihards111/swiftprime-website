@@ -1,4 +1,5 @@
 import { lineToSend, reviewBlockedLine, lineSlot } from './lines.mjs';
+import { applyCaps, capsFromBatches } from './winner.mjs';
 import { keywordsFor, finderSkip } from './finder.mjs';
 import { selfCheckOk } from './selfcheck.mjs';
 import { batchName } from './batches.mjs';
@@ -475,6 +476,9 @@ async function dailyBalance(snap, settings, log, force = false) {
   const plan = splitPlan(snap, nextSendingDay(now));
   if (!plan) return null;
   if (!force && settings.wmBalanceDone === plan.date) return null;
+  // 20 % rule (8 Dec 2026): a lane with a share (the losing cohort) is capped; the rest goes to the other campaigns of that side
+  const sideOf = Object.fromEntries(Object.entries(snap.campaigns || {}).map(([id, c]) => [id, c.side]));
+  plan.limits = applyCaps(plan.limits, { LV: plan.lv, EN: plan.en }, sideOf, capsFromBatches(settings.batches));
   const changed = [];
   for (const [id, n] of Object.entries(plan.limits)) {
     const cur = snap.campaigns[id] && snap.campaigns[id].settings && snap.campaigns[id].settings.dailyLimit;

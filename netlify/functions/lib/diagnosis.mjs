@@ -75,7 +75,7 @@ export function diagnose(b, angle, leads, snap, settings = {}, dataCheck = null,
   out.funnel = funnel(leads); out.leak = leakOf(out.funnel); out.emails = perEmail(leads);
   if (out.leak && LEAK_FIX[out.leak.step]) return { ...out, stop: 'leak', conclusion: 'The leak is after the reply – ' + out.leak.step + ' ' + pct(out.leak.rate) + ' (target ' + pct(out.leak.target) + '). Fix ' + LEAK_FIX[out.leak.step] + ', not the email.' };
   if (!out.leak) return { ...out, conclusion: 'No step is below its target – nothing to fix this week.' };
-  const c0 = check0(leads), c1 = check1(snap, b, c0, settings, now), c4 = check4(leads, angle), c5 = check5(leads);
+  const c0 = check0(leads), c1 = check1(snap, b, c0, settings, now), c4 = check4(leads, Number(angle) > 4 ? Number(angle) % 10 : Number(angle)), c5 = check5(leads);
   const list = [
     [0, c0.status, c0.status === 'fail' ? 'list bounces ' + pct(c0.rate) + (c0.worstSource ? ', worst source ' + c0.worstSource : '') : c0.status === 'pass' ? 'list bounces ' + pct(c0.rate) : 'from 30 sends'],
     [1, c1.status, c1.status === 'fail' ? c1.fails.join('; ') : c1.note || ''],

@@ -387,7 +387,9 @@
     2: ['BAB', 'Mix 7 (BAB + Value-First)', 'Mix 8 (BAB + Social Proof)', 'Mix 9 (BAB + Direct Question)'],
     3: ['Value-First', 'Mix 4 (AIDA + Value-First)'], 4: ['Social Proof / Direct Question', 'Mix 5 (AIDA + Social Proof)', 'Mix 6 (AIDA + Direct Question)'] };
   function lineOnFw(f) { return /^(BAB|Value-First)$|^Mix \d+ \(BAB\b/.test(String(f || '')); }   // same rule as lib/frameworks.mjs (19:55)
-  function fwOf(b, a) { return (b.frameworks || {})[a] || FW[a][0]; }
+  function angOf(k) { var n = +k; return n > 4 ? n % 10 : n; }   // winner lane: a framework-round half key (e.g. 11) → its angle
+  function hName(b, k) { var same = (b.angles || []).filter(function (x) { return angOf(x) === angOf(k); }).length > 1; return angOf(k) + (same ? ' (' + ((b.frameworks || {})[k] || '') + ')' : ''); }
+  function fwOf(b, a) { return (b.frameworks || {})[a] || FW[angOf(a)][0]; }
   var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
   function batches() { return ((D.settings || {}).batches || []); }
   function batchById(id) { return batches().filter(function (b) { return b.id === id; })[0]; }
@@ -421,7 +423,7 @@
         var COLS = ['sent', 'answered', 'yes', 'no', 'later', 'stop', 'bounced'], ROWS = [['email1', 'Email 1'], ['fu1', 'Follow-up 1'], ['fu2', 'Follow-up 2'], ['total', 'Total (leads)']];
         var ms = b.angles.map(function (a) { return SPCompare.matrix(D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); }), sentStep); });
         var tbl = b.angles.map(function (a, i) {
-          return '<td style="vertical-align:top"><b>Angle ' + a + ' half</b><table><tr><th></th>' + COLS.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>' +
+          return '<td style="vertical-align:top"><b>Angle ' + hName(b, a) + ' half</b><table><tr><th></th>' + COLS.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>' +
             ROWS.map(function (r) { return '<tr><td>' + r[1] + '</td>' + COLS.map(function (c) { var n = ms[i][r[0]][c].length; return '<td>' + (n ? '<a href="#" data-cmp="' + esc(b.id) + '|' + a + '|' + r[0] + '|' + c + '">' + n + '</a>' : '0') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></td>';
         }).join('');
         var v = SPCompare.verdict(ms[0], ms[1], 'angle ' + b.angles[0], 'angle ' + b.angles[1]);
@@ -431,10 +433,10 @@
       function diagBlock(b) {      // D7: the weekly diagnosis per half – the Improver's input
         var d = b.diagnosis || {};
         var cols = b.angles.map(function (a) {
-          var x = d[a]; if (!x) return '<td style="vertical-align:top"><b>Angle ' + a + ' half</b><p class="s muted">No diagnosis yet – it runs on Fridays.</p></td>';
+          var x = d[a]; if (!x) return '<td style="vertical-align:top"><b>Angle ' + hName(b, a) + ' half</b><p class="s muted">No diagnosis yet – it runs on Fridays.</p></td>';
           var em = x.emails ? '<table><tr><th>Email</th><th>sent</th><th>answered</th><th>yes</th><th>no</th><th>later</th><th>stop</th><th>reply %</th><th>yes %</th></tr>' + ['email1', 'fu1', 'fu2'].map(function (k) { var e = x.emails[k]; return '<tr' + (x.email === k ? ' style="font-weight:600"' : '') + '><td>' + k + '</td><td>' + e.sent + '</td><td>' + e.answered + '</td><td>' + e.yes + '</td><td>' + e.no + '</td><td>' + e.later + '</td><td>' + e.stop + '</td><td>' + (pct(e.answered, e.sent) || 0) + '%</td><td>' + (pct(e.yes, e.sent) || 0) + '%</td></tr>'; }).join('') + '</table>' : '';
           var ch = (x.checks || []).map(function (c) { var cls = c.status === 'fail' || (c.n === 1 && c.status === 'not-proven') ? 'v-bad' : c.status === 'pass' || c.status === 'pick' ? 'v-ok' : 'v-wait'; return '<li class="' + cls + '">' + c.n + ' ' + esc(c.name) + ': ' + esc(c.status) + (c.text ? ' – ' + esc(c.text) : '') + (x.stop === c.n ? ' ⟵ stop' : '') + '</li>'; }).join('');
-          return '<td style="vertical-align:top"><b>Angle ' + a + ' half</b> <span class="s muted">' + esc(String(x.at).slice(0, 16).replace('T', ' ')) + (x.dataCheck ? ' · data check ' + (x.dataCheck.ok ? 'OK' : 'FAILED') : '') + '</span>' +
+          return '<td style="vertical-align:top"><b>Angle ' + hName(b, a) + ' half</b> <span class="s muted">' + esc(String(x.at).slice(0, 16).replace('T', ' ')) + (x.dataCheck ? ' · data check ' + (x.dataCheck.ok ? 'OK' : 'FAILED') : '') + '</span>' +
             (x.leak ? '<div class="s">Leak: ' + esc(x.leak.step) + ' ' + Math.round(x.leak.rate * 1000) / 10 + '% (target ' + Math.round(x.leak.target * 100) + '%)</div>' : '') +
             (ch ? '<ul class="s">' + ch + '</ul>' : '') + em + '<p class="s"><b>' + esc(x.conclusion) + '</b></p></td>';
         }).join('');
@@ -455,7 +457,7 @@
           }).join('') : '<p class="s muted">Not written yet.</p>';
           var camp = (b.wmCampaign || {})[a];
           var ln = laneP(b, a);
-          return '<td style="vertical-align:top;width:50%"><b>Angle ' + a + ' ' + ANGLE_NAME[a] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
+          return '<td style="vertical-align:top;width:50%"><b>Angle ' + hName(b, a) + ' ' + ANGLE_NAME[angOf(a)] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
             (em.length && !locked ? '<div class="s" style="margin-top:6px">Why I changed it (optional) <input data-note="' + esc(b.id) + '|' + a + '" size="34" placeholder="what felt wrong · how it should feel · why"> for ' + scopeSel('data-note-scope="' + esc(b.id) + '|' + a + '"', 'framework') + '</div><div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button></div>' : '') +
             lessonsFor(b, a) +
             '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="paste the campaign link" size="22"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
@@ -480,6 +482,20 @@
           return '<div style="margin:4px 0">' + (x.result ? '<b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '')) + '</b> – ' + esc(x.verdict) + '; ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your notes: ' + esc(x.notes.join(' · ')) : '') + (x.own ? '<br>Your lesson: ' + esc(x.own) : '')
             : 'Your note (' + esc(x.batch + ', angle ' + x.angle) + '): ' + esc(x.text)) + ' <span class="muted">[' + esc(x.scopeKind || '') + ']</span></div>';
         }).join('') + '</details>';
+      }
+      function nextBlock(b) {        // Winner lane: champion keeps sending, the other half changes ONE part (suggestion + reason; you pick)
+        var c = (D.challenge || {})[b.id]; if (!c) return '';
+        if (!c.ready) return '<p class="s muted" style="margin-top:6px">Next test: suggested once both halves have 100 sent (' + c.sent.join(' / ') + ').</p>';
+        var sg = c.suggestion || {}, key = esc(b.id);
+        var chAng = sg.angle || angOf(c.champion), fwList = FW[chAng] || [];
+        return '<details class="s" style="margin-top:6px" open><summary><b>Next test (winner lane)</b></summary>' +
+          'Champion (keeps sending): <select data-win-champ="' + key + '">' + b.angles.map(function (a) { return '<option value="' + a + '"' + (String(a) === String(c.champion) ? ' selected' : '') + '>angle ' + hName(b, a) + ' · ' + esc(fwOf(b, a)) + '</option>'; }).join('') + '</select><br>' +
+          (sg.type ? 'Suggested challenger (' + esc(sg.type) + ' round): <b>angle ' + sg.angle + ' · ' + esc(sg.framework || '') + (sg.pick ? ' (' + esc(sg.pick) + ')' : '') + '</b><br><span class="muted">Why: ' + esc(sg.reason) + '</span><br>'
+            : '<span class="muted">' + esc(sg.reason || 'no suggestion') + '</span><br>') +
+          'Challenger: angle <select data-win-angle="' + key + '">' + [1, 2, 3, 4].map(function (a) { return '<option' + (a === chAng ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select> ' +
+          'framework <select data-win-fw="' + key + '">' + fwList.map(function (f) { return '<option' + (f === sg.framework ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select> ' +
+          '<label><input type="checkbox" data-win-share="' + key + '"> losing new/running lane – up to 20% of daily sends</label><br>' +
+          '<button type="button" class="btn small" data-win-open="' + key + '">Close this batch and open the winner lane</button></details>';
       }
       function lessonsList() {       // every lesson card, with your own line and the scope you can change
         var L = ((D.settings || {}).lessons || []).slice().reverse();
@@ -523,12 +539,12 @@
         var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
         var wait = mine.filter(function (l) { return l.status === 'found'; }).length, appr = mine.filter(function (l) { return l.status !== 'found' && l.status !== 'rejected'; }).length;
         var sent = mine.filter(function (l) { return reached(l, 'sent'); }).length, rep = mine.filter(function (l) { return reached(l, 'replied'); }).length;
-        return '<tr><td>Angle ' + a + ' ' + ANGLE_NAME[a] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + bounceNote(b, a) + delivNote(b, a) + reviewNote(b, a) + reasonNote(b, a) + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
+        return '<tr><td>Angle ' + hName(b, a) + ' ' + ANGLE_NAME[angOf(a)] + '<br><span class="s muted">' + esc(fwOf(b, a)) + ' · personal line ' + (lineOnFw(fwOf(b, a)) ? 'ON' : 'OFF') + '</span>' + bounceNote(b, a) + delivNote(b, a) + reviewNote(b, a) + reasonNote(b, a) + tplNote(b, a) + '</td><td>' + wait + '</td><td>' + appr + '</td><td>' + sent + '</td><td>' + rep + (sent ? ' <span class="muted">(' + pct(rep, sent) + '%)</span>' : '') + '</td><td>' + appr + ' / ' + b.size + '</td></tr>';
       }).join('');
       var waiting = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'found'; }).length;
       return '<div class="item" style="display:block"><div class="t"><button type="button" class="btn small light" data-batch-show="' + esc(b.id) + '">' + esc(batchLabel(b)) + ' – ' + waiting + ' to approve</button> <span class="s">' + (b.status === 'paused' ? '⏸ paused' : '▶ open') + ' since ' + esc(String(b.openedAt).slice(0, 10)) + '</span> ' +
         '<button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="' + (b.status === 'paused' ? 'open' : 'paused') + '">' + (b.status === 'paused' ? 'Resume' : 'Pause') + '</button> <button type="button" class="btn small ghost" data-batch-set="' + esc(b.id) + '" data-to="closed">Close</button></div>' +
-        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table>' + compareBlock(b) + diagBlock(b) + tplBlock(b) + '</div>';
+        '<table><tr><th>Half</th><th>To approve</th><th>Approved</th><th>Sent</th><th>Replies</th><th>Progress</th></tr>' + rows + '</table>' + compareBlock(b) + diagBlock(b) + tplBlock(b) + nextBlock(b) + '</div>';
     }).join('') : '<p class="empty">No batch open – new leads go to “Leads to approve” as before. Open a batch when the Improver\'s email for it is ready.</p>';
     // Queue summary, grouped by reason; click to see the leads
     var q = D.leads.filter(function (l) { return l.status === 'queued' || isUnclear(l); }), by = {};
@@ -593,6 +609,8 @@
     if (t.dataset.review) { var nt = document.querySelector('[data-review-note="' + t.dataset.review + '"]'); act([{ type: 'lineReview', id: t.dataset.review, angle: +t.dataset.angle, verdict: t.dataset.verdict, note: nt ? nt.value.trim() : '' }], t.dataset.verdict === 'good' ? 'Marked good' : 'Marked ' + t.dataset.verdict + ' – blocked until rewritten'); }
     if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) { var nk = bb.id + '|' + t.dataset.angle, nIn = document.querySelector('[data-note="' + nk + '"]'), nSc = document.querySelector('[data-note-scope="' + nk + '"]');
       act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards', note: nIn ? nIn.value : '', scopeKind: nSc ? nSc.value : '' }], 'Saved – checked again; press Go when it is clean'); } }
+    if (t.dataset.winOpen) { var wid = t.dataset.winOpen, q = function (n) { return document.querySelector('[data-' + n + '="' + wid + '"]'); };
+      act([{ type: 'winnerOpen', fromId: wid, champion: +q('win-champ').value, challenger: { angle: +q('win-angle').value, framework: q('win-fw').value }, share: q('win-share').checked ? 0.2 : null }], 'Batch closed (lesson cards made) – winner lane opened'); }
     if (t.dataset.lessonSave) { var li = t.dataset.lessonSave, own = document.querySelector('[data-lesson-own="' + li + '"]'), sc = document.querySelector('[data-lesson-scope="' + li + '"]');
       act([{ type: 'lessonEdit', id: li, own: own ? own.value : '', scopeKind: sc ? sc.value : '' }], 'Lesson saved'); }
     if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }
@@ -740,6 +758,10 @@
     }).join('') + '</table>' : '<p class="empty">No runs logged yet. Each nightly run (04:37) and each “Start lead search now” adds a line here.</p>');
     var b = $('#start-run'); if (b) b.title = D.canStartRun ? 'Starts a lead search in the cloud (10–30 min)' : 'Opens the lead search in Claude – click Run now there';
   }
+  document.addEventListener('change', function (e) {
+    if (!e.target.dataset || !e.target.dataset.winAngle) return;
+    var f = document.querySelector('[data-win-fw="' + e.target.dataset.winAngle + '"]'); if (f) f.innerHTML = (FW[+e.target.value] || []).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+  });
   document.addEventListener('change', function (e) {
     if (e.target.id !== 'finder-focus') return;
     api('POST', { actions: [{ type: 'settings', settings: { finderFocus: e.target.value } }] }).then(load).then(function () { toast('Lead finder: ' + (e.target.value || 'both niches')); });

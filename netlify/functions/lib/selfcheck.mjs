@@ -6,7 +6,7 @@
 // body = what is counted (sign-off, legal footer and the email-1 P.S. are separate and not counted).
 // parts = one label per sentence of the template body: which framework move each sentence is. Neutral labels
 // (greeting, personal, intro, cta, signoff) belong to every framework.
-import { FRAMEWORKS, lineOn } from './frameworks.mjs';
+import { FRAMEWORKS, lineOn, angleOf } from './frameworks.mjs';
 import { hasLine } from './lines.mjs';
 import { checkEmail } from './wording.mjs';
 import { laneOfHalf } from './lanes.mjs';
@@ -197,7 +197,7 @@ export function runSelfCheck(leads, batches) {
     for (const a of b.angles || []) {
       const fw = (b.frameworks || {})[a], mine = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a) && l.status !== 'contacted');
       if (fw === 'Social Proof / Direct Question' && !(b.angle4Pick || {})[a]) { b.selfCheck[a] = { tplFails: ['angle 4: choose Social Proof or Direct Question for this half'], at: new Date().toISOString() }; for (const l of mine) l.selfCheck = { fails: b.selfCheck[a].tplFails }; continue; }
-      const r = checkHalf((b.templates || {})[a], fw, a, mine, laneOfHalf(b, a));
+      const r = checkHalf((b.templates || {})[a], fw, angleOf(a), mine, laneOfHalf(b, a));
       b.selfCheck[a] = { tplFails: r.tplFails, at: new Date().toISOString() };
       for (const l of mine) l.selfCheck = { fails: [...r.tplFails, ...(r.leadFails[l.id] || [])] };
     }

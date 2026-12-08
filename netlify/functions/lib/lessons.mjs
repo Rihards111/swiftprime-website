@@ -7,7 +7,7 @@
 // principle and never copies the example word for word.
 import { rankOf } from './diagnosis.mjs';
 import { laneOfHalf } from './lanes.mjs';
-import { lineOn } from './frameworks.mjs';
+import { lineOn, angleOf } from './frameworks.mjs';
 import { batchName } from './batches.mjs';
 
 export const SCOPE_KINDS = ['general', 'angle', 'framework', 'offer', 'personal line', 'niche + new/running'];
@@ -15,7 +15,7 @@ const tier = (n) => (n < 30 ? 'too early' : n < 100 ? 'early signal' : n < 380 ?
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export function halfOf(b, a) {
-  return { batchId: b.id, batch: batchName(b), angle: Number(a), framework: (b.frameworks || {})[a], lane: laneOfHalf(b, a), niche: b.niche, cohort: b.cohort, lang: b.lang || 'en' };
+  return { batchId: b.id, batch: batchName(b), half: Number(a), angle: angleOf(a), framework: (b.frameworks || {})[a], lane: laneOfHalf(b, a), niche: b.niche, cohort: b.cohort, lang: b.lang || 'en' };
 }
 
 // a chosen scope kind → the scope object stored with the note / card
@@ -55,7 +55,7 @@ function resultOf(leads) {
 
 // one card per half of a batch that has just closed (never twice for the same half)
 export function lessonCards(b, leads, settings, now = new Date().toISOString()) {
-  const have = new Set((settings.lessons || []).map((x) => x.batchId + '|' + x.angle));
+  const have = new Set((settings.lessons || []).map((x) => x.batchId + '|' + (x.half != null ? x.half : x.angle)));
   const res = {}, cards = [];
   for (const a of b.angles || []) res[a] = resultOf(leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a)));
   for (const a of b.angles || []) {
@@ -72,7 +72,7 @@ export function lessonCards(b, leads, settings, now = new Date().toISOString()) 
       id: uid(), at: now, ...h, personalLine: lineOn(h.framework) ? 'ON' : 'OFF',
       result: r, replyRate: Math.round(rate(r) * 1000) / 10, vs: o ? { angle: other, replyRate: Math.round(rate(o) * 1000) / 10 } : null, verdict,
       diagnosis: diag ? diag.conclusion : 'no diagnosis yet',
-      notes: (settings.tplNotes || []).filter((n) => n.batchId === b.id && String(n.angle) === String(a)).map((n) => n.text),
+      notes: (settings.tplNotes || []).filter((n) => n.batchId === b.id && String(n.half != null ? n.half : n.angle) === String(a)).map((n) => n.text),
       scopeKind: sug.kind, scopeWhy: sug.why, scope: scopeFor(sug.kind, h), own: ''
     });
   }

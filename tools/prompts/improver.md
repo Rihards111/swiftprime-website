@@ -11,7 +11,7 @@ KEY: read Google Doc 1ktIys-flPp9croTcVz0qf-RWV5WJpFOf3Ydg7ux1SJg with the Googl
 1) GET https://swiftprimedesign.com/api/data?src=task&improver=1 with header x-api-key: <key> → {needs: [...]}. If needs is empty: stop, send nothing.
 
 2) For each item (one batch half) write the email. Everything you need is in the item:
-- batch, angle + angleName, framework, lane + laneName, niche, cohort (new / running), lang (en / lv).
+- batch, half (the key of this half – use it as "angle" when saving), angle + angleName, framework, lane + laneName, niche, cohort (new / running), lang (en / lv).
 - structure: the framework's codes and their moves (e.g. PAS: problem → agitate → solve). Email 1 must contain every move of the framework (a mix: the moves of both parts; pure angle 4: only the move named in pureAngle4). Never a move from another framework, never a forbidden pair.
 - personalLine: ON = email 1 has {{personal_line}} as its own sentence; OFF = no {{personal_line}} anywhere.
 - words: email 1 word range (the counted body, without sign-off and footer), follow-up ranges.
@@ -24,7 +24,7 @@ KEY: read Google Doc 1ktIys-flPp9croTcVz0qf-RWV5WJpFOf3Ydg7ux1SJg with the Googl
 - current + selfCheckFails: if the half already has an email that failed the self-check, fix exactly what the failures name and keep the rest.
 Rules that always apply: one clear offer = the lane's offer; observe, never criticise their current design; no claims about their sales, customers or problems; no "free", no "unasked"; the sample is never called a client or a case study; calm and respectful, never pushy.
 
-3) Save each half: POST https://swiftprimedesign.com/api/data?src=task (same header) {"actions":[{"type":"tplSave","id":<batchId>,"angle":<angle>,"by":"Improver","template":{"emails":[{"step":"email1","subject":"…","body":"…","parts":[one label per sentence of body]} (+ fu1, fu2 for Latvian)]}}]}. parts labels: a framework move as "CODE:move" (e.g. "PAS:problem", "VF:value") or a neutral label (greeting, personal, intro, cta, signoff, sample, detail); {{greeting}} and {{personal_line}} each count as one sentence.
+3) Save each half: POST https://swiftprimedesign.com/api/data?src=task (same header) {"actions":[{"type":"tplSave","id":<batchId>,"angle":<half>,"by":"Improver","template":{"emails":[{"step":"email1","subject":"…","body":"…","parts":[one label per sentence of body]} (+ fu1, fu2 for Latvian)]}}]}. parts labels: a framework move as "CODE:move" (e.g. "PAS:problem", "VF:value") or a neutral label (greeting, personal, intro, cta, signoff, sample, detail); {{greeting}} and {{personal_line}} each count as one sentence.
 
 4) Check: GET ...&improver=1 again. A half that is still listed with selfCheckFails → fix and save again (at most 3 tries per half). A half that is no longer listed passed.
 

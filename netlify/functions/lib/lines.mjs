@@ -4,7 +4,7 @@ import { flagLines } from './wording.mjs';
 // The server copies the right one into personalLine (what Warmerly sends): the batch half's angle, otherwise the top angle.
 // A line Rihards edited in the panel is marked in personalLinesEdited and is never overwritten by a re-run or recount.
 
-export function lineSlot(lead) { return String(lead.batchHalf || lead.angle || 1); }
+export function lineSlot(lead) { const k = Number(lead.batchHalf); return String((k > 4 ? k % 10 : k) || lead.angle || 1); }
 
 export function syncLine(lead) {
   if (!lead.personalLines && lead.personalLine) lead.personalLines = { 1: lead.personalLine };   // older leads: their line is angle-1 wording
