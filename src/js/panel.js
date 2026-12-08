@@ -376,7 +376,7 @@
   function linesNote(l) {
     var pl = l.personalLines || {}, ks = Object.keys(pl).filter(function (k) { return pl[k]; });
     if (!ks.length) return '';
-    var slot = String(l.batchHalf || l.angle || 1), ed = l.personalLinesEdited || {};
+    var slot = String((l.batchHalf ? angOf(l.batchHalf) : 0) || l.angle || 1), ed = l.personalLinesEdited || {};   // half key 11 → angle 1
     var fl = (l.lineFlags || {})[slot];
     var warn = fl ? '<div class="s bad"><b>⚠ Wording check (' + esc(l.wordLevel || '') + '):</b> ' + esc(fl.join(' · ')) + ' – this line is not used in a batch until you fix it.</div>' : '';
     if (l.personalLineOn === false) return warn + '<div class="s muted"><b>Personal line not sent</b> – this batch uses ' + esc(l.framework || '') + ' (personal line OFF). The line stays saved.</div>';
