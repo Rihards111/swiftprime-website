@@ -500,6 +500,8 @@ The full list of what makes the batches and emails stronger, in the agreed order
 
   **8 Dec 21:47 – confirmed:** the diagnosis memory remembers the WEAKEST PART the diagnosis found (whatever check it stopped at), not only the subject line. Check 2 = subject line, 3 = email 1 body, 4 = personal lines, 5 = wrong leads (not the email), 6 = the weakest email (email 1 / follow-up 1 / follow-up 2 – always named, even when no check failed). The subject line was only the example. No code change needed (built that way in 2761c41).
 
+  **8 Dec 21:55 – DECIDED + BUILT: "brīfs" → "anketa" on the Latvian privacy page** (commit a36ec6b on `waiting`, goes live with the deploy): button "Aizpildīt anketu"; "anketas vai piemēra saites"; heading "Anketas un e-pasti"; "Ja aizpildāt pieteikuma anketu (Google Forms)…". No "brīfs" left on the website.
+
   **Website "brīfs" search (17:26):** only the Latvian privacy page (swiftprimedesign.com/privatums) – 4 spots. Not in: the English/Latvian home page, project pages, the 5 live Warmerly campaigns' emails, batch email texts, follow-up texts, Improver / nightly prompts. Waiting for Rihards' yes on the 4 new wordings.
 
   **RIHARDS' TO-DO – tracking test (when Warmerly un-pauses the custom tracking domain):**
