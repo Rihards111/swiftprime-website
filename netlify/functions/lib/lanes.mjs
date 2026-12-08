@@ -46,5 +46,29 @@ export const laneOfHalf = (b, a) => {
   const fw = (b.frameworks || {})[a], l = laneOf(fw);
   return l != null ? l : ((b.angle4Pick || {})[a] === 'dq' ? 5 : (b.angle4Pick || {})[a] === 'sp' ? 4 : null);
 };
-// follow-ups of a lane, ready to put into a template
-export const laneFollowups = (lane) => (LANES[lane] ? [{ step: 'fu1', subject: '', ...LANES[lane].fu1 }, { step: 'fu2', subject: '', ...LANES[lane].fu2 }] : []);
+// Follow-up table (Rihards 8 Dec 2026, 12:14; texts approved 13:02): follow-up 1 = the lane's text + the row's angle hook.
+// Key = angle + framework (pure angle 4: "4|sp" or "4|dq"). Lanes 2 and 3 have one row each and keep the lane text.
+const L1 = (concept, offer, tail) => 'To show what the 2 introductory concepts look like, here is ' + concept + ' I built for {{proof_name}}: {{example_link}}. I can ' + offer + ' within 48 hours, with no obligation' + (tail || '') + '. Should I start?';
+const L4 = (hook) => 'Here is the concept piece I mentioned, built for {{proof_name}} ' + hook + ': {{example_link}}. The rest of my label and packaging work is on the same site. Would a similar direction be useful for {{companyName}}?';
+const L5 = (what) => 'A bit more context on my question: for a new line I usually handle ' + what + '. Is that something {{companyName}} keeps in-house?';
+export const FU1_ROWS = {
+  '1|Mix 1 (PAS + Value-First)': L1('a concept direction', 'put together 2 high-contrast shelf directions for {{companyName}}'),
+  '2|Mix 7 (BAB + Value-First)': L1('a concept direction', 'put together 2 retail-ready, premium-looking directions for {{companyName}}'),
+  '3|Value-First': L1('a concept direction', 'turn around 2 custom directions for {{companyName}}', ', so the labels never hold things up'),
+  '3|Mix 4 (AIDA + Value-First)': L1('a modern concept direction', 'put together 2 custom directions for {{companyName}} in that spirit'),
+  '1|Mix 2 (PAS + Social Proof)': L4('to stand out on a crowded shelf'),
+  '2|Mix 8 (BAB + Social Proof)': L4('to lift the whole brand look'),
+  '4|sp': L4('with a clear layout and information hierarchy'),
+  '4|Mix 5 (AIDA + Social Proof)': L4('around proven category standards'),
+  '1|Mix 3 (PAS + Direct Question)': L5('the retail-ready contrast and the label files, so the team only reviews'),
+  '2|Mix 9 (BAB + Direct Question)': L5('the premium print specs and keep every label in the line consistent, so the team only reviews'),
+  '4|dq': L5('the print specs, barcodes and the versions per size, so nothing goes to print with an error'),
+  '4|Mix 6 (AIDA + Direct Question)': L5('the technical label specs and the roll-out across every SKU, so the team only reviews')
+};
+export const fu1RowKey = (angle, fw, pick) => angle + '|' + (fw === 'Social Proof / Direct Question' ? (pick === 'dq' ? 'dq' : 'sp') : fw);
+// follow-ups of a lane, ready to put into a template; with angle + framework, follow-up 1 carries the row's angle hook
+export const laneFollowups = (lane, angle, fw, pick) => {
+  if (!LANES[lane]) return [];
+  const row = angle != null ? FU1_ROWS[fu1RowKey(angle, fw, pick)] : null;
+  return [{ step: 'fu1', subject: '', ...LANES[lane].fu1, ...(row ? { body: row } : {}) }, { step: 'fu2', subject: '', ...LANES[lane].fu2 }];
+};

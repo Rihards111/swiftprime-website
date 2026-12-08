@@ -243,7 +243,7 @@ async function applyActions(actions, who) {
         if (!emails.length) throw new Error('template has no emails');
         // Rihards 19:42: follow-ups come from the half's offer lane – filled in when the writer sends only email 1
         const lane = laneOfHalf(b, ang);
-        if (lane && !emails.some((e) => e.step === 'fu1' || e.step === 'fu2') && (b.lang || 'en') === 'en') emails = [...emails, ...laneFollowups(lane)];
+        if (lane && !emails.some((e) => e.step === 'fu1' || e.step === 'fu2') && (b.lang || 'en') === 'en') emails = [...emails, ...laneFollowups(lane, ang, (b.frameworks || {})[ang], (b.angle4Pick || {})[ang])];
         b.templates = b.templates || {}; b.templates[ang] = { emails, savedAt: new Date().toISOString(), by: a.by || 'Improver' };
         if (a.subjectMode) b.subjectMode = a.subjectMode === 'shared' ? 'shared' : 'per-angle';
         delete b.goAt;                                // any change needs a new Go
