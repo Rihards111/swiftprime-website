@@ -30,7 +30,8 @@ export function nextTests(leads, settings, snap = null) {
       const [x, y] = hs, old = b.kind === 'winner' && b.champion != null ? hs.find((h) => Number(h.k) === Number(b.champion)) : null;
       if (old) { const ch = old === x ? y : x; clear = clearlyBetter(ch.hits, ch.n, old.hits, old.n); champ = clear ? ch : old; }
       else { const hi = x.rate >= y.rate ? x : y, lo = hi === x ? y : x; clear = clearlyBetter(hi.hits, hi.n, lo.hits, lo.n); champ = hi; }
-      note = (clear ? 'clearly better (90 % sure)' : old ? 'tie – not clearly different, the champion stays' : 'not clearly different yet – the higher one keeps sending; a bigger sample would make it sure') + ' · judged on ' + METRIC_NAME[champ.metric] + ' · ' + hs.map((h) => 'angle ' + halfName(b, h.k) + ' ' + pct(h.rate) + ' (' + h.hits + '/' + h.n + ')').join(' vs ');
+      const offers = laneOfHalf(b, x.k) === laneOfHalf(b, y.k) ? '' : ' · ' + (b.offerNote && /share no offer|differ/.test(b.offerNote) ? b.offerNote : 'offers differ – the result is angle + offer');
+      note = (clear ? 'clearly better (90 % sure)' : old ? 'tie – not clearly different, the champion stays' : 'not clearly different yet – the higher one keeps sending; a bigger sample would make it sure') + ' · judged on ' + METRIC_NAME[champ.metric] + ' · ' + hs.map((h) => 'angle ' + halfName(b, h.k) + ' ' + pct(h.rate) + ' (' + h.hits + '/' + h.n + ')').join(' vs ') + offers;
     }
     const champStats = { sent: champ.sent, positive: champ.positive };
     const suggestion = suggestChallenger({ leads, lessons: settings.lessons || [], niche: b.niche, cohort: b.cohort, lang: b.lang || 'en', noWinner: settings.noWinner || [],

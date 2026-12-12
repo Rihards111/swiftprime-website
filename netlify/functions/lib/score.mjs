@@ -11,7 +11,9 @@ import { angleOf } from './frameworks.mjs';
 const POS_KINDS = new Set(['yes', 'go', 'brief', 'changes', 'later']);
 export const isPositive = (l) => rankOf(l) >= 3 || l.status === 'recontact' || (l.history || []).some((h) => h.s === 'recontact') || (l.replies || []).some((r) => POS_KINDS.has(r.kind));
 export const isAngleStage = (b) => { const as = (b.angles || []).map(angleOf); return as.length === 2 && as[0] !== as[1]; };
-export const metricOf = (b, settings) => (isAngleStage(b) ? (settings && settings.opensReady ? 'opens' : 'replies') : 'positive');
+// opens only when tracking was on from the batch's first email (b.opensTracked is set at Go); a batch started before the
+// tracking test passed stays on replies to the end, so its two halves are always judged the same way
+export const metricOf = (b, settings) => (isAngleStage(b) ? (settings && settings.opensReady && b.opensTracked !== false ? 'opens' : 'replies') : 'positive');
 export const METRIC_NAME = { opens: 'opens (bots filtered by Warmerly)', replies: 'replies in %', positive: 'positive replies (yes, later, brief, paid)' };
 
 // one half: how many leads were sent, and the "success" count the test is judged on

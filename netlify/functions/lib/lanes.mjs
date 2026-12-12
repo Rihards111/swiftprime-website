@@ -36,7 +36,7 @@ export const LANES = {
     fu2: { body: 'Last note from me. If a dedicated label designer for {{companyName}} could be useful at some point, now or later, just reply yes and I will follow up. Worth a quick reply?', parts: ['signoff', 'cta', 'cta'] } },
   5: { name: 'Direct question / no offer', setups: ['angle 4 Direct Question', 'angle 4 Mix 6 (AIDA + Direct Question)', 'angle 1 Mix 3 (PAS + Direct Question)', 'angle 2 Mix 9 (BAB + Direct Question)'],
     line: 'OFF, except Mix 9 (BAB) = ON',
-    note: 'assumes email 1 asks who handles label and packaging design (as in the Klar & Co sample); no sample link – a concept piece would add a Social Proof move, and Social Proof + Direct Question is a forbidden mix',
+    note: 'assumes email 1 asks who looks after the labels (as in the Klar & Co sample) – in OTHER words than follow-up 2, which already says "handles label and packaging design" (no 5-word repeat; found 12 Dec); no sample link – a concept piece would add a Social Proof move, and Social Proof + Direct Question is a forbidden mix',
     fu1: { body: 'A bit more context on my question: for a new line I usually handle the label files, print specs and the versions per size, so the team only reviews. Is that something {{companyName}} keeps in-house?', parts: ['detail', 'DQ:question'] },
     fu2: { body: 'Last note from me. If you are not the right person, could you point me to whoever handles label and packaging design at {{companyName}}? A one-line reply is plenty. Is it you?', parts: ['signoff', 'cta', 'cta', 'cta'] } }
 };

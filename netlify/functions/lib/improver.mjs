@@ -92,7 +92,7 @@ export function improverQueue(leads, settings) {
         emotions: emotionsOf(angleOf(a), fw, pick),
         intro: { full: INTRO[lang], short: INTRO_SHORT[lang], rule: 'exact wording, the sentence right before the offer; with Direct Question only the short form or no intro; no intro in follow-ups' },
         fields: ['{{greeting}}', '{{personal_line}}', '{{companyName}}', '{{proof_name}}', '{{example_link}}'],
-        subject: 'email 1 needs a subject of max 30 characters; follow-ups are threaded replies (empty subject); batch subject mode: ' + (b.subjectMode || 'not chosen'),
+        subject: 'email 1 needs a subject of max 30 characters' + (fw === 'Social Proof / Direct Question' && pick === 'dq' ? ' and 3–4 simple words (row 12)' : '') + '; follow-ups are threaded replies (empty subject); batch subject mode: ' + (b.subjectMode || 'not chosen'),
         followups: lang === 'en'
           ? { given: laneFollowups(lane, angleOf(a), fw, pick), note: 'English follow-ups are Rihards\' approved texts – send only email 1, the server adds them' }
           : { given: [], path: FU1_ROWS[fu1RowKey(angleOf(a), fw, pick)] || (LANES[lane] && LANES[lane].fu1.body), close: LANES[lane] && LANES[lane].fu2.body,

@@ -223,7 +223,8 @@ async function applyActions(actions, who) {
         if (settings.batches.some((b) => b.status !== 'closed' && b.niche === niche && b.cohort === cohort && (b.lang || 'en') === lang)) throw new Error('a batch for this niche, cohort and language is already open – close it first');
         const angle4Pick = {};                      // pure angle 4 framework: Social Proof (lane 4) or Direct Question (lane 5) for the half
         for (const x of angles) if (frameworks[x] === 'Social Proof / Direct Question') angle4Pick[x] = a.angle4Pick === 'dq' ? 'dq' : 'sp';
-        settings.batches.push({ id: uid(), niche, cohort, lang, angle4Pick, angles, frameworks, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
+        const offerNote = angles.length < 2 ? 'one angle only – not a test' : (laneOfHalf({ frameworks, angle4Pick }, angles[0]) === laneOfHalf({ frameworks, angle4Pick }, angles[1]) ? 'same offer in both halves (lane ' + laneOfHalf({ frameworks, angle4Pick }, angles[0]) + ')' : (so && !so.sameOffer ? 'angles ' + angles.join(' and ') + ' share no offer – the result is angle + offer' : 'offers differ (frameworks picked by hand) – the result is angle + offer'));
+        settings.batches.push({ id: uid(), niche, cohort, lang, angle4Pick, angles, frameworks, offerNote, size: Math.max(10, Math.min(2000, Number(a.size) || 380)), status: 'open', openedAt: new Date().toISOString() });
         break;
       }
       case 'batchSet': {                          // open ↔ paused, or closed (closed batches take no leads; their unapproved leads go back to the Queue)
@@ -321,6 +322,7 @@ async function applyActions(actions, who) {
         const block = goBlockers(b);
         if (block.length) throw new Error('Go blocked: ' + block.join(' · '));
         b.goAt = new Date().toISOString(); b.tested = testedLabel(b);
+        b.opensTracked = !!settings.opensReady;   // 12 Dec: opens judge an angle test only when tracking was on from its first email
         const noLink = (b.angles || []).filter((x) => !(b.wmCampaign || {})[x]);
         if (noLink.length) notifyQueue.push(['info', '🔗 ' + batchName(b) + ': Go pressed – create the Warmerly campaign(s) and paste the link for angle ' + noLink.join(' and ') + '.']);
         break;
@@ -354,7 +356,7 @@ async function applyActions(actions, who) {
       case 'run': {                               // lead-search run log (nightly task or Start-now)
         runs = runs || await readJSON('runs', []);
         runs.unshift({ id: uid(), at: new Date().toISOString(), ...(a.run || {}) });
-        runs = runs.slice(0, 90);
+        runs = runs.slice(0, 400);   // 12 Dec: keep 6+ months of nightly runs (was 90 entries ≈ 3 months)
         break;
       }
       case 'conceptLink': {                       // tracked link to the concept page (any https URL)

@@ -136,6 +136,8 @@ export function checkLead(tpl, fw, angle, lead) {
     const pureDQ = fw === 'Social Proof / Direct Question' && used.includes('DQ') && !used.includes('SP');
     const range = e.step === 'email1' ? (pureDQ ? [20, 44] : null) : e.step === 'fu1' ? [30, 50] : [25, 45];   // Rihards 19:42: follow-up 1 30–50, follow-up 2 25–45
     const hits = checkEmail({ subject, body, directQuestion: used.includes('DQ'), range }, lead);
+    // row 12 (pure Direct Question): subject = neutral clarity, 3–4 simple words (and still max 30 characters)
+    if (pureDQ && e.step === 'email1') { const sw = String(subject || '').trim().split(/\s+/).filter(Boolean).length; if (sw < 3 || sw > 4) hits.push('subject ' + sw + ' words – row 12 (Direct Question) needs 3–4 simple words'); }
     // the intro / word rules for follow-ups: intro only in email 1
     out.push(...hits.filter((h) => e.step === 'email1' || !/^intro /.test(h)).map((h) => tag + h));
     out.push(...checkMarkers(body + ' ' + ps, fw, lead.country === 'LV', angle).map((h) => tag + h));
