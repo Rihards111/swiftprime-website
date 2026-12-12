@@ -146,6 +146,11 @@
     var bef = sl.before.sent ? row(sl.before, '<td colspan="' + sl.dims.length + '"><i>before batches</i> (old live campaigns – not part of any slice)</td>') : '';
     return '<h3 style="font-size:13px;margin:14px 0 6px">Results by slice (all batches together)</h3>' + pick + (body || bef ? '<table>' + head + body + bef + '</table>' : '<p class="s muted">No batch emails sent yet.</p>');
   }
+  document.addEventListener('change', function (e) {   // 13 Dec: preview for one lead
+    var t = e.target; if (!t.dataset || !t.dataset.preview) return;
+    var k = t.dataset.preview.split('|'), b = batches().find(function (x) { return x.id === k[0]; }), out = document.querySelector('[data-preview-out="' + t.dataset.preview + '"]');
+    if (out) out.innerHTML = b && t.value ? previewHtml(b, k[1], t.value) : '';
+  });
   document.addEventListener('change', function (e) {
     if (!e.target.dataset || !e.target.dataset.sliceDim) return;
     var dims = Array.prototype.slice.call(document.querySelectorAll('[data-slice-dim]')).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.sliceDim; });
@@ -433,6 +438,26 @@
     });
     return { emails: em };
   }
+  // 13 Dec (Rihards): "Preview for this lead" – the email exactly as one lead gets it, fields filled the same way the server fills them for Warmerly
+  function previewFields(l) {
+    var lv = /^LV/.test(String(l.campaign || '')) || l.country === 'LV', n = l.firstName && String(l.firstName).toLowerCase() !== 'there' ? l.firstName : '';
+    return { greeting: lv ? (n ? 'Labdien, ' + n + '!' : 'Labdien!') : (n ? 'Hi ' + n + ',' : 'Hi,'),
+      companyName: String(l.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(), firstName: l.firstName || '',
+      personal_line: l.personalLineOn === false ? '' : (l.personalLine || ''), proof_name: (l.proof && l.proof.name) || '',
+      example_link: l.exampleCode ? 'https://swiftprimedesign.com/b/' + l.exampleCode : '(their own tracked link – made when they are imported)', website: l.website || '' };
+  }
+  function previewHtml(b, a, id) {
+    var l = D.leads.find(function (x) { return x.id === id; }); if (!l) return '';
+    var f = previewFields(l), em = tplFromInputs(b, a).emails || [];
+    function fill(t) { return esc(String(t || '').replace(/\{\{\s*(\w+)\s*\}\}/g, function (m, k) { return '\u0000' + k + '\u0001'; })).replace(/\u0000(\w+)\u0001/g, function (m, k) {
+      if (k === 'personal_line' && l.personalLineOn === false) return '';
+      return f[k] ? '<mark title="{{' + k + '}}">' + esc(f[k]) + '</mark>' : '<b class="v-bad">{{' + k + '}} – empty for this lead!</b>'; }); }
+    var out = em.map(function (e) {
+      var o = e.options && e.options.length ? e.options[0] : e;
+      return '<div style="margin:6px 0"><b>' + esc(e.step) + '</b>' + (o.subject ? ' – subject: ' + fill(o.subject) : '') + '<div style="white-space:pre-wrap;border-left:3px solid #ccc;padding-left:8px">' + fill(o.body).replace(/\n\n+/g, '\n\n') + '</div></div>';
+    }).join('');
+    return '<div class="s">' + out + '<span class="muted">Highlighted = filled in for ' + esc(l.company) + '. ' + (l.personalLineOn === false ? 'This framework sends no personal line. ' : '') + 'Your sign-off and footer come from the Warmerly campaign and are added below this text. Shows the text as it is in the boxes now (also unsaved edits).</span></div>';
+  }
   // Lesson memory (7–8 Dec): notes and lesson cards that match this half, shown next to its email
   var SCOPES = ['general', 'angle', 'framework', 'offer', 'personal line', 'subject line', 'niche + new/running', 'not a message lesson'];
   function scopeSel(attr, cur) { return '<select ' + attr + '>' + SCOPES.map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>'; }
@@ -505,6 +530,8 @@
           var ln = laneP(b, a);
           return '<td style="vertical-align:top;width:50%"><b>Angle ' + hName(b, a) + ' ' + ANGLE_NAME[angOf(a)] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
             (em.length && !locked ? '<div class="s" style="margin-top:6px">Why I changed it (optional) <input data-note="' + esc(b.id) + '|' + a + '" size="34" placeholder="what felt wrong · how it should feel · why"> for ' + scopeSel('data-note-scope="' + esc(b.id) + '|' + a + '"', 'framework') + '</div><div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button></div>' : '') +
+            (em.length ? (function () { var hl = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
+              return '<div class="s" style="margin-top:6px">Preview for this lead: <select data-preview="' + esc(b.id) + '|' + a + '"><option value="">choose a lead…</option>' + hl.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.company) + '</option>'; }).join('') + '</select>' + (hl.length ? '' : ' <span class="muted">(no leads in this half yet)</span>') + '<div data-preview-out="' + esc(b.id) + '|' + a + '"></div></div>'; })() : '') +
             lessonsFor(b, a) +
             '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="paste the campaign link" size="22"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
         }).join('');
