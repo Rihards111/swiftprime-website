@@ -712,7 +712,7 @@
       '<tr><td>Website / domain</td><td>' + (S.site && S.site.ok ? '✅ answering' : '❌ not answering') + '</td></tr>' +
       '<tr><td>Mailbox ' + esc(m.email || '') + '</td><td>' + (m.needsReconnect ? '❌ needs reconnect' : '✅ connected') + ' · ' + esc(m.status || '?') + ' · health ' + esc(m.lastHealthScore != null ? m.lastHealthScore : '–') + '/100 · failed sends ' + esc(m.consecutiveFailures || 0) + '</td></tr>' +
       '<tr><td>SPF · DKIM · DMARC · MX</td><td>' + ok(d.spf) + ' ' + ok(d.dkim) + ' ' + ok(d.dmarc) + ' ' + ok(d.mx) + '</td></tr>' +
-      '<tr><td>Inbox placement (spam test)</td><td>' + (pl.latestScore != null ? esc(pl.latestScore) + ' · ' + esc(pl.latestStatus || '') + (pl.latestDegraded ? ' ⚠️ worse' : '') : 'no test yet') + '</td></tr>' +
+      '<tr><td>Inbox placement (spam test)</td><td>' + (pl.latestScore != null ? esc(pl.latestScore) + ' · ' + esc(pl.latestStatus || '') + (pl.latestDegraded ? ' (limited test – few test inboxes)' : '') + (pl.latestScore != null && pl.latestScore < 80 ? ' ⚠️ low' : '') : 'no test yet') + '</td></tr>' +
       '<tr><td>Checked</td><td>' + esc((S.at || '').slice(0, 16).replace('T', ' ')) + ' UTC' + ((S.errors || []).length ? ' · ⚠️ ' + esc(S.errors.length) + ' read error(s)' : '') + '</td></tr></table>';
     h += '<table style="margin-top:10px"><tr><th>Campaign</th><th>Status</th><th>Limit/day</th><th>Queued</th><th>In progress</th><th>Sent</th><th>Replied</th><th>Bounced</th></tr>' +
       Object.keys(S.campaigns || {}).map(function (id) { var c = S.campaigns[id], st = c.stats || {}, L = st.leads || {}, E = st.emails || {}, se = c.settings || {};
