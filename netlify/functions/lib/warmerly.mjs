@@ -280,13 +280,17 @@ function exampleUrl(l, links) {
   return 'https://swiftprimedesign.com/b/' + l.exampleCode;
 }
 
+export const greetingFor = (l, lv) => { const n = l.firstName && l.firstName.toLowerCase() !== 'there' ? l.firstName : ''; return lv ? (n ? 'Labdien, ' + n + '!' : 'Labdien!') : (n ? 'Hi ' + n + ',' : 'Hi,'); };
+
 function wmLead(l, group, links, batch = null) {
   const o = { email: l.email, companyName: String(l.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(),
     customVars: { personal_line: lineToSend(l), example_link: exampleUrl(l, links), proof_name: (l.proof && l.proof.name) || '', website: l.website || '' } };
   if (group !== 'LV – bez vārda') o.firstName = l.firstName || (group.startsWith('LV') ? '' : 'there');
   // A4 (Rihards 6 Dec): English emails greet by name only with proof, otherwise just "Hi,".
   // Used once the English templates start with {{greeting}} instead of "Hi {{firstName}},"; until then nothing reads it.
-  if (!group.startsWith('LV')) o.customVars.greeting = l.firstName && l.firstName.toLowerCase() !== 'there' ? 'Hi ' + l.firstName + ',' : 'Hi,';
+  // 12 Dec (found in the Līvānu ķiploks demo): Latvian batch emails also start with {{greeting}} – same approved pattern as
+  // the Latvian drafts: "Labdien, <first name>!" or "Labdien!" when no first name is known.
+  o.customVars.greeting = greetingFor(l, group.startsWith('LV') || l.country === 'LV');
   return o;
 }
 

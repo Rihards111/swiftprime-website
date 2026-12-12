@@ -80,7 +80,7 @@ export function fieldsOf(lead) {
   const line = lead.personalLineOn === false ? '' : (lead.personalLine || '');
   return { firstName: lead.firstName || '', companyName: String(lead.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(),
     personal_line: line, example_link: 'https://swiftprimedesign.com/b/xxxxxx', proof_name: (lead.proof && lead.proof.name) || '',
-    website: lead.website || '', greeting: lead.firstName && lead.firstName.toLowerCase() !== 'there' ? 'Hi ' + lead.firstName + ',' : 'Hi,' };
+    website: lead.website || '', greeting: (lead.firstName && lead.firstName.toLowerCase() !== 'there') ? (lead.country === 'LV' ? 'Labdien, ' + lead.firstName + '!' : 'Hi ' + lead.firstName + ',') : (lead.country === 'LV' ? 'Labdien!' : 'Hi,') };   // 12 Dec: Latvian greeting
 }
 export const render = (t, f) => String(t || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in f && f[k] !== '' ? f[k] : m));
 
