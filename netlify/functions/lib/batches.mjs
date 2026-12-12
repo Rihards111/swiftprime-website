@@ -1,4 +1,5 @@
 import { proofFor } from './proof.mjs';
+import { nicheLabel } from './niches.mjs';
 import { lineOn, DEFAULT_FRAMEWORK, angleOf } from './frameworks.mjs';
 import { syncLine, hasLine } from './lines.mjs';
 import { laneOfHalf, sameOfferPair } from './lanes.mjs';
@@ -17,7 +18,7 @@ const iso = (t) => new Date(t).toISOString();
 // a half's name: its angle, plus the framework when both halves have the same angle (framework round)
 export const halfName = (b, k) => String(angleOf(k)) + ((b.angles || []).filter((x) => angleOf(x) === angleOf(k)).length > 1 ? ' (' + ((b.frameworks || {})[k] || '') + ')' : '');
 export function batchName(b) {
-  const niche = b.niche === 'cosmetics & personal care' ? 'Cosmetics' : String(b.niche || '').replace(/^./, (c) => c.toUpperCase());
+  const niche = nicheLabel(b.niche);
   return (b.lang === 'lv' ? 'LV · ' : '') + niche + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + halfName(b, b.angles[0]) + (b.angles.length > 1 ? ' vs ' + halfName(b, b.angles[1]) : ' only (no second valid angle)');
 }
 

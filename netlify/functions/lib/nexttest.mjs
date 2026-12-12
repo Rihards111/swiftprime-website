@@ -34,7 +34,7 @@ export function nextTests(leads, settings, snap = null) {
     }
     const champStats = { sent: champ.sent, positive: champ.positive };
     const suggestion = suggestChallenger({ leads, lessons: settings.lessons || [], niche: b.niche, cohort: b.cohort, lang: b.lang || 'en', noWinner: settings.noWinner || [],
-      workingRate: settings.workingRate != null ? Number(settings.workingRate) : 0.02, champStats,
+      champStats,
       champion: { angle: champ.k, framework: (b.frameworks || {})[champ.k], pick: (b.angle4Pick || {})[champ.k] } });
     const runnerUp = hs.length === 2 && b.kind !== 'winner' ? hs.find((h) => h !== champ).k : null;
     out[b.id] = { ready: true, champion: champ.k, clear, note, runnerUp, suggestion, ...(suggestion.noWinner ? { noWinner: noWinnerText(b, champ.k, leads, suggestion) } : {}) };

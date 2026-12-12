@@ -69,3 +69,25 @@ E – LAWYER-FILED USPTO TEST (Rihards 7 Dec 2026; a test on 20 leads in total, 
 - Email: only an address shown on that website (contact page, footer, about page) on the brand's own domain or a plain inbox the site names as its contact. Never the attorney's or correspondent's email, never a guessed address (info@… that is not shown on the site). None shown → drop "lawyer-filed – no email".
 - Then handle it exactly like any other USPTO lead (COMPANY TYPE, NICHE GROUP, score – 2 for an own-domain email, facts, personal lines, STAGE WORDING), with scoreReasons starting "LAWYER-FILED TEST · own site <domain> · email from <page>" and the same campaign rules.
 - Run log: "lawyerTest": {"tried": n, "added": n, "noSite": n, "noEmail": n}; change-log line adds "lawyer-filed test: added a of t". Once 20 test leads exist, stop trying and keep dropping lawyer-filed records as before.
+
+---
+## 12 Dec 2026 – FOUR NICHES + STORE DATABASE SOURCE (Rihards 17:06; applied to the live nightly prompt on deploy day)
+
+F1 – TARGET (replaces the "two niches" TARGET block): independent OWN brands with a physical product in one of FOUR niches
+(nicheGroup value in quotes):
+- "cosmetics & personal care" – skincare, SPF / sunscreen, body care, hair care, lip care, deodorant, body fragrance, makeup, nail care.
+- "beverages" – ready-to-drink, craft drinks, cold brew, coffee and tea brands, botanical / functional drinks, kombucha, sodas, juices, beer, wine, cider, spirits.
+- "specialty food & snacks" – specialty food, snacks and pantry goods: sauces, spices, honey, jams, baked goods, chocolate, sweets, oils, jerky, granola.
+- "candles & home fragrance" – candles, home fragrance (room sprays, diffusers, wax melts, incense) [+ "wellness / merch drops": scope waiting for Rihards – until he answers, only candles and home fragrance].
+Everything else is dropped with reason "not our niche": supplements and vitamins, clothing and merch, pet products, household goods.
+
+F2 – NICHE GROUP from proof: USPTO classes 003 = cosmetics & personal care (unless the goods are home fragrance – room sprays, diffusers, incense → candles & home fragrance); 004 = candles & home fragrance; 029 = specialty food & snacks; 030 = beverages when the goods are coffee, tea, cold brew or drinks, otherwise specialty food & snacks; 032 and 033 = beverages. The USPTO run uses "internationalClasses":["003","004","029","030","032","033"].
+
+F3 – SOURCE 5: STORE DATABASE (Apify "ecommerce_leads~store-leads-14m-e-commerce-leads", tested 12 Dec: 75 of 200 usable, $0.49):
+- Budget: skip this source if Apify monthlyUsageUsd > 18 (it runs before the marketplaces check).
+- One run a night, 100 stores: POST https://api.apify.com/v2/acts/ecommerce_leads~store-leads-14m-e-commerce-leads/runs?token=<token>&waitForFinish=240&maxItems=100&maxTotalChargeUsd=0.25 with {"platform":"shopify","country":"US","emails":true,"category":"<word>","page":<page>}.
+- The word rotates one per night through: skin, sunscreen, hair · beverage, coffee, tea, drink · snack, sauce, chocolate, gourmet · candle, home fragrance – starting where settings.storeDb.next points; page = settings.storeDb.pages[<word>] (start 1, +1 after each run). Save both with a settings action {"storeDb":{"next":<index of the next word>,"pages":{…}}}.
+- Before adding, drop: pet stores and anything outside the four niches, clear resellers / dropshippers / mixed goods, emails that are legal@ / noreply / on another company's domain, and stores already in the panel (email or domain).
+- Add the rest with ONE POST {"actions":[{"type":"finderAdd","items":[{email, company, website, city, country:"US", search:"<word> · US · store database", source:"Store database", niche:"<nicheGroup>"}…]}]}. The server reads their websites; source 0 scores them on a later night like the Warmerly finder companies.
+- In source 0, an item with source "Store database" becomes a lead with id "sd"+domain, source "Store database", stage "running", campaign "EN – running businesses (not in Warmerly yet)", nicheGroup from the item's niche when the site text confirms it.
+- Run log: "storeDb": {"word": "<word>", "page": n, "returned": n, "added": n, "usd": X}.

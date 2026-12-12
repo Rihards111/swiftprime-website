@@ -189,7 +189,7 @@ async function applyActions(actions, who) {
         for (const it of (Array.isArray(a.items) ? a.items : []).slice(0, 100)) {
           const email = String(it.email || '').trim().toLowerCase().slice(0, 200), website = String(it.website || '').trim().slice(0, 300);
           if (!email.includes('@') || known.has(email) || (website && doms.has(dom(website)))) { skipped++; continue; }
-          fi.push({ email, company: String(it.company || '').slice(0, 160), website, city: String(it.city || '').slice(0, 80), country: String(it.country || 'US').slice(0, 40), search: String(it.search || '').slice(0, 200), at: new Date().toISOString() });
+          fi.push({ email, company: String(it.company || '').slice(0, 160), website, city: String(it.city || '').slice(0, 80), country: String(it.country || 'US').slice(0, 40), search: String(it.search || '').slice(0, 200), ...(it.source ? { source: String(it.source).slice(0, 40) } : {}), ...(it.niche ? { nicheHint: String(it.niche).slice(0, 60) } : {}), at: new Date().toISOString() });   // 12 Dec: the store database feeds the same list (source + niche hint)
           known.add(email); if (website) doms.add(dom(website)); added++;
         }
         pushResult = { finderAdded: added, finderSkipped: skipped, finderWaiting: fi.length }; break;

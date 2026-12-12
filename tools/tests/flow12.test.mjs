@@ -19,14 +19,14 @@ let s = suggestChallenger({ ...base, leads, lessons: [card({ angle: 1, framework
 t(s.type === 'framework' && s.framework === 'Mix 3 (PAS + Direct Question)', 'after 2 failed challengers the 3rd setup is still tried (no cut-off)', s.reason);
 // all tried, champion works → keep
 const all1 = [card({ angle: 1, framework: 'Mix 1 (PAS + Value-First)' }), card({ angle: 1, framework: 'Mix 2 (PAS + Social Proof)' }), card({ angle: 1, framework: 'Mix 3 (PAS + Direct Question)' })];
-s = suggestChallenger({ ...base, leads, lessons: all1, champion: { angle: 1, framework: 'PAS' }, champStats: { sent: 150, positive: 6 } });
-t(s.type === null && s.done && /Keep it/.test(s.reason), 'every setup tried, champion at 4 % positive → keep it', s.reason);
+s = suggestChallenger({ ...base, leads, lessons: [...all1.slice(0, 2), card({ angle: 1, framework: 'PAS', role: 'champion', verdict: 'LOST (moderate, 100 each, on positive)' }), card({ angle: 1, framework: 'Mix 3 (PAS + Direct Question)', verdict: 'WON (moderate, 100 each, on positive)' })], champion: { angle: 1, framework: 'Mix 3 (PAS + Direct Question)' }, champStats: { sent: 150, positive: 6 } });
+t(s.type === null && s.done && /Keep it/.test(s.reason), 'every setup tried and one challenger won (the angle improved) → keep it', s.reason);
 // all tried, champion does not work → NO SETUP WON → runner-up from the angle test
 const test = [{ ...base, at: '2026-12-01', role: 'test', angle: 1, framework: 'Mix 1 (PAS + Value-First)', verdict: 'WON (moderate, 100 each, on positive)' }, { ...base, at: '2026-12-01', role: 'test', angle: 2, framework: 'Mix 7 (BAB + Value-First)', verdict: 'LOST (moderate, 100 each, on positive)' }];
 t(runnerUpOf(test, base.niche, 'new', 'en', 1) === 2, 'runner-up = the other angle of the angle test');
 leads = [...mk(40, { 1: 3, 2: 2, 3: 0, 4: 3 }), ...mk(30, { 4: 3 })];
 s = suggestChallenger({ ...base, leads, lessons: [...test, ...all1], champion: { angle: 1, framework: 'PAS' }, champStats: { sent: 200, positive: 2 } });
-t(s.type === 'angle' && s.angle === 2 && s.noWinner && /NO SETUP WON/.test(s.reason) && /runner-up/.test(s.reason), 'no setup won → angle 2 (runner-up) even though angle 4 has more leads', s.reason);
+t(s.type === 'angle' && s.angle === 2 && s.noWinner && /NO SETUP WON/.test(s.reason) && /runner-up/.test(s.reason), 'no challenger of angle 1 beat the first setup → NO SETUP WON → angle 2 (runner-up) even though angle 4 has more leads', s.reason);
 t(s.framework === 'Mix 7 (BAB + Value-First)' || s.framework === 'BAB', 'the runner-up gets a setup that matches the champion offer where it can', s.framework);
 s = suggestChallenger({ ...base, leads, lessons: [...test, ...all1], champion: { angle: 1, framework: 'PAS' }, champStats: { sent: 200, positive: 2 }, noWinner: [{ ...base, angle: 2 }] });
 t(s.type === 'angle' && s.angle === 4, 'runner-up already failed → next angle by lead points', s.reason);
@@ -45,11 +45,11 @@ const L = [];
 for (let i = 0; i < 120; i++) L.push({ id: 'p' + i, batch: 'b1', batchHalf: 1, status: i < 3 ? 'interested' : 'contacted', history: [] });
 for (let i = 0; i < 120; i++) L.push({ id: 'q' + i, batch: 'b1', batchHalf: 3, status: i < 4 ? 'interested' : 'contacted', history: [] });
 const snap = { campaigns: { c1: { stats: { emails: { sent: 300, opened: 60 } } }, c3: { stats: { emails: { sent: 300, opened: 100 } } } } };
-t(halfCounts(b, 1, L, {}, snap).metric === 'positive' && halfCounts(b, 1, L, { opensReady: true }, snap).metric === 'opens', 'opens only once settings.opensReady is set');
+t(halfCounts(b, 1, L, {}, snap).metric === 'replies' && halfCounts(b, 1, L, { opensReady: true }, snap).metric === 'opens', 'angle test: replies in % until settings.opensReady, then opens');
 let nt = nextTests(L, { batches: [b], lessons: [], opensReady: true }, snap).b1;
 t(nt.ready && String(nt.champion) === '3' && nt.clear && /opens/.test(nt.note) && nt.runnerUp === 1, 'angle test on opens: 3 wins clearly (100 vs 60 of 300), runner-up 1', nt.note);
 nt = nextTests(L, { batches: [b], lessons: [] }, snap).b1;
-t(nt.ready && !nt.clear && /positive replies/.test(nt.note), 'before opens: positive replies, 4 vs 3 = not clear', nt.note);
+t(nt.ready && !nt.clear && /replies in %/.test(nt.note), 'before opens: replies in %, 4 vs 3 = not clear', nt.note);
 const cards = lessonCards({ ...b, status: 'closed' }, L, { tplNotes: [], lessons: [], opensReady: true }, '2026-12-12', snap);
 t(cards.find((c) => c.angle === 3).verdict.startsWith('WON') && /on opens/.test(cards[0].verdict) && cards[0].metric === 'opens', 'lesson cards say what they were judged on', cards[0].verdict);
 // one-angle batch: not a test, framework rounds start at 100 sent
@@ -61,5 +61,5 @@ t(nt.ready && /one angle only/.test(nt.note) && nt.suggestion.type === 'offer' &
 // emotions + row 12
 t(Object.keys(EMOTIONS).length === 14 && emotionsOf(4, 'Social Proof / Direct Question', 'dq').row === 12 && /under 45 words/.test(emotionsOf(4, 'Social Proof / Direct Question', 'dq').body) && emotionsOf(2, 'BAB').row === 5, '14 emotion rows, keyed by setup');
 // niches
-t(nicheList({}).length === 2 && nicheList({ niches: ['Food & drink', 'cosmetics & personal care', 'candles', 'pet treats', 'extra'] }).length === 4, 'up to 4 niches from settings');
+t(nicheList({}).length === 4 && nicheList({}).includes('beverages') && nicheList({ niches: ['Food & drink', 'cosmetics & personal care', 'candles', 'pet treats', 'extra'] }).length === 4, 'up to 4 niches from settings');
 if (bad) { console.log(bad + ' failed'); process.exit(1); }

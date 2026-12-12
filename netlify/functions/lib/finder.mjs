@@ -3,14 +3,16 @@
 //     and a wider skip list, so no export is spent on dentists, clinics, photographers and other services.
 
 export const FINDER_KEYWORDS = {
-  'cosmetics & personal care': ['skincare', 'soap', 'cosmetics', 'body butter', 'lip balm', 'bath bombs', 'hair care', 'natural deodorant', 'beard oil', 'body scrub', 'face serum', 'body lotion', 'shea butter', 'bath salts'],
-  'food & drink': ['coffee', 'tea', 'honey', 'hot sauce', 'spices', 'snacks', 'chocolate', 'jam', 'granola', 'olive oil', 'craft beer', 'barbecue sauce', 'cookies', 'kombucha'],
+  'cosmetics & personal care': ['skincare', 'sunscreen', 'mineral sunscreen', 'body lotion', 'hair care', 'face serum', 'body butter', 'natural deodorant', 'lip balm', 'shampoo bar', 'body oil', 'face cream'],
+  'beverages': ['cold brew', 'craft soda', 'kombucha', 'functional drinks', 'botanical drinks', 'ready to drink coffee', 'sparkling water', 'craft beer', 'herbal tea', 'energy drink', 'mocktail', 'cider'],
+  'specialty food & snacks': ['hot sauce', 'snacks', 'chocolate', 'spices', 'granola', 'jam', 'honey', 'olive oil', 'barbecue sauce', 'cookies', 'jerky', 'pantry'],
+  'candles & home fragrance': ['candles', 'soy candles', 'home fragrance', 'room spray', 'reed diffuser', 'wax melts', 'scented candles', 'incense', 'essential oil diffuser', 'aromatherapy']
 };
 
-// both niches, alternating word by word (the order used before 7 Dec)
+// all niches, alternating word by word (when no focus niche is set)
 const BOTH = (() => {
-  const a = FINDER_KEYWORDS['cosmetics & personal care'], b = FINDER_KEYWORDS['food & drink'], out = [];
-  for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); }
+  const lists = Object.values(FINDER_KEYWORDS), out = [];
+  for (let i = 0; i < Math.max(...lists.map((x) => x.length)); i++) for (const l of lists) if (l[i]) out.push(l[i]);
   return out;
 })();
 

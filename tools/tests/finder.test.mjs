@@ -3,7 +3,7 @@ import { supplyBySource } from '../../netlify/functions/lib/supply.mjs';
 let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
 // A – search words and skip list
 t(keywordsFor('cosmetics & personal care').every((k) => FINDER_KEYWORDS['cosmetics & personal care'].includes(k)) && !keywordsFor('cosmetics & personal care').includes('coffee'), 'cosmetics focus → cosmetics words only');
-t(keywordsFor('').includes('coffee') && keywordsFor('').includes('soap') && keywordsFor('')[0] === 'skincare' && keywordsFor('')[1] === 'coffee', 'no focus → both niches alternating');
+t(keywordsFor('').includes('cold brew') && keywordsFor('').includes('candles') && keywordsFor('')[0] === 'skincare' && keywordsFor('')[1] === 'cold brew' && keywordsFor('')[3] === 'candles', 'no focus → all four niches alternating (12 Dec)');
 const skip = ['Bright Smile Dental', 'Smith Orthodontics', 'Glow Med Spa', 'Anna Lee Photography', 'Austin Dermatology', 'Back In Line Chiropractic', 'Lux Lash Studio', 'Pure Aesthetics Clinic', 'Core Fitness'];
 const keep = ['Lavender Aromatherapy Soap Co', 'Spatula Sauce Co', 'Studio Soap Works', 'Wildflower Honey', 'Bold Beautiful Cosmetics', 'Tallowbourn', 'Cafecito Coffee Roasters', 'Lash Serum Labs'];
 const s = skip.filter((n) => !finderSkip({ companyName: n }));

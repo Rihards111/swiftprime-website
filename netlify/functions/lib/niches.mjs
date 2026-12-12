@@ -34,11 +34,18 @@ export function byNiche(leads, lang = '') {
   return { rows: out, verdict };
 }
 
-// Active niches (Rihards 12 Dec 2026: 3–4 niches in testing). The list lives in panel settings.niches (max 4); until it is
-// set, the two niches in use since 6 Dec. Angles stay 1–4 only – a niche never gets its own angle types.
-export const DEFAULT_NICHES = ['food & drink', 'cosmetics & personal care'];
+// Active niches (Rihards 12 Dec 2026, 17:06: four niches that need labels for the spring season). Angles stay 1–4 only –
+// a niche never gets its own angle types. Panel settings.niches can change the list (max 4).
+export const NICHE_INFO = {
+  'cosmetics & personal care': { label: 'Cosmetics & personal care', what: 'skincare, SPF, body and hair care' },
+  'beverages': { label: 'Beverages', what: 'ready-to-drink, craft drinks, cold brew, botanical / functional drinks' },
+  'specialty food & snacks': { label: 'Specialty food & snacks', what: 'specialty food, snacks and pantry goods' },
+  'candles & home fragrance': { label: 'Candles & home fragrance', what: 'candles, home fragrance and wellness / merch drops' }
+};
+export const DEFAULT_NICHES = Object.keys(NICHE_INFO);
 export const MAX_NICHES = 4;
 export const nicheList = (settings) => {
   const l = ((settings && settings.niches) || []).map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
   return (l.length ? [...new Set(l)] : DEFAULT_NICHES).slice(0, MAX_NICHES);
 };
+export const nicheLabel = (n) => (NICHE_INFO[n] ? NICHE_INFO[n].label : n === 'food & drink' ? 'Food & drink (old – to be split)' : String(n || '').replace(/^./, (c) => c.toUpperCase()));

@@ -8,6 +8,7 @@ import { MOVES, FORBIDDEN_PAIRS, codesOf, halfLocked } from './selfcheck.mjs';
 import { laneOfHalf, LANES, laneFollowups, FU1_ROWS, fu1RowKey, emotionsOf } from './lanes.mjs';
 import { INTRO, INTRO_SHORT } from './wording.mjs';
 import { batchName } from './batches.mjs';
+import { NICHE_INFO } from './niches.mjs';
 
 export const ANGLE_NAMES = { 1: 'Money / shelf appeal', 2: 'Status / brand credibility', 3: 'Time / speed to launch', 4: 'Risk / avoid mistakes' };
 const LETTER = { 1: 'A', 2: 'B', 3: 'C', 4: 'D' };
@@ -44,6 +45,14 @@ export function fixFirst(lessons, h) {
     .map((x) => ({ at: String(x.at).slice(0, 10), check: x.diagStop, diagnosis: x.diagnosis,
       fix: x.diagStop === 6 ? (x.diagEmail || 'the weakest email') + ' – the email where people stopped answering; change that one first' : FIX_PART[x.diagStop],
       line: 'Last time this setup failed at check ' + x.diagStop + ' (' + String(x.at).slice(0, 10) + ') – fix this part first' }));
+}
+
+// how the lead sells (from proven facts only): retail shelf (a chain or a named physical store), online store / DTC, or not selling yet
+export function sellsOf(l) {
+  const facts = [].concat(l.facts || [], l.factsAuto || []).filter((f) => f && !f.none);
+  if (l.stage === 'new') return 'not selling yet (new brand) – no shelf, no customers, no reviews';
+  if (facts.some((f) => f.kind === 'chains' || (f.kind === 'other-place' && /store|shop|market|retail|grocery|whole foods|target|walmart|costco|boutique/i.test(f.text || '') && !/amazon|etsy|online/i.test(f.text || '')))) return 'retail shelf (proven: a chain or physical store) – shelf wording allowed';
+  return 'online store / DTC – no shelf wording, talk about the product page, the unboxing, the customer\'s hands';
 }
 
 const factLine = (l, angle) => [].concat(l.facts || [], l.factsAuto || [])
@@ -88,7 +97,9 @@ export function improverQueue(leads, settings) {
           ? { given: laneFollowups(lane, angleOf(a), fw, pick), note: 'English follow-ups are Rihards\' approved texts – send only email 1, the server adds them' }
           : { given: [], path: FU1_ROWS[fu1RowKey(angleOf(a), fw, pick)] || (LANES[lane] && LANES[lane].fu1.body), close: LANES[lane] && LANES[lane].fu2.body,
               note: 'Latvian: write follow-up 1 and 2 yourself, following email 1 and this lane path (same meaning, natural Latvian), no 5+ word phrase repeated from email 1' },
-        leads: half.map((l) => ({ company: l.company, niche: l.niche, stage: l.stage, facts: factLine(l, angleOf(a)), line: (l.personalLines || {})[angleOf(a)] || l.personalLine || '' })),
+        // 12 Dec (Rihards 17:06): adapt the wording to the niche, to HOW the lead sells and to its real facts – never invent
+        nicheNote: (NICHE_INFO[b.niche] || {}).what || b.niche,
+        leads: half.map((l) => ({ company: l.company, niche: l.niche, stage: l.stage, sells: sellsOf(l), facts: factLine(l, angleOf(a)), line: (l.personalLines || {})[angleOf(a)] || l.personalLine || '' })),
         fixFirst: fixFirst(lessons, h),
         lessons: matchLessons(lessons, h),
         notes: matchLessons(notes, h)

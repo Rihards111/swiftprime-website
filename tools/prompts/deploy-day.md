@@ -19,6 +19,8 @@ Tasks: nightly leads, evening reply check, stats, 12:37 Warmerly check, holiday 
 - D5 section (learn from lineExamples; rewrite lines reviewed generic / wrong) – see nightly-leads.md.
 - E2 C: "droppedBySource" in the run entry – see nightly-leads.md.
 - E2 E: lawyer-filed USPTO test (20 leads) – see nightly-leads.md.
+- 12 Dec F1–F3: four niches (TARGET, NICHE GROUP, USPTO classes incl. 004) + source 5 store database – see nightly-leads.md. Run nicheSort once after the deploy: it also splits the old "food & drink" leads into beverages / specialty food & snacks.
+- 12 Dec: panel settings.niches stays empty (= the four niches); settings.opensReady only after the tracking test passes.
 - Lead finder focus: process the waiting list as before; the server already exports only the focus niche.
 
 ## Stats worker – add to the monthly report

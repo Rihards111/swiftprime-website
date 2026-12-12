@@ -400,7 +400,7 @@
   function angOf(k) { var n = +k; return n > 4 ? n % 10 : n; }   // winner lane: a framework-round half key (e.g. 11) → its angle
   function hName(b, k) { var same = (b.angles || []).filter(function (x) { return angOf(x) === angOf(k); }).length > 1; return angOf(k) + (same ? ' (' + ((b.frameworks || {})[k] || '') + ')' : ''); }
   function fwOf(b, a) { return (b.frameworks || {})[a] || FW[angOf(a)][0]; }
-  var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
+  var NICHES = [['cosmetics & personal care', 'Cosmetics & personal care'], ['beverages', 'Beverages'], ['specialty food & snacks', 'Specialty food & snacks'], ['candles & home fragrance', 'Candles & home fragrance']];   // 12 Dec: four niches
   function nicheOpts() {   // 12 Dec: up to 4 niches from panel settings.niches
     var l = ((D.settings || {}).niches || []).filter(Boolean).slice(0, 4);
     return l.length ? l.map(function (n) { var m = NICHES.filter(function (x) { return x[0] === n; })[0]; return [n, m ? m[1] : n.charAt(0).toUpperCase() + n.slice(1)]; }) : NICHES;
@@ -410,7 +410,7 @@
   function sameOffer(a, b) { for (var i = 0, ls = [1, 4]; i < ls.length; i++) { var t = SAME_OFFER[ls[i]]; if (t[a] && t[b]) return { lane: ls[i], f: t }; } return null; }
   function batches() { return ((D.settings || {}).batches || []); }
   function batchById(id) { return batches().filter(function (b) { return b.id === id; })[0]; }
-  function batchLabel(b) { return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + hName(b, b.angles[0]) + ' vs ' + hName(b, b.angles[1]); }
+  function batchLabel(b) { var nl = nicheOpts().concat(NICHES).filter(function (x) { return x[0] === b.niche; })[0]; return (b.lang === 'lv' ? 'LV · ' : '') + (nl ? nl[1] : b.niche) + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + hName(b, b.angles[0]) + (b.angles.length > 1 ? ' vs ' + hName(b, b.angles[1]) : ' only'); }
   function isUnclear(l) { return l.status === 'on_hold' && /^(TYPE|NICHE) UNCLEAR/.test(l.scoreReasons || ''); }
   function angleCounts(niche, cohort) {
     var n = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -772,7 +772,7 @@
       return '<tr><td>' + esc(x.source) + '</td><td>' + (x.splitKnown ? x.checked : x.added + ' + ?') + '</td><td>' + x.added + '</td><td>' + esc(x.dropped + (x.top.length ? ' – ' + x.top.join(', ') : '') + (x.splitKnown ? '' : ' (older runs have no split per source)')) + '</td><td>' + x.droppedLater + '</td><td>' + x.usable + (x.splitKnown ? pct : '') + '</td></tr>';
     }).join('') + '</table>' : '';
     var fq = (D.settings && D.settings.finderFocus) || '';
-    var focusLine = '<p class="s" style="margin:4px 0 8px">Lead finder looks for: <select id="finder-focus"><option value=""' + (fq ? '' : ' selected') + '>both niches (alternating)</option><option value="cosmetics & personal care"' + (fq === 'cosmetics & personal care' ? ' selected' : '') + '>cosmetics &amp; personal care only</option><option value="food & drink"' + (fq === 'food & drink' ? ' selected' : '') + '>food &amp; drink only</option></select></p>';
+    var focusLine = '<p class="s" style="margin:4px 0 8px">Lead finder looks for: <select id="finder-focus"><option value=""' + (fq ? '' : ' selected') + '>all niches (alternating)</option>' + nicheOpts().map(function (x) { return '<option value="' + esc(x[0]) + '"' + (fq === x[0] ? ' selected' : '') + '>' + esc(x[1]) + ' only</option>'; }).join('') + '</select></p>';
     $('#runs-list').innerHTML = fiLine + focusLine + spLine + (r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
       var src = x.sources ? Object.keys(x.sources).map(function (k) { return k + ' ' + x.sources[k]; }).join(', ') : '';
       var dr = x.dropped != null ? x.dropped + (x.droppedReasons ? ' (' + Object.keys(x.droppedReasons).map(function (k) { return k + ' ' + x.droppedReasons[k]; }).join(', ') + ')' : '') : '';

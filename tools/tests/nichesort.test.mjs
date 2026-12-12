@@ -3,14 +3,14 @@ import { routeLeads } from '../../netlify/functions/lib/batches.mjs';
 let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
 const g = (x) => (sortNiche(x) || {}).group || null;
 t(g('Handmade goat milk soaps and lotions') === 'cosmetics & personal care', 'soap → cosmetics');
-t(g('Raw honey, jams and herbal teas') === 'food & drink', 'honey → food & drink');
+t(g('Raw honey and jams') === 'specialty food & snacks' && g('Herbal teas and cold brew') === 'beverages', 'honey → specialty food; teas → beverages (12 Dec split)');
 t(g('Lavender essential oils and body butter') === 'cosmetics & personal care', 'essential oils + body butter → cosmetics (oil alone is not food)');
-t(g('Olive oil and balsamic vinegar') === 'food & drink', 'olive oil + vinegar → food');
+t(g('Olive oil and balsamic vinegar') === 'specialty food & snacks', 'olive oil + vinegar → specialty food');
 t(g('Honey and beeswax lip balm') === 'cosmetics & personal care', 'honey as an ingredient of a lip balm → cosmetics'); t(g('Loose leaf teas and botanical skincare') === null, 'really both niches → left unset'); t(g('Automotive engine oils') === null, 'engine oil is not food');
-t(g('Organic cotton t-shirts') === null && g('Soy candles') === null && g('Dog treats and pet food') === null, 'clothing, candles, pet → not sorted');
+t(g('Organic cotton t-shirts') === null && g('Soy candles') === 'candles & home fragrance' && g('Dog treats and pet food') === null, 'clothing, pet → not sorted; candles → candles & home fragrance (12 Dec)');
 const L = [{ id: 'x', niche: 'Hot sauce' }, { id: 'y', niche: 'Candles' }, { id: 'z', niche: 'Soap', nicheGroup: 'food & drink' }];
 const r = runNicheSort(L);
-t(r.sorted === 1 && L[0].nicheGroup === 'food & drink' && /hot sauce/i.test(L[0].nicheGroupProof) && L[2].nicheGroup === 'food & drink', 'only unset leads sorted, proof word saved, existing group untouched');
+t(r.sorted === 3 && L[0].nicheGroup === 'specialty food & snacks' && /hot sauce/i.test(L[0].nicheGroupProof) && L[1].nicheGroup === 'candles & home fragrance' && L[2].nicheGroup === 'specialty food & snacks' && /split from food & drink/.test(L[2].nicheGroupProof), 'unset leads sorted; old food & drink split (12 Dec)');
 // approved but never in Warmerly → batch path (approve again); already imported → untouched
 const B = [{ id: 'b', status: 'open', niche: 'food & drink', cohort: 'running', angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' } }];
 const lines = { 1: "I came across Acme's sauce – a fine name, and with a label family it could stand out even more on the shelf.", 3: "I saw Acme added sauce in November – a great pick, and with a label ready as fast as the product it could be in your customers' hands right away." };
