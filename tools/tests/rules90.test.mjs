@@ -1,6 +1,5 @@
 // The rules agreed 8 Dec 16:50: 90 % rule, tie = champion stays, frameworks settled after 2 failed challengers, "getting weaker" push
 import { clearlyBetter, pBetter } from '../../netlify/functions/lib/sig.mjs';
-import { suggestChallenger } from '../../netlify/functions/lib/winner.mjs';
 import { lessonCards } from '../../netlify/functions/lib/lessons.mjs';
 import { panelPushes, weakerPackages } from '../../netlify/functions/lib/panelpush.mjs';
 let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
@@ -11,21 +10,11 @@ t(!clearlyBetter(4, 100, 10, 100) && !clearlyBetter(5, 100, 5, 100) && !clearlyB
 // lesson cards: a tie
 const b = { id: 'w1', kind: 'winner', champion: 1, round: 'framework', niche: 'n', cohort: 'new', lang: 'en', angles: [1, 11], frameworks: { 1: 'PAS', 11: 'Mix 1 (PAS + Value-First)' }, diagnosis: {} };
 const L = [];
-for (let i = 0; i < 100; i++) L.push({ id: 'a' + i, batch: 'w1', batchHalf: 1, status: i < 4 ? 'replied' : 'contacted', history: [] });
-for (let i = 0; i < 100; i++) L.push({ id: 'c' + i, batch: 'w1', batchHalf: 11, status: i < 7 ? 'replied' : 'contacted', history: [] });
+for (let i = 0; i < 100; i++) L.push({ id: 'a' + i, batch: 'w1', batchHalf: 1, status: i < 4 ? 'interested' : 'contacted', history: [] });
+for (let i = 0; i < 100; i++) L.push({ id: 'c' + i, batch: 'w1', batchHalf: 11, status: i < 7 ? 'interested' : 'contacted', history: [] });
 const cards = lessonCards(b, L, { tplNotes: [], lessons: [] });
 const ch = cards.find((c) => c.role === 'challenger'), cp = cards.find((c) => c.role === 'champion');
 t(ch && cp && /^TIE – not clearly different \(moderate/.test(ch.verdict) && ch.round === 'framework', '4 vs 7 at 100 each → TIE, roles saved', ch && ch.verdict);
-// frameworks settled after 2 failed challengers in a row
-const base = { niche: 'n', cohort: 'new', lang: 'en' };
-const leads = Array.from({ length: 40 }, () => ({ status: 'found', nicheGroup: 'n', stage: 'new', angleScores: { 1: 3, 2: 0, 3: 0, 4: 0 } }));
-const fr = (fw, v, at) => ({ ...base, angle: 1, framework: fw, role: 'challenger', round: 'framework', verdict: v, at });
-let s = suggestChallenger({ ...base, leads, lessons: [fr('Mix 1 (PAS + Value-First)', 'TIE – not clearly different (moderate, 100 each)', '2026-12-01')], champion: { angle: 1, framework: 'PAS' } });
-t(s.type === 'framework', '1 failed challenger → still a framework round', s.reason);
-s = suggestChallenger({ ...base, leads, lessons: [fr('Mix 1 (PAS + Value-First)', 'TIE – not clearly different (moderate, 100 each)', '2026-12-01'), fr('Mix 4 (AIDA + Value-First)', 'LOST (moderate, 100 each)', '2026-12-05')], champion: { angle: 1, framework: 'PAS' } });
-t(s.type === null && s.settled && /frameworks settled/.test(s.reason) && /getting weaker/.test(s.reason), '2 failed in a row → settled, keep the champion', s.reason);
-s = suggestChallenger({ ...base, leads, lessons: [fr('Mix 1 (PAS + Value-First)', 'TIE – not clearly different (moderate, 100 each)', '2026-12-01'), fr('Mix 4 (AIDA + Value-First)', 'WON (moderate, 100 each)', '2026-12-05')], champion: { angle: 1, framework: 'Mix 4 (AIDA + Value-First)' } });
-t(s.type !== null || !s.settled, 'a win resets the count');
 // getting weaker
 const now = new Date('2026-12-30T10:00:00Z'), st = { batches: [{ id: 'w2', status: 'open', kind: 'winner', champion: 1, angles: [1, 11] }] };
 const pk = { nicheGroup: 'n', stage: 'new', batchAngle: 1, framework: 'PAS', lane: 1, status: 'contacted' };

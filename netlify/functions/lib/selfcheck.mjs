@@ -130,9 +130,11 @@ export function checkLead(tpl, fw, angle, lead) {
     if (on && e.step === 'email1' && line && !body.includes(line)) out.push(tag + 'the personal line is not in the email');
     if (!on && (/\{\{\s*personal_line\s*\}\}/.test(raw) || (line && body.includes(line)))) out.push(tag + 'personal line is OFF for ' + fw + ' but the email has one');
     const { used } = checkMoves(e, fw);
-    // word count per slot: email 1 50–70 (45–55 Direct Question), follow-ups 20–45; a follow-up threaded under
+    // word count per slot: email 1 50–70 (45–55 Direct Question mixes, 20–44 pure Direct Question), follow-ups 20–45; a follow-up threaded under
     // email 1 has no subject of its own, so only a subject it has is checked
-    const range = e.step === 'email1' ? null : e.step === 'fu1' ? [30, 50] : [25, 45];   // Rihards 19:42: follow-up 1 30–50, follow-up 2 25–45
+    // row 12 = pure Direct Question (Social Proof / Direct Question with the DQ offer): under 45 words (Rihards 12 Dec 16:47)
+    const pureDQ = fw === 'Social Proof / Direct Question' && used.includes('DQ') && !used.includes('SP');
+    const range = e.step === 'email1' ? (pureDQ ? [20, 44] : null) : e.step === 'fu1' ? [30, 50] : [25, 45];   // Rihards 19:42: follow-up 1 30–50, follow-up 2 25–45
     const hits = checkEmail({ subject, body, directQuestion: used.includes('DQ'), range }, lead);
     // the intro / word rules for follow-ups: intro only in email 1
     out.push(...hits.filter((h) => e.step === 'email1' || !/^intro /.test(h)).map((h) => tag + h));

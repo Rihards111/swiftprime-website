@@ -7,6 +7,7 @@
 // principle and never copies the example word for word.
 import { rankOf } from './diagnosis.mjs';
 import { clearlyBetter } from './sig.mjs';
+import { halfCounts } from './score.mjs';
 import { laneOfHalf } from './lanes.mjs';
 import { lineOn, angleOf } from './frameworks.mjs';
 import { batchName } from './batches.mjs';
@@ -69,7 +70,7 @@ function resultOf(leads) {
 }
 
 // one card per half of a batch that has just closed (never twice for the same half)
-export function lessonCards(b, leads, settings, now = new Date().toISOString()) {
+export function lessonCards(b, leads, settings, now = new Date().toISOString(), snap = null) {
   const have = new Set((settings.lessons || []).map((x) => x.batchId + '|' + (x.half != null ? x.half : x.angle)));
   const res = {}, cards = [];
   for (const a of b.angles || []) res[a] = resultOf(leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a)));
@@ -77,19 +78,22 @@ export function lessonCards(b, leads, settings, now = new Date().toISOString()) 
     if (have.has(b.id + '|' + a)) continue;
     const h = halfOf(b, a), r = res[a], other = (b.angles || []).find((x) => x !== a), o = other != null ? res[other] : null;
     const rate = (x) => (x.sent ? x.replied / x.sent : 0);
+    // judged on opens (angle test, once tracking works) or positive replies (12 Dec) – both halves on the same measure
+    let hc = halfCounts(b, a, leads, settings, snap), ho = other != null ? halfCounts(b, other, leads, settings, snap) : null;
+    if (ho && hc.metric !== ho.metric) { const s2 = { ...settings, opensReady: false }; hc = halfCounts(b, a, leads, s2, snap); ho = halfCounts(b, other, leads, s2, snap); }
     let verdict = 'no other half';
     const bad = invalidReason(b);
     if (o && bad) verdict = 'NOT VALID – ' + bad + ' first';   // 8 Dec 17:18: a half broken by the list / delivery / data → no winner
     else if (o) {   // 90 % rule (8 Dec 16:50): WON / LOST only when clearly better; otherwise a tie (the champion stays)
       const n = Math.min(r.sent, o.sent), t = tier(n);
       verdict = t === 'too early' || t === 'early signal' ? t + ' (' + n + ' each)'
-        : (clearlyBetter(r.replied, r.sent, o.replied, o.sent) ? 'WON' : clearlyBetter(o.replied, o.sent, r.replied, r.sent) ? 'LOST' : 'TIE – not clearly different') + ' (' + t + ', ' + n + ' each)';
+        : (clearlyBetter(hc.hits, hc.n, ho.hits, ho.n) ? 'WON' : clearlyBetter(ho.hits, ho.n, hc.hits, hc.n) ? 'LOST' : 'TIE – not clearly different') + ' (' + t + ', ' + n + ' each, on ' + hc.metric + ')';
     }
     const role = b.kind === 'winner' ? (Number(a) === Number(b.champion) ? 'champion' : 'challenger') : 'test';
     const diag = (b.diagnosis || {})[a] || null, sug = suggestScope(diag);
     cards.push({
       id: uid(), at: now, ...h, personalLine: lineOn(h.framework) ? 'ON' : 'OFF',
-      role, round: b.round || null, result: r, replyRate: Math.round(rate(r) * 1000) / 10, vs: o ? { angle: other, replyRate: Math.round(rate(o) * 1000) / 10 } : null, verdict,
+      role, round: b.round || null, metric: hc.metric, rate: Math.round(hc.rate * 1000) / 10, vsRate: ho ? Math.round(ho.rate * 1000) / 10 : null, positive: hc.positive, result: r, replyRate: Math.round(rate(r) * 1000) / 10, vs: o ? { angle: other, replyRate: Math.round(rate(o) * 1000) / 10 } : null, verdict,
       diagnosis: diag ? diag.conclusion : 'no diagnosis yet', diagStop: diag ? diag.stop : null, diagEmail: diag && diag.email ? diag.email : null,
       notes: (settings.tplNotes || []).filter((n) => n.batchId === b.id && String(n.half != null ? n.half : n.angle) === String(a)).map((n) => n.text),
       scopeKind: sug.kind, scopeWhy: sug.why, scope: scopeFor(sug.kind, h), own: ''

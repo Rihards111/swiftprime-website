@@ -1,69 +1,71 @@
-// Winner lane (Rihards 7–8 Dec 2026). After a test, the winning half keeps sending as the CHAMPION; the other half of the
-// new batch is a CHALLENGER that changes ONE part: first the angle, then the framework (same angle), then the offer.
-// Rules for the suggestion (agreed 7 Dec 20:13 / 20:17):
-// - angle round: the next angle with 2+ points for enough waiting leads, that has not already lost in this niche + cohort;
-//   untested first; tie → the one most leads have facts for. None → no suggestion (move on to the framework round).
-// - framework round: same angle, only frameworks the table allows for it and with a lane; skip one that already lost with
-//   this angle in this niche + cohort; untested first. None → move on to the offer round.
-// - offer round: only offers of that exact angle + framework (in the table only the pure angle-4 framework has two:
-//   Social Proof = lane 4, Direct Question = lane 5). One offer → no offer round.
-// 90 % rule (8 Dec 16:50): a challenger wins only when clearly better (lib/sig.mjs); a tie keeps the champion.
+// Winner lane (Rihards 7–8 Dec 2026; flow changed 12 Dec 2026 – spec update + answers 16:07 / 16:47).
+// After a test, the winning half keeps sending as the CHAMPION; the other half of the next batch is a CHALLENGER.
+// THE FLOW (12 Dec):
+// 1) Angle test: the top 2 valid angles of a niche + new/running + language (same offer where the lanes allow it).
+//    The better one (angle A) becomes the champion; the other (angle B) is the RUNNER-UP, kept in the lesson cards.
+// 2) Framework + offer rounds on angle A: EVERY valid setup of angle A from the 14-row table is tried as a challenger
+//    (untested first). A challenger wins only when clearly better (90 % rule, lib/sig.mjs); a tie keeps the champion.
+//    No cut-off: the old "two-loss" second chance and the "frameworks settled after 2 failed challengers" stop are gone.
+// 3) When every setup of angle A has been tried: if the champion works (positive replies at or above settings.workingRate,
+//    default 2 %, at 100+ sends) → keep it ("getting weaker" push says when to test again). If not → "NO SETUP WON" message
+//    (what was seen, what to fix) and the next angle is the runner-up B; after B, the next untested angle by lead points.
 // Every suggestion carries a reason line with the numbers; Rihards makes the final pick.
 // The losing cohort of a niche gets its own lane with share 0.2 = up to 20 % of the daily sends (8 Dec 13:02).
 import { FRAMEWORKS, angleOf } from './frameworks.mjs';
-import { laneOf } from './lanes.mjs';
+import { laneOf, frameworkForLane, sameOfferPair } from './lanes.mjs';
 
 const WAITING = new Set(['found', 'queued']);
-const lost = (x) => /^LOST \((moderate|high)/.test(x.verdict || '');
+const PURE4 = 'Social Proof / Direct Question';
+const decided = (x) => /^(WON|LOST|TIE)/.test(x.verdict || '') && /\((moderate|high)/.test(x.verdict || '');
+const pickOfCard = (x) => (x.framework === PURE4 ? (x.lane === 5 ? 'dq' : 'sp') : null);
+const setupKey = (fw, pick) => fw + '|' + (fw === PURE4 ? (pick === 'dq' ? 'dq' : 'sp') : '');
 
-export function suggestChallenger({ leads, lessons, niche, cohort, lang = 'en', champion, minLeads = 10 }) {
-  const mine = (lessons || []).filter((x) => x.niche === niche && x.cohort === cohort && (x.lang || 'en') === lang);
-  const tried = (pred) => mine.filter(pred);
-  const ca = angleOf(champion.angle), cfw = champion.framework, pick = champion.pick || null;
-  const pool = (leads || []).filter((l) => WAITING.has(l.status) && l.nicheGroup === niche && l.stage === cohort && l.angleScores && (l.angleScores[ca] || 0) >= 2);
+// every valid framework + offer setup of an angle (pure angle 4 has two offers)
+export const setupsOf = (a) => FRAMEWORKS[a].flatMap((f) => (f === PURE4 ? [{ framework: f, pick: 'sp' }, { framework: f, pick: 'dq' }] : [{ framework: f, pick: null }]))
+  .filter((s) => s.framework === PURE4 || laneOf(s.framework) != null);
 
-  // 1) angle round
-  const angles = [1, 2, 3, 4].filter((a) => a !== ca).map((a) => {
-    const n = pool.filter((l) => (l.angleScores[a] || 0) >= 2).length;
-    const hist = tried((x) => x.angle === a), lostOnce = hist.some(lost), testedFw = new Set(hist.map((x) => x.framework));
-    const fw = lostOnce ? (FRAMEWORKS[a].find((f) => !testedFw.has(f)) || null) : FRAMEWORKS[a][0];   // a lost angle comes back once with an untested framework
-    return { a, n, tested: hist.length > 0, lostOnce, fw, skip: lostOnce && !fw };
-  }).filter((x) => !x.skip && x.n >= minLeads);
-  angles.sort((x, y) => (x.tested - y.tested) || (y.n - x.n));
-  if (angles.length) {
-    const s = angles[0], skipped = [1, 2, 3, 4].filter((a) => a !== ca && a !== s.a);
-    return { type: 'angle', angle: s.a, framework: s.fw,
-      reason: 'angle ' + s.a + (s.tested ? (s.lostOnce ? ' – second chance with ' + s.fw + ' (it lost before with another framework)' : ' – tried before') : ' – untested in this niche + cohort') +
-        ' · ' + s.n + ' waiting leads with 2+ points for angles ' + ca + ' and ' + s.a +
-        (skipped.length ? ' · not suggested: ' + skipped.map((a) => 'angle ' + a + whyNot(a, pool, tried, minLeads)).join(', ') : '') };
-  }
-  // 2) framework round (same angle) – settled after 2 failed challengers in a row (Rihards 8 Dec 16:50)
-  const fwRounds = mine.filter((x) => x.role === 'challenger' && x.round === 'framework' && angleOf(x.angle) === ca).sort((x, y) => String(y.at).localeCompare(String(x.at)));
-  let failed = 0; for (const x of fwRounds) { if (/^WON/.test(x.verdict || '')) break; if (/^(LOST|TIE)[^(]*\((moderate|high)/.test(x.verdict || '')) failed++; }
-  const fwSettled = failed >= 2;
-  const fws = fwSettled ? [] : FRAMEWORKS[ca].filter((f) => f !== cfw && (laneOf(f) != null || f === 'Social Proof / Direct Question'))
-    .map((f) => ({ f, tested: tried((x) => x.angle === ca && x.framework === f).length > 0, lostIt: tried((x) => x.angle === ca && x.framework === f).some(lost) }))
-    .filter((x) => !x.lostIt);
-  fws.sort((x, y) => x.tested - y.tested);
-  if (fws.length) {
-    const s = fws[0];
-    return { type: 'framework', angle: ca, framework: s.f, reason: 'same angle ' + ca + ', ' + s.f + (s.tested ? ' – tried before, not lost' : ' – untested with angle ' + ca) + ' · ' + pool.length + ' waiting leads with 2+ points for angle ' + ca };
-  }
-  // 3) offer round – only the pure angle-4 framework has two offers
-  if (cfw === 'Social Proof / Direct Question') {
-    const other = pick === 'dq' ? 'sp' : 'dq';
-    if (!tried((x) => x.angle === 4 && x.framework === cfw && x.lane === (other === 'dq' ? 5 : 4)).some(lost))
-      return { type: 'offer', angle: 4, framework: cfw, pick: other, reason: 'same angle 4 + framework, the other offer: ' + (other === 'dq' ? 'Direct Question (lane 5, no link)' : 'Social Proof (lane 4, concept + portfolio)') };
-  }
-  return { type: null, settled: fwSettled, reason: (fwSettled ? 'frameworks settled – 2 challengers in a row did not clearly beat the champion. ' : '') + 'Nothing left to test for angle ' + ca + ' + ' + cfw + ' in ' + niche + ' · ' + cohort + ' – keep the champion (the "getting weaker" push tells you when to test again)' };
+// the runner-up of the angle test: the other angle of the first (non-winner) test batch of this niche + cohort + language
+export function runnerUpOf(lessons, niche, cohort, lang, championAngle) {
+  const tests = (lessons || []).filter((x) => x.niche === niche && x.cohort === cohort && (x.lang || 'en') === lang && x.role === 'test' && !/^NOT VALID/.test(x.verdict || ''))
+    .sort((x, y) => String(x.at).localeCompare(String(y.at)));
+  const other = tests.find((x) => angleOf(x.angle) !== angleOf(championAngle));
+  return other ? angleOf(other.angle) : null;
 }
 
-function whyNot(a, pool, tried, minLeads) {
-  const n = pool.filter((l) => (l.angleScores[a] || 0) >= 2).length;
-  if (n < minLeads) return ' (only ' + n + ' leads with facts)';
-  const hist = tried((x) => x.angle === a);
-  if (hist.some(lost) && FRAMEWORKS[a].every((f) => hist.some((x) => x.framework === f))) return ' (lost with every framework)';
-  return '';
+export function suggestChallenger({ leads, lessons, niche, cohort, lang = 'en', champion, champStats = null, noWinner = [], minLeads = 10, workingRate = 0.02 }) {
+  const mine = (lessons || []).filter((x) => x.niche === niche && x.cohort === cohort && (x.lang || 'en') === lang);
+  const ca = angleOf(champion.angle), cfw = champion.framework, cpick = champion.pick || null;
+  const pool = (leads || []).filter((l) => WAITING.has(l.status) && l.nicheGroup === niche && l.stage === cohort && l.angleScores && (l.angleScores[ca] || 0) >= 2);
+  const tried = new Set(mine.filter((x) => angleOf(x.angle) === ca && decided(x)).map((x) => setupKey(x.framework, pickOfCard(x))));
+  tried.add(setupKey(cfw, cpick));
+
+  // 2) framework + offer rounds on the champion angle – every valid setup, untested first
+  const left = setupsOf(ca).filter((s) => !tried.has(setupKey(s.framework, s.pick)));
+  if (left.length) {
+    const s = left[0], offer = s.framework === cfw;
+    return { type: offer ? 'offer' : 'framework', angle: ca, framework: s.framework, pick: s.pick,
+      reason: 'same angle ' + ca + ', ' + (offer ? 'the other offer: ' + (s.pick === 'dq' ? 'Direct Question (lane 5, no link)' : 'Social Proof (lane 4, concept + portfolio)') : s.framework + (s.pick ? ' (' + s.pick + ')' : '')) +
+        ' – untested with angle ' + ca + ' · ' + left.length + ' of ' + setupsOf(ca).length + ' setups of angle ' + ca + ' still to try · ' + pool.length + ' waiting leads with 2+ points for angle ' + ca };
+  }
+  // 3) every setup of angle A tried
+  const rate = champStats && champStats.sent ? champStats.positive / champStats.sent : null;
+  const working = champStats && champStats.sent >= 100 && rate >= workingRate;
+  if (working || !champStats || champStats.sent < 100) {
+    return { type: null, done: true, reason: 'Every framework + offer of angle ' + ca + ' has been tried in ' + niche + ' · ' + cohort + '. Best setup: ' + cfw + (cpick ? ' (' + cpick + ')' : '') +
+      (rate != null ? ' – ' + Math.round(rate * 1000) / 10 + ' % positive replies' : '') + '. Keep it; the "getting weaker" push tells you when to test again.' };
+  }
+  // NO SETUP WON → next angle: the runner-up, then the untested angle most leads have points for
+  const failed = new Set([ca, ...noWinner.filter((x) => x.niche === niche && x.cohort === cohort && (x.lang || 'en') === lang).map((x) => angleOf(x.angle))]);
+  const ru = runnerUpOf(lessons, niche, cohort, lang, ca);
+  const allPool = (leads || []).filter((l) => WAITING.has(l.status) && l.nicheGroup === niche && l.stage === cohort && l.angleScores);
+  const count = (a) => allPool.filter((l) => (l.angleScores[a] || 0) >= 2).length;
+  const cands = [1, 2, 3, 4].filter((a) => !failed.has(a) && count(a) >= minLeads).sort((x, y) => (x === ru ? -1 : y === ru ? 1 : count(y) - count(x)));
+  const nw = { angle: ca, niche, cohort, lang, champion: cfw, pick: cpick, sent: champStats.sent, positive: champStats.positive, rate };
+  if (!cands.length) return { type: null, noWinner: nw, reason: 'NO SETUP WON for angle ' + ca + ' (' + Math.round(rate * 1000) / 10 + ' % positive at ' + champStats.sent + ' sends) and no other angle has enough leads with facts – fix what the message says first.' };
+  const b = cands[0], same = frameworkForLane(b, laneOf(cfw) != null ? laneOf(cfw) : (cpick === 'dq' ? 5 : 4)) || { framework: sameOfferPair(ca, b).frameworks[b], pick: b === 4 ? 'sp' : null };
+  return { type: 'angle', angle: b, framework: same.framework, pick: same.pick, noWinner: nw,
+    reason: 'NO SETUP WON for angle ' + ca + ' (every setup tried; best ' + Math.round(rate * 1000) / 10 + ' % positive at ' + champStats.sent + ' sends, under ' + Math.round(workingRate * 1000) / 10 + ' %). Next: angle ' + b +
+      (b === ru ? ' – the runner-up of the angle test' : ' – ' + count(b) + ' waiting leads with facts') + ', with ' + same.framework + (same.pick ? ' (' + same.pick + ')' : '') + ' so the offer matches the champion where it can.' };
 }
 
 // the new batch: champion half keeps its key; a framework-round challenger with the same angle gets key angle + 10
@@ -72,8 +74,8 @@ export function winnerBatch(from, champKey, ch, share, uid) {
   const chKey = angleOf(ch.angle) === ca ? ca + 10 : angleOf(ch.angle);
   const frameworks = { [ca]: cfw, [chKey]: ch.framework || FRAMEWORKS[angleOf(ch.angle)][0] };
   const angle4Pick = {};
-  if (cfw === 'Social Proof / Direct Question') angle4Pick[ca] = (from.angle4Pick || {})[champKey] || 'sp';
-  if (frameworks[chKey] === 'Social Proof / Direct Question') angle4Pick[chKey] = ch.pick || 'sp';
+  if (cfw === PURE4) angle4Pick[ca] = (from.angle4Pick || {})[champKey] || 'sp';
+  if (frameworks[chKey] === PURE4) angle4Pick[chKey] = ch.pick || 'sp';
   return { id: uid(), kind: 'winner', parent: from.id, round: ch.type, champion: ca, niche: from.niche, cohort: from.cohort, lang: from.lang || 'en',
     angles: [ca, chKey], frameworks, angle4Pick, ...(share ? { share } : {}), size: from.size || 380, status: 'open', openedAt: new Date().toISOString() };
 }

@@ -1,7 +1,7 @@
 import { proofFor } from './proof.mjs';
 import { lineOn, DEFAULT_FRAMEWORK, angleOf } from './frameworks.mjs';
 import { syncLine, hasLine } from './lines.mjs';
-import { laneOfHalf } from './lanes.mjs';
+import { laneOfHalf, sameOfferPair } from './lanes.mjs';
 // B1 batches + B3 Queue (Rihards, 6 Dec 2026).
 // A batch = niche + cohort (new / running) + two test angles; Rihards opens it in the panel.
 // A NEW lead (status "found" or "queued") goes to "Leads to approve" only if it fits an open batch:
@@ -17,7 +17,8 @@ const iso = (t) => new Date(t).toISOString();
 // a half's name: its angle, plus the framework when both halves have the same angle (framework round)
 export const halfName = (b, k) => String(angleOf(k)) + ((b.angles || []).filter((x) => angleOf(x) === angleOf(k)).length > 1 ? ' (' + ((b.frameworks || {})[k] || '') + ')' : '');
 export function batchName(b) {
-  return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + halfName(b, b.angles[0]) + ' vs ' + halfName(b, b.angles[1]);
+  const niche = b.niche === 'cosmetics & personal care' ? 'Cosmetics' : String(b.niche || '').replace(/^./, (c) => c.toUpperCase());
+  return (b.lang === 'lv' ? 'LV · ' : '') + niche + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + halfName(b, b.angles[0]) + (b.angles.length > 1 ? ' vs ' + halfName(b, b.angles[1]) : ' only (no second valid angle)');
 }
 
 function setStatus(lead, status, note, now) {
@@ -94,10 +95,15 @@ export function routeLeads(leads, batches, now = Date.now()) {
   return { routed: moved };
 }
 
-// Panel help: which two angles have the most leads (2+ points) in a niche + cohort – the suggested test pair.
-export function suggestAngles(leads, niche, cohort) {
+// Panel help (12 Dec 2026): the top 2 VALID angles (1–4 only) of a niche + cohort + language = the angles most waiting leads
+// have 2+ points for (at least minLeads). Only 1 valid → that angle alone, no forced second angle. The pair gets the
+// same-offer frameworks where the lanes allow it, so the test is judged on the angle (until opens work).
+export function suggestAngles(leads, niche, cohort, lang = 'en', minLeads = 10) {
   const n = { 1: 0, 2: 0, 3: 0, 4: 0 };
-  for (const l of leads) if (l.nicheGroup === niche && l.stage === cohort && l.angleScores && ROUTABLE.has(l.status))
+  for (const l of leads) if (l.nicheGroup === niche && l.stage === cohort && l.angleScores && ROUTABLE.has(l.status) && ((l.country === 'LV' ? 'lv' : 'en') === lang))
     for (const a of [1, 2, 3, 4]) if ((l.angleScores[a] || 0) >= 2) n[a]++;
-  return { counts: n, pick: [1, 2, 3, 4].sort((a, b) => n[b] - n[a] || a - b).slice(0, 2).sort() };
+  const valid = [1, 2, 3, 4].filter((a) => n[a] >= minLeads).sort((a, b) => n[b] - n[a] || a - b).slice(0, 2).sort();
+  const so = valid.length === 2 ? sameOfferPair(valid[0], valid[1]) : null;
+  return { counts: n, pick: valid, frameworks: so ? so.frameworks : valid.length ? { [valid[0]]: DEFAULT_FRAMEWORK[valid[0]] } : {}, angle4Pick: so ? so.angle4Pick : {},
+    sameOffer: so ? so.sameOffer : null, note: valid.length === 2 ? (so.sameOffer ? 'same offer in both halves (lane ' + so.lane + ')' : 'angles 3 and 4 share no offer – each keeps its default') : valid.length === 1 ? 'only angle ' + valid[0] + ' has enough leads with facts – it runs alone' : 'no angle has ' + minLeads + '+ leads with facts yet' };
 }

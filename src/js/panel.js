@@ -401,6 +401,13 @@
   function hName(b, k) { var same = (b.angles || []).filter(function (x) { return angOf(x) === angOf(k); }).length > 1; return angOf(k) + (same ? ' (' + ((b.frameworks || {})[k] || '') + ')' : ''); }
   function fwOf(b, a) { return (b.frameworks || {})[a] || FW[angOf(a)][0]; }
   var NICHES = [['food & drink', 'Food & drink'], ['cosmetics & personal care', 'Cosmetics']];
+  function nicheOpts() {   // 12 Dec: up to 4 niches from panel settings.niches
+    var l = ((D.settings || {}).niches || []).filter(Boolean).slice(0, 4);
+    return l.length ? l.map(function (n) { var m = NICHES.filter(function (x) { return x[0] === n; })[0]; return [n, m ? m[1] : n.charAt(0).toUpperCase() + n.slice(1)]; }) : NICHES;
+  }
+  // same-offer angle test (12 Dec): the setup of each angle that ends with the same offer as the other half
+  var SAME_OFFER = { 1: { 1: 'Mix 1 (PAS + Value-First)', 2: 'Mix 7 (BAB + Value-First)', 3: 'Value-First' }, 4: { 1: 'Mix 2 (PAS + Social Proof)', 2: 'Mix 8 (BAB + Social Proof)', 4: 'Social Proof / Direct Question' } };
+  function sameOffer(a, b) { for (var i = 0, ls = [1, 4]; i < ls.length; i++) { var t = SAME_OFFER[ls[i]]; if (t[a] && t[b]) return { lane: ls[i], f: t }; } return null; }
   function batches() { return ((D.settings || {}).batches || []); }
   function batchById(id) { return batches().filter(function (b) { return b.id === id; })[0]; }
   function batchLabel(b) { return (b.lang === 'lv' ? 'LV · ' : '') + (b.niche === 'food & drink' ? 'Food & drink' : 'Cosmetics') + ' · ' + b.cohort + (b.kind === 'winner' ? ' · winner lane' : '') + ' · angle ' + hName(b, b.angles[0]) + ' vs ' + hName(b, b.angles[1]); }
@@ -508,15 +515,17 @@
       function nextBlock(b) {        // Winner lane: champion keeps sending, the other half changes ONE part (suggestion + reason; you pick)
         var c = (D.challenge || {})[b.id]; if (!c) return '';
         if (c.invalid) return '<p class="s" style="margin-top:6px"><b>Next test: ' + esc(c.invalid) + '</b> (' + c.sent.join(' / ') + ' sent)</p>';
-        if (!c.ready) return '<p class="s muted" style="margin-top:6px">Next test: suggested once both halves have 100 sent (' + c.sent.join(' / ') + ').</p>';
+        if (!c.ready) return '<p class="s muted" style="margin-top:6px">Next test: suggested once ' + (c.sent.length > 1 ? 'both halves have' : 'the angle has') + ' 100 sent (' + c.sent.join(' / ') + ').</p>';
         var sg = c.suggestion || {}, key = esc(b.id);
         var chAng = sg.angle || angOf(c.champion), fwList = FW[chAng] || [];
         return '<details class="s" style="margin-top:6px" open><summary><b>Next test (winner lane)</b></summary>' +
-          (c.note ? '<span class="muted">Result: ' + esc(c.note) + '</span><br>' : '') + 'Champion (keeps sending): <select data-win-champ="' + key + '">' + b.angles.map(function (a) { return '<option value="' + a + '"' + (String(a) === String(c.champion) ? ' selected' : '') + '>angle ' + hName(b, a) + ' · ' + esc(fwOf(b, a)) + '</option>'; }).join('') + '</select><br>' +
+          (c.note ? '<span class="muted">Result: ' + esc(c.note) + '</span><br>' : '') + (c.runnerUp != null ? '<span class="muted">Runner-up kept: angle ' + esc(angOf(c.runnerUp)) + ' (comes back if no setup of the winner works)</span><br>' : '') +
+          (c.noWinner ? '<b class="v-bad">🧭 ' + esc(c.noWinner) + '</b><br>' : '') + 'Champion (keeps sending): <select data-win-champ="' + key + '">' + b.angles.map(function (a) { return '<option value="' + a + '"' + (String(a) === String(c.champion) ? ' selected' : '') + '>angle ' + hName(b, a) + ' · ' + esc(fwOf(b, a)) + '</option>'; }).join('') + '</select><br>' +
           (sg.type ? 'Suggested challenger (' + esc(sg.type) + ' round): <b>angle ' + sg.angle + ' · ' + esc(sg.framework || '') + (sg.pick ? ' (' + esc(sg.pick) + ')' : '') + '</b><br><span class="muted">Why: ' + esc(sg.reason) + '</span><br>'
             : '<span class="muted">' + esc(sg.reason || 'no suggestion') + '</span><br>') +
           'Challenger: angle <select data-win-angle="' + key + '">' + [1, 2, 3, 4].map(function (a) { return '<option' + (a === chAng ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select> ' +
           'framework <select data-win-fw="' + key + '">' + fwList.map(function (f) { return '<option' + (f === sg.framework ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select> ' +
+          'angle-4 offer <select data-win-pick="' + key + '"><option value="sp"' + (sg.pick !== 'dq' ? ' selected' : '') + '>Social Proof</option><option value="dq"' + (sg.pick === 'dq' ? ' selected' : '') + '>Direct Question</option></select> ' +
           '<label class="inline"><input type="checkbox" data-win-share="' + key + '"> this is the losing new/running side – cap it at 20% of daily sends</label><br>' +
           '<button type="button" class="btn small" data-win-open="' + key + '">Close this batch and open the winner lane</button></details>';
       }
@@ -566,13 +575,13 @@
       }).join('') + '</div>' : '') + '</div>';
     }).join('') : '<p class="empty">Queue is empty.</p>');
     // open a new batch: the two angles with the most leads are suggested
-    var nf = NICHES[0][0], cf = 'running', cnt = angleCounts(nf, cf);
+    var nf = nicheOpts()[0][0], cf = 'running', cnt = angleCounts(nf, cf);
     var form = '<h3 style="font-size:13px;margin:12px 0 6px">Open a batch</h3><form id="batch-form" class="row wrap">' +
-      '<label>Niche <select name="niche">' + NICHES.map(function (n) { return '<option value="' + esc(n[0]) + '">' + n[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Niche <select name="niche">' + nicheOpts().map(function (n) { return '<option value="' + esc(n[0]) + '">' + n[1] + '</option>'; }).join('') + '</select></label>' +
       '<label>Language <select name="lang"><option value="en">English</option><option value="lv">Latvian</option></select></label>' +
       '<label>Cohort <select name="cohort"><option value="running">running</option><option value="new">new</option></select></label>' +
       '<label>Angle <select name="a1">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
-      '<label>vs angle <select name="a2">' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
+      '<label>vs angle <select name="a2"><option value="">– none (one angle only)</option>' + [1, 2, 3, 4].map(function (a) { return '<option value="' + a + '">' + a + ' ' + ANGLE_NAME[a] + '</option>'; }).join('') + '</select></label>' +
       '<label>Framework A <select name="f1"></select></label><label>Framework B <select name="f2"></select></label>' +
       '<label>Angle 4 move <select name="a4"><option value="sp">Social Proof (concept piece + portfolio)</option><option value="dq">Direct Question (no offer)</option></select></label>' +
       '<label>Leads per half <input name="size" type="number" min="10" max="2000" value="380" style="width:80px"></label>' +
@@ -583,13 +592,18 @@
   function suggestInForm() {
     var f = $('#batch-form'); if (!f) return;
     var n = angleCounts(f.niche.value, f.cohort.value);
-    var pick = [1, 2, 3, 4].sort(function (a, b) { return n[b] - n[a] || a - b; }).slice(0, 2).sort();
-    f.a1.value = pick[0]; f.a2.value = pick[1]; fillFw();
-    $('#batch-suggest').textContent = 'Leads with 2+ points per angle (' + f.cohort.value + '): ' + [1, 2, 3, 4].map(function (a) { return a + ' ' + ANGLE_NAME[a] + ': ' + n[a]; }).join(' · ') + ' → suggested: angle ' + pick[0] + ' vs ' + pick[1] + '. You can change it.';
+    // 12 Dec: top 2 VALID angles (10+ leads with 2+ points); only 1 valid → it runs alone
+    var pick = [1, 2, 3, 4].filter(function (a) { return n[a] >= 10; }).sort(function (a, b) { return n[b] - n[a] || a - b; }).slice(0, 2).sort();
+    if (pick.length) { f.a1.value = pick[0]; f.a2.value = pick[1] || ''; }
+    fillFw();
+    var so = pick.length === 2 ? sameOffer(pick[0], pick[1]) : null;
+    $('#batch-suggest').textContent = 'Leads with 2+ points per angle (' + f.cohort.value + '): ' + [1, 2, 3, 4].map(function (a) { return a + ' ' + ANGLE_NAME[a] + ': ' + n[a]; }).join(' · ') +
+      (pick.length === 2 ? ' → suggested: angle ' + pick[0] + ' vs ' + pick[1] + (so ? ' with the same offer (' + LANE_NAME[so.lane] + ')' : ' (angles 3 and 4 share no offer)') : pick.length === 1 ? ' → only angle ' + pick[0] + ' has 10+ leads – it runs alone' : ' → no angle has 10+ leads with facts yet') + '. You can change it.';
   }
   function fillFw() {
     var f = $('#batch-form'); if (!f) return;
-    [['a1', 'f1'], ['a2', 'f2']].forEach(function (p) { var a = +f[p[0]].value; f[p[1]].innerHTML = FW[a].map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); });
+    var so = f.a2.value ? sameOffer(+f.a1.value, +f.a2.value) : null;
+    [['a1', 'f1'], ['a2', 'f2']].forEach(function (p) { var a = +f[p[0]].value; if (!a) { f[p[1]].innerHTML = ''; return; } f[p[1]].innerHTML = FW[a].map(function (x) { return '<option' + (so && so.f[a] === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); });
   }
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.fuFilter) { if (e.target.dataset.fuFilter === 'half') fuHalf = e.target.value; else fuCohort = e.target.value; renderFollowups(); return; }
@@ -601,8 +615,8 @@
     if (e.target.id !== 'batch-form') return;
     e.preventDefault(); var f = e.target;
     if (f.a1.value === f.a2.value) { toast('Pick two different angles'); return; }
-    var fws = {}; fws[f.a1.value] = f.f1.value; fws[f.a2.value] = f.f2.value;
-    act([{ type: 'batchOpen', niche: f.niche.value, lang: f.lang.value, angle4Pick: f.a4.value, cohort: f.cohort.value, angles: [+f.a1.value, +f.a2.value], frameworks: fws, size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
+    var fws = {}; fws[f.a1.value] = f.f1.value; if (f.a2.value) fws[f.a2.value] = f.f2.value;
+    act([{ type: 'batchOpen', niche: f.niche.value, lang: f.lang.value, angle4Pick: f.a4.value, cohort: f.cohort.value, angles: f.a2.value ? [+f.a1.value, +f.a2.value] : [+f.a1.value], frameworks: fws, size: +f.size.value }], 'Batch opened – fitting leads moved to “Leads to approve”');
   });
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -621,7 +635,7 @@
     if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) { var nk = bb.id + '|' + t.dataset.angle, nIn = document.querySelector('[data-note="' + nk + '"]'), nSc = document.querySelector('[data-note-scope="' + nk + '"]');
       act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards', note: nIn ? nIn.value : '', scopeKind: nSc ? nSc.value : '' }], 'Saved – checked again; press Go when it is clean'); } }
     if (t.dataset.winOpen) { var wid = t.dataset.winOpen, q = function (n) { return document.querySelector('[data-' + n + '="' + wid + '"]'); };
-      act([{ type: 'winnerOpen', fromId: wid, champion: +q('win-champ').value, challenger: { angle: +q('win-angle').value, framework: q('win-fw').value }, share: q('win-share').checked ? 0.2 : null }], 'Batch closed (lesson cards made) – winner lane opened'); }
+      act([{ type: 'winnerOpen', fromId: wid, champion: +q('win-champ').value, challenger: { angle: +q('win-angle').value, framework: q('win-fw').value, pick: q('win-fw').value === 'Social Proof / Direct Question' ? q('win-pick').value : null }, share: q('win-share').checked ? 0.2 : null }], 'Batch closed (lesson cards made) – winner lane opened'); }
     if (t.dataset.lessonSave) { var li = t.dataset.lessonSave, own = document.querySelector('[data-lesson-own="' + li + '"]'), sc = document.querySelector('[data-lesson-scope="' + li + '"]');
       act([{ type: 'lessonEdit', id: li, own: own ? own.value : '', scopeKind: sc ? sc.value : '' }], 'Lesson saved'); }
     if (t.dataset.tplGo) { var m = document.querySelector('[data-subject-mode="' + t.dataset.tplGo + '"]'); act([{ type: 'tplGo', id: t.dataset.tplGo, subjectMode: m && m.value }], 'Go – the batch emails are locked in'); }

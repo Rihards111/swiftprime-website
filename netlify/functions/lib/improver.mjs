@@ -5,7 +5,7 @@
 // The server never writes text itself and never presses Go.
 import { FRAMEWORKS, lineOn, angleOf } from './frameworks.mjs';
 import { MOVES, FORBIDDEN_PAIRS, codesOf, halfLocked } from './selfcheck.mjs';
-import { laneOfHalf, LANES, laneFollowups, FU1_ROWS, fu1RowKey } from './lanes.mjs';
+import { laneOfHalf, LANES, laneFollowups, FU1_ROWS, fu1RowKey, emotionsOf } from './lanes.mjs';
 import { INTRO, INTRO_SHORT } from './wording.mjs';
 import { batchName } from './batches.mjs';
 
@@ -77,7 +77,10 @@ export function improverQueue(leads, settings) {
           neutralLabels: ['greeting', 'personal', 'intro', 'cta', 'signoff', 'sample', 'detail'],
           howToLabel: 'parts = one label per sentence of body, e.g. "PAS:problem"; {{greeting}} and {{personal_line}} each count as one sentence'
         },
-        words: { email1: /Direct Question/.test(fw) || pick === 'dq' ? [45, 55] : [50, 70], fu1: [30, 50], fu2: [25, 45] },
+        // row 12 (pure Direct Question): one question under 45 words (Rihards 12 Dec 16:47); the Direct Question mixes keep 45–55
+        words: { email1: fw === 'Social Proof / Direct Question' && pick === 'dq' ? [20, 44] : /Direct Question/.test(fw) ? [45, 55] : [50, 70], fu1: [30, 50], fu2: [25, 45] },
+        // emotion layer (12 Dec spec update part 3): the target feeling of each part of THIS setup (one of the 14 rows)
+        emotions: emotionsOf(angleOf(a), fw, pick),
         intro: { full: INTRO[lang], short: INTRO_SHORT[lang], rule: 'exact wording, the sentence right before the offer; with Direct Question only the short form or no intro; no intro in follow-ups' },
         fields: ['{{greeting}}', '{{personal_line}}', '{{companyName}}', '{{proof_name}}', '{{example_link}}'],
         subject: 'email 1 needs a subject of max 30 characters; follow-ups are threaded replies (empty subject); batch subject mode: ' + (b.subjectMode || 'not chosen'),

@@ -14,6 +14,7 @@ KEY: read Google Doc 1ktIys-flPp9croTcVz0qf-RWV5WJpFOf3Ydg7ux1SJg with the Googl
 - batch, half (the key of this half – use it as "angle" when saving), angle + angleName, framework, lane + laneName, niche, cohort (new / running), lang (en / lv).
 - structure: the framework's codes and their moves (e.g. PAS: problem → agitate → solve). Email 1 must contain every move of the framework (a mix: the moves of both parts; pure angle 4: only the move named in pureAngle4). Never a move from another framework, never a forbidden pair.
 - personalLine: ON = email 1 has {{personal_line}} as its own sentence; OFF = no {{personal_line}} anywhere.
+- emotions: the target feeling of the subject, the email 1 body, follow-up 1 and follow-up 2 of THIS setup (one of Rihards' 14 rows, 12 Dec). Write each part to its target (e.g. "quiet recognition – no blame", "zero-pressure close"), keeping every other rule (word ranges, personal line, lane, fields). Latvian: the same targets for the follow-ups you write. In the tplSave note add one line per part: "emotion: subject <target> – how; body … ; fu1 … ; fu2 …" so Rihards sees it was aimed at.
 - words: email 1 word range (the counted body, without sign-off and footer), follow-up ranges.
 - intro: the exact intro sentence (full or short) and its rule – right before the offer; with Direct Question only the short form or none; never in follow-ups.
 - fields: only these placeholders exist: {{greeting}}, {{personal_line}}, {{companyName}}, {{proof_name}}, {{example_link}}. Never invent other fields or facts.

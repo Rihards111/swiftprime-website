@@ -72,3 +72,48 @@ export const laneFollowups = (lane, angle, fw, pick) => {
   const row = angle != null ? FU1_ROWS[fu1RowKey(angle, fw, pick)] : null;
   return [{ step: 'fu1', subject: '', ...LANES[lane].fu1, ...(row ? { body: row } : {}) }, { step: 'fu2', subject: '', ...LANES[lane].fu2 }];
 };
+
+// ---- Same-offer angle test (Rihards 12 Dec 2026, 16:47) -------------------------------------------------------------
+// Until opens work, an ANGLE test is judged on replies – so both halves get a setup that ends with the SAME offer, and the
+// difference in replies comes mostly from the angle. Only setups from the 14-row table, never a new one.
+// Angles 1, 2, 3 share Lane 1 (2 concepts in 48 h); angles 1, 2, 4 share Lane 4 (concept piece + portfolio).
+// 3 vs 4 share no offer → each keeps its default (the panel says "offers differ").
+const SAME_OFFER = {
+  1: { 1: 'Mix 1 (PAS + Value-First)', 2: 'Mix 7 (BAB + Value-First)', 3: 'Value-First' },
+  4: { 1: 'Mix 2 (PAS + Social Proof)', 2: 'Mix 8 (BAB + Social Proof)', 4: 'Social Proof / Direct Question' }
+};
+const DEFAULT_FW = { 1: 'PAS', 2: 'BAB', 3: 'Value-First', 4: 'Social Proof / Direct Question' };
+export function sameOfferPair(a, b) {
+  for (const lane of [1, 4]) {                         // Lane 1 first: the 48-hour concept offer is the main offer
+    const t = SAME_OFFER[lane];
+    if (t[a] && t[b]) return { lane, frameworks: { [a]: t[a], [b]: t[b] }, angle4Pick: Object.fromEntries([a, b].filter((x) => x === 4).map((x) => [x, 'sp'])), sameOffer: true };
+  }
+  return { lane: null, frameworks: { [a]: DEFAULT_FW[a], [b]: DEFAULT_FW[b] }, angle4Pick: Object.fromEntries([a, b].filter((x) => x === 4).map((x) => [x, 'sp'])), sameOffer: false };
+}
+// the setup of angle `a` that has the given lane (for an angle switch against a champion), or null
+export function frameworkForLane(a, lane) {
+  if (lane === 1 || lane === 4) { const f = (SAME_OFFER[lane] || {})[a]; if (f) return { framework: f, pick: f === 'Social Proof / Direct Question' ? 'sp' : null }; }
+  if (lane === 5 && a === 4) return { framework: 'Social Proof / Direct Question', pick: 'dq' };
+  return null;
+}
+
+// ---- Emotion layer (Rihards 12 Dec 2026, spec update part 3) ---------------------------------------------------------
+// Target emotion of the subject, body, follow-up 1 and follow-up 2 for each of the 14 setups. Word budgets, personal-line
+// rules, lane locks and the note / scope flow stay as they are. Key = fu1RowKey(angle, framework, pick).
+export const EMOTIONS = {
+  '1|PAS': { row: 1, subject: 'quiet recognition (no blame around shelf competition)', body: 'mild tension + relief (lost shelf attention -> 3-point mini-audit)', fu1: 'helpful clarity (1 concrete visual example without pressure, removing the PAS tension)', fu2: 'zero-pressure close (a safe, easy choice to give a simple "yes" or "no")' },
+  '1|Mix 1 (PAS + Value-First)': { row: 2, subject: 'quiet recognition (shelf competition)', body: 'mild tension -> helpful relief (shelf friction -> 2 concepts within 48h)', fu1: 'tangible proof (real concept sample + fast 48h delivery with no obligation)', fu2: 'zero-pressure close (light, non-pushy reminder feel in case useful later)' },
+  '1|Mix 2 (PAS + Social Proof)': { row: 3, subject: 'quiet recognition (shelf competition)', body: 'mild tension -> grounded calm (shelf friction -> category concept work and portfolio)', fu1: 'grounded confidence (real work sample lowering skepticism without bragging)', fu2: 'zero-pressure close (calmly leaving the door open for now or later)' },
+  '1|Mix 3 (PAS + Direct Question)': { row: 4, subject: 'quiet recognition (shelf competition)', body: 'mild tension -> practical simplicity (shelf friction -> 5-second question, no offer)', fu1: 'practical simplicity (clear technical support on files/specs so a 1-sentence reply is easy, no link)', fu2: 'respectful redirect (polite question helping point to the right owner)' },
+  '2|BAB': { row: 5, subject: 'clean ambition (visual elevation of the brand)', body: 'tangible contrast (current product -> credible premium shelf look -> Before/After examples)', fu1: 'credible ambition (one concrete "After" visual transformation making the vision feel real)', fu2: 'zero-pressure close (polite, unforced question on whether to share more examples)' },
+  '2|Mix 7 (BAB + Value-First)': { row: 6, subject: 'clean ambition (raising brand tier)', body: 'tangible contrast -> low-pressure helpfulness (vision -> 2 premium concepts in 48h)', fu1: 'tangible proof (real concept sample + 48h turnaround with no obligation)', fu2: 'zero-pressure close (a safe, easy choice to give a simple "yes")' },
+  '2|Mix 8 (BAB + Social Proof)': { row: 7, subject: 'clean ambition (raising brand tier)', body: 'tangible contrast -> validation from similar examples (vision -> concept work and portfolio)', fu1: 'grounded confidence (real work sample confirming quality)', fu2: 'zero-pressure close (calmly leaving the door open for now or later)' },
+  '2|Mix 9 (BAB + Direct Question)': { row: 8, subject: 'clean ambition (raising brand tier)', body: 'tangible contrast -> practical simplicity (vision -> short question about a brand refresh)', fu1: 'practical simplicity (concrete technical context on series consistency and print files, no sales pressure, no link)', fu2: 'respectful redirect (polite question about who owns this at the company)' },
+  '3|Value-First': { row: 9, subject: 'low-pressure curiosity (quick concept for the product)', body: 'pure helpfulness and speed (personal observation -> 2 concepts within 48h with no obligation)', fu1: 'tangible proof (what a finished concept looks like + 48h speed)', fu2: 'zero-pressure close (light, non-pushy reminder feel)' },
+  '3|Mix 4 (AIDA + Value-First)': { row: 10, subject: 'timely intriguing interest (launch window / trend)', body: 'forward momentum -> low-pressure helpfulness (market direction -> 2 concepts in 48h)', fu1: 'tangible proof (sample in that modern direction + 48h delivery)', fu2: 'zero-pressure close (a safe, easy choice to give a simple "yes")' },
+  '4|sp': { row: 11, subject: 'industry fit (credible category context)', body: 'grounded confidence and calm (category work sample + portfolio, no bragging)', fu1: 'grounded confidence (real work sample lowering skepticism and print/design risk)', fu2: 'zero-pressure close (calmly leaving the door open for now or later)' },
+  '4|dq': { row: 12, subject: 'neutral clarity (3–4 simple words about labels)', body: 'practical simplicity (1 direct question under 45 words, no offer)', fu1: 'practical simplicity (taking over files and print specs so the team has no extra work, no link)', fu2: 'respectful redirect (polite question routing to the right decision-maker)' },
+  '4|Mix 5 (AIDA + Social Proof)': { row: 13, subject: 'timely intriguing interest (category standard)', body: 'forward momentum -> grounded confidence (market standard -> concept work and portfolio)', fu1: 'grounded confidence (real work sample confirming a safe, proven approach)', fu2: 'zero-pressure close (calmly leaving the door open for now or later)' },
+  '4|Mix 6 (AIDA + Direct Question)': { row: 14, subject: 'timely intriguing interest (category standard)', body: 'forward momentum -> practical simplicity (market standard -> short question about upcoming updates)', fu1: 'practical simplicity (concrete detail on technical execution and size versions without pressure, no link)', fu2: 'respectful redirect (polite question about who owns this at the company)' }
+};
+export const emotionsOf = (angle, fw, pick) => EMOTIONS[fu1RowKey(angle, fw, pick)] || null;

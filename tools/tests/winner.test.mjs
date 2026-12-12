@@ -5,17 +5,11 @@ import { lineSlot } from '../../netlify/functions/lib/lines.mjs';
 let bad = 0; const t = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m, x); if (!c) bad++; };
 const mk = (n, sc, o = {}) => Array.from({ length: n }, (_, i) => ({ id: 'w' + Math.random(), status: 'found', nicheGroup: 'cosmetics & personal care', stage: 'running', angleScores: sc, ...o }));
 const base = { niche: 'cosmetics & personal care', cohort: 'running', lang: 'en' };
-// angle round: untested angle with most leads
+// 12 Dec flow: after the angle test, the champion angle's framework + offer setups come first (no angle rounds in between)
 let leads = [...mk(30, { 1: 3, 2: 2, 3: 0, 4: 2 }), ...mk(12, { 1: 2, 2: 0, 3: 0, 4: 2 })];
 let s = suggestChallenger({ ...base, leads, lessons: [], champion: { angle: 1, framework: 'PAS' } });
-t(s.type === 'angle' && s.angle === 4 && /42 waiting leads/.test(s.reason) && /angle 3 \(only 0 leads/.test(s.reason), 'angle round: untested angle with most leads, reasons for the others', s.reason);
-// angle 4 lost with its default → comes back once with an untested framework; angle 2 untested is preferred
-const lessons = [{ ...base, angle: 4, framework: 'Social Proof / Direct Question', verdict: 'LOST (moderate, 120 each)' }];
-s = suggestChallenger({ ...base, leads, lessons, champion: { angle: 1, framework: 'PAS' } });
-t(s.angle === 2, 'untested angle 2 beats the second chance of lost angle 4');
-leads = mk(40, { 1: 3, 2: 0, 3: 0, 4: 2 });
-s = suggestChallenger({ ...base, leads, lessons, champion: { angle: 1, framework: 'PAS' } });
-t(s.angle === 4 && s.framework === 'Mix 5 (AIDA + Social Proof)' && /second chance/.test(s.reason), 'lost angle 4 comes back with an untested framework', s.framework);
+t(s.type === 'framework' && s.angle === 1 && s.framework === 'Mix 1 (PAS + Value-First)' && /3 of 4 setups/.test(s.reason), 'champion angle 1: its next untested setup first, not another angle', s.reason);
+const lessons = [];
 // framework round when no other angle has leads
 leads = mk(40, { 1: 3, 2: 0, 3: 0, 4: 0 });
 const l2 = [{ ...base, angle: 1, framework: 'Mix 1 (PAS + Value-First)', verdict: 'LOST (moderate, 100 each)' }];
@@ -25,7 +19,7 @@ t(s.type === 'framework' && s.angle === 1 && s.framework === 'Mix 2 (PAS + Socia
 s = suggestChallenger({ ...base, leads: mk(40, { 4: 3 }), lessons: [{ ...base, angle: 4, framework: 'Mix 5 (AIDA + Social Proof)', verdict: 'LOST (high, 400 each)' }, { ...base, angle: 4, framework: 'Mix 6 (AIDA + Direct Question)', verdict: 'LOST (high, 400 each)' }], champion: { angle: 4, framework: 'Social Proof / Direct Question', pick: 'sp' } });
 t(s.type === 'offer' && s.pick === 'dq', 'offer round: pure angle 4 switches Social Proof → Direct Question');
 s = suggestChallenger({ ...base, leads: mk(40, { 3: 3 }), lessons: [{ ...base, angle: 3, framework: 'Mix 4 (AIDA + Value-First)', verdict: 'LOST (moderate, 100 each)' }], champion: { angle: 3, framework: 'Value-First' } });
-t(s.type === null && /keep the champion/.test(s.reason), 'nothing left → keep the champion');
+t(s.type === null && s.done && /Keep it/.test(s.reason), 'every setup of angle 3 tried, champion not measured yet → keep it', s.reason);
 // framework-round batch: two halves of the same angle, keys 1 and 11
 const from = { id: 'b0', ...base, angles: [1, 3], frameworks: { 1: 'PAS', 3: 'Value-First' } };
 const nb = winnerBatch(from, 1, { type: 'framework', angle: 1, framework: 'Mix 2 (PAS + Social Proof)' }, null, () => 'b9');

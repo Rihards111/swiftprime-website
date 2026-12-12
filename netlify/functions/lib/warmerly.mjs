@@ -504,7 +504,7 @@ export async function pipeline(snap, { forceBalance = false, forceFinder = false
   await step('check 1', () => { for (const t of runCheck1(snap, settings.batches, settings)) alerts.push(['warn', t]); });
   await step('check 4', () => { for (const t of runCheck4(leads, settings.batches)) alerts.push(['warn', t]); });
   await step('check 5', () => { for (const t of runCheck5(leads, settings.batches)) alerts.push(['warn', t]); });   // D6: reply reasons per batch half   // D5: personal-line reviews per batch half   // D3: deliverability per batch half → panel + ntfy   // D2: list quality per batch half → panel + ntfy
-  await step('panel pushes', async () => { for (const x of panelPushes(leads, settings, await readJSON('runs', []))) alerts.push(x); });   // 8 Dec: you're-needed pushes to ntfy
+  await step('panel pushes', async () => { for (const x of panelPushes(leads, settings, await readJSON('runs', []), new Date(), snap)) alerts.push(x); });   // 8 Dec: you're-needed pushes to ntfy
   if (!stopped) {
     if (settings.cloudImport !== false) await step('verify + import', () => verifyAndImport(leads, links, log, alerts, settings));
     await step('daily split', () => dailyBalance(snap, settings, log, forceBalance));

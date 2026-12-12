@@ -33,3 +33,12 @@ export function byNiche(leads, lang = '') {
   }
   return { rows: out, verdict };
 }
+
+// Active niches (Rihards 12 Dec 2026: 3–4 niches in testing). The list lives in panel settings.niches (max 4); until it is
+// set, the two niches in use since 6 Dec. Angles stay 1–4 only – a niche never gets its own angle types.
+export const DEFAULT_NICHES = ['food & drink', 'cosmetics & personal care'];
+export const MAX_NICHES = 4;
+export const nicheList = (settings) => {
+  const l = ((settings && settings.niches) || []).map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
+  return (l.length ? [...new Set(l)] : DEFAULT_NICHES).slice(0, MAX_NICHES);
+};

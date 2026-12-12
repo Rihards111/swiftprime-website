@@ -4,9 +4,11 @@
 //   campaign links missing, a Queue piling up with no open batch
 // - a half reached 100 sent → first real result + the next-test suggestion is ready
 // - the lead finder finds fewer than 3 leads of the focus niche a night, 2 nights in a row
+// - "no setup won – what to fix" (12 Dec): once per batch + champion angle
 // - "getting weaker" (8 Dec 16:50): a champion package (niche + new/running + angle + framework + lane) with 200+ sends
 //   that had a week to answer, whose last 100 get under half the reply rate of the sends before → one push per package
 import { rankOf } from './diagnosis.mjs';
+import { nextTests } from './nexttest.mjs';
 import { batchName, halfName } from './batches.mjs';
 
 const stockholm = (d) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d);
@@ -31,7 +33,7 @@ export function morningList(leads, settings) {
   return items;
 }
 
-export function panelPushes(leads, settings, runs, now = new Date()) {
+export function panelPushes(leads, settings, runs, now = new Date(), snap = null) {
   const out = [], pp = (settings.panelPush = settings.panelPush || {}), t = stockholm(now);
   // morning list
   if (t.hour >= 8 && t.hour < 11 && pp.morning !== t.day) {
@@ -56,6 +58,17 @@ export function panelPushes(leads, settings, runs, now = new Date()) {
       out.push(['warn', '🔎 Lead finder: under 3 ' + focus + ' leads a night, 2 nights in a row (' + nightly.map((r) => r.niches[focus] || 0).join(', ') + '). Check the search words or switch the niche in Lead runs.']);
     }
   }
+  // "no setup won" (12 Dec spec update): every setup of the champion angle tried and none works → one push per batch + angle
+  try {
+    const nt = nextTests(leads, settings, snap);
+    for (const [id, x] of Object.entries(nt)) {
+      if (!x.noWinner) continue;
+      const key = 'nowin|' + id + '|' + x.champion;
+      if (pp[key]) continue;
+      pp[key] = now.toISOString();
+      out.push(['info', '🧭 ' + x.noWinner + ' Open Batches → Next test.']);
+    }
+  } catch (e) { /* never block the other pushes */ }
   // a champion is getting weaker
   for (const w of weakerPackages(leads, settings, now)) {
     if (pp['weak|' + w.key]) continue;

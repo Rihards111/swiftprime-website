@@ -12,12 +12,13 @@ import { angleOf } from './lib/frameworks.mjs';
 import { lineSlot as lineSlotOf } from './lib/lines.mjs';
 import { lessonCards, editNote, scopeFor, invalidReason } from './lib/lessons.mjs';
 import { improverQueue } from './lib/improver.mjs';
-import { byNiche } from './lib/niches.mjs';
+import { byNiche, nicheList } from './lib/niches.mjs';
 import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
 import { supplyBySource } from './lib/supply.mjs';
 import { routeLeads, batchName } from './lib/batches.mjs';
 import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
-import { laneOfHalf, laneFollowups } from './lib/lanes.mjs';
+import { laneOfHalf, laneFollowups, sameOfferPair } from './lib/lanes.mjs';
+import { nextTests } from './lib/nexttest.mjs';
 import { reviewLine, lineExamples } from './lib/linereview.mjs';
 import { mergeLines, syncLine, editLine, lineToSend } from './lib/lines.mjs';
 import { FRAMEWORKS, DEFAULT_FRAMEWORK, lineAngles } from './lib/frameworks.mjs';
@@ -206,16 +207,17 @@ async function applyActions(actions, who) {
       case 'settings': settings = { ...(await readJSON('settings', {})), ...(a.settings || {}) }; break;
       case 'batchOpen': {                         // B1 (6 Dec): Rihards opens a batch = niche + cohort + two test angles
         settings = settings || await readJSON('settings', {});
-        const niche = ['food & drink', 'cosmetics & personal care'].includes(a.niche) ? a.niche : null, cohort = ['new', 'running'].includes(a.cohort) ? a.cohort : null;
+        const niche = nicheList(settings).includes(a.niche) ? a.niche : null, cohort = ['new', 'running'].includes(a.cohort) ? a.cohort : null;
         const angles = [...new Set((a.angles || []).map(Number).filter((x) => [1, 2, 3, 4].includes(x)))].sort();
-        const frameworks = {};                     // C2: framework per test angle (System part one step 3), default = the single framework
+        const frameworks = {};                     // C2: framework per test angle; default (12 Dec) = the same-offer pair, or the angle's default when alone
+        const so = angles.length === 2 ? sameOfferPair(angles[0], angles[1]) : null;
         for (const x of angles) {
-          const f = (a.frameworks || {})[x];
+          const f = (a.frameworks || {})[x] || (so ? so.frameworks[x] : null);
           // Guardrail 3 (Rihards 8 Dec 2026): a framework that is not one of the 14 rows of the follow-up table is refused, never swapped silently
           if (f && !FRAMEWORKS[x].includes(f)) throw new Error('angle ' + x + ': "' + f + '" is not in the follow-up table – pick one of: ' + FRAMEWORKS[x].join(', '));
           frameworks[x] = f || DEFAULT_FRAMEWORK[x];
         }
-        if (!niche || !cohort || angles.length !== 2) throw new Error('batch needs a niche, a cohort and two different angles');
+        if (!niche || !cohort || ![1, 2].includes(angles.length)) throw new Error('batch needs a niche (one of: ' + nicheList(settings).join(', ') + '), a cohort and one or two different angles');
         settings.batches = settings.batches || [];
         const lang = a.lang === 'lv' ? 'lv' : 'en';     // C9: one template = one language
         if (settings.batches.some((b) => b.status !== 'closed' && b.niche === niche && b.cohort === cohort && (b.lang || 'en') === lang)) throw new Error('a batch for this niche, cohort and language is already open – close it first');
@@ -229,7 +231,7 @@ async function applyActions(actions, who) {
         const b = (settings.batches || []).find((x) => x.id === a.id);
         if (b && ['open', 'paused', 'closed'].includes(a.status) && b.status !== 'closed') {
           b.status = a.status; b[a.status + 'At'] = new Date().toISOString();
-          if (a.status === 'closed') { settings.lessons = settings.lessons || []; const cs = lessonCards(b, leads, settings); settings.lessons.push(...cs); if (cs.length) notifyQueue.push(['info', '📝 ' + batchName(b) + ' closed – ' + cs.length + ' lesson card(s) ready. Add your own line in Batches → Lessons if you want.']); }   // Lesson memory (A)
+          if (a.status === 'closed') { settings.lessons = settings.lessons || []; const cs = lessonCards(b, leads, settings, undefined, await readJSON('wm-snapshot', null)); settings.lessons.push(...cs); if (cs.length) notifyQueue.push(['info', '📝 ' + batchName(b) + ' closed – ' + cs.length + ' lesson card(s) ready. Add your own line in Batches → Lessons if you want.']); }   // Lesson memory (A)
         }
         break;
       }
@@ -242,7 +244,10 @@ async function applyActions(actions, who) {
         const chA = angleOf(ch.angle);
         if (![1, 2, 3, 4].includes(chA) || !FRAMEWORKS[chA].includes(ch.framework)) throw new Error('challenger framework must be one of: ' + (FRAMEWORKS[chA] || []).join(', '));
         if (chA === angleOf(champ) && ch.framework === (from.frameworks || {})[champ] && !(ch.framework === 'Social Proof / Direct Question' && ch.pick)) throw new Error('the challenger must change one part');
-        if (from.status !== 'closed') { from.status = 'closed'; from.closedAt = new Date().toISOString(); settings.lessons = settings.lessons || []; settings.lessons.push(...lessonCards(from, leads, settings)); }
+        const snapW = await readJSON('wm-snapshot', null);
+        const nt = nextTests(leads, { ...settings, batches: [from] }, snapW)[from.id];      // 12 Dec: remember "no setup won" when we move on to the next angle
+        if (nt && nt.suggestion && nt.suggestion.noWinner && chA !== angleOf(champ)) { settings.noWinner = settings.noWinner || []; settings.noWinner.push({ ...nt.suggestion.noWinner, at: new Date().toISOString(), text: nt.noWinner || '' }); }
+        if (from.status !== 'closed') { from.status = 'closed'; from.closedAt = new Date().toISOString(); settings.lessons = settings.lessons || []; settings.lessons.push(...lessonCards(from, leads, settings, undefined, snapW)); }
         const nb = winnerBatch(from, champ, ch, a.share ? Math.min(0.5, Math.max(0.05, Number(a.share))) : null, uid);
         if ((settings.batches || []).some((b) => b.status !== 'closed' && b.niche === nb.niche && b.cohort === nb.cohort && (b.lang || 'en') === nb.lang)) throw new Error('a batch for this niche, cohort and language is already open – close it first');
         settings.batches.push(nb);
@@ -499,25 +504,7 @@ async function runTest(kind) {
 }
 
 // Winner lane suggestion per batch: the half with the higher reply rate is the champion (Rihards picks in the panel)
-function challengeFor(leads, settings) {
-  const out = {};
-  for (const b of (settings && settings.batches) || []) {
-    if (b.status === 'closed' || (b.angles || []).length !== 2) continue;
-    const r = (k) => { const m = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(k)); const sent = m.filter((l) => !['found', 'approved', 'queued', 'bad_lead', 'on_hold'].includes(l.status)).length; const replied = m.filter((l) => (l.replies || []).length).length; return { k, sent, replied, rate: sent ? replied / sent : 0 }; };
-    const [x, y] = b.angles.map(r);
-    if (Math.min(x.sent, y.sent) < 100) { out[b.id] = { ready: false, sent: [x.sent, y.sent] }; continue; }
-    const bad = invalidReason(b);   // 8 Dec 17:18: list / delivery / data problem → the result is not valid
-    if (bad) { out[b.id] = { ready: false, invalid: 'NOT VALID – ' + bad + ' first, then compare again', sent: [x.sent, y.sent] }; continue; }
-    // 90 % rule + tie = champion stays (Rihards 8 Dec 16:50)
-    let champ, clear;
-    const old = b.kind === 'winner' && b.champion != null ? [x, y].find((h) => Number(h.k) === Number(b.champion)) : null;
-    if (old) { const ch = old === x ? y : x; clear = clearlyBetter(ch.replied, ch.sent, old.replied, old.sent); champ = clear ? ch : old; }
-    else { const hi = x.rate >= y.rate ? x : y, lo = hi === x ? y : x; clear = clearlyBetter(hi.replied, hi.sent, lo.replied, lo.sent); champ = hi; }
-    out[b.id] = { ready: true, champion: champ.k, clear, note: clear ? 'clearly better (90 % sure)' : old ? 'tie – not clearly different, the champion stays' : 'not clearly different yet – the higher one keeps sending; a bigger sample would make it sure', suggestion: suggestChallenger({ leads, lessons: settings.lessons || [], niche: b.niche, cohort: b.cohort, lang: b.lang || 'en',
-      champion: { angle: champ.k, framework: (b.frameworks || {})[champ.k], pick: (b.angle4Pick || {})[champ.k] } }) };
-  }
-  return out;
-}
+const challengeFor = (leads, settings, snap) => nextTests(leads, settings || {}, snap);   // 12 Dec: lib/nexttest.mjs
 
 export default async (req) => {
   const url = new URL(req.url);
@@ -620,7 +607,7 @@ export default async (req) => {
   const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };
