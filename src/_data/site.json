@@ -154,6 +154,38 @@
         }
       ],
       "slug": "dabas"
+    },
+    {
+      "title": "Rain on Cedar",
+      "tag": "Label",
+      "type": "Label design",
+      "client": "Self-initiated concept",
+      "year": "2026",
+      "summary": "A quiet candle label that lets the scent's name and its three notes do the talking.",
+      "problem": "A small-batch candle in an amber jar needs a label that feels calm and premium, and still holds the burn time, care steps and wax details.",
+      "process": "I built the front around the scent name, a small rain mark and three scent notes, and moved the care and ingredient text to a clear back label with the same frame and type.",
+      "result": "A front and back label system for a numbered candle line (No. 04). It reads at a glance and leaves room for the next scents.",
+      "cover": "/images/projects/rainoncedar-1.jpg",
+      "coverAlt": "Two amber Rain on Cedar candle jars with the front and back labels",
+      "images": [
+        {
+          "src": "/images/projects/rainoncedar-2.jpg",
+          "alt": "Rain on Cedar front label: rain mark, No. 04 and the three scent notes"
+        },
+        {
+          "src": "/images/projects/rainoncedar-3.jpg",
+          "alt": "Rain on Cedar back label with candle care and ingredients"
+        },
+        {
+          "src": "/images/projects/rainoncedar-4.jpg",
+          "alt": "Front and back labels side by side"
+        },
+        {
+          "src": "/images/projects/rainoncedar-5.jpg",
+          "alt": "Close-up of the front label on the amber jar"
+        }
+      ],
+      "slug": "rainoncedar"
     }
   ],
   "services": {
