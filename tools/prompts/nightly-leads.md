@@ -91,3 +91,7 @@ F3 – SOURCE 5: STORE DATABASE (Apify "ecommerce_leads~store-leads-14m-e-commer
 - Add the rest with ONE POST {"actions":[{"type":"finderAdd","items":[{email, company, website, city, country:"US", search:"<word> · US · store database", source:"Store database", niche:"<nicheGroup>"}…]}]}. The server reads their websites; source 0 scores them on a later night like the Warmerly finder companies.
 - In source 0, an item with source "Store database" becomes a lead with id "sd"+domain, source "Store database", stage "running", campaign "EN – running businesses (not in Warmerly yet)", nicheGroup from the item's niche when the site text confirms it.
 - Run log: "storeDb": {"word": "<word>", "page": n, "returned": n, "added": n, "usd": X}.
+
+---
+## 12 Dec 2026, 21:34 – SOURCE 6 OLD WAITING LEADS (Rihards: option A) – LIVE in the scheduled task
+Leads found before facts A–D existed have no angle points. Each night after sources 0–5: (b) leads that already have facts but no points → re-send their facts unchanged (kinds added only where the text clearly fits) so the server counts them; (c) up to 15 old leads without facts: USPTO from TSDR (C "filing" fact, new/running from the record with stageNote), Warmerly finder / store database from Amazon + Google only (no website), Novada Garša like source 2; (d) save only facts, lines, stage(+note), oldResearchAt, scoreReasons + " · researched <date>" – never email, status, campaign, score, niche. Run log "oldLeads". Also: store database items carry "nicheHint" (the server's field name).
