@@ -40,7 +40,7 @@ export const NICHE_INFO = {
   'cosmetics & personal care': { label: 'Cosmetics & personal care', what: 'skincare, SPF, body and hair care' },
   'beverages': { label: 'Beverages', what: 'ready-to-drink, craft drinks, cold brew, botanical / functional drinks' },
   'specialty food & snacks': { label: 'Specialty food & snacks', what: 'specialty food, snacks and pantry goods' },
-  'candles & home fragrance': { label: 'Candles & home fragrance', what: 'candles, home fragrance and wellness / merch drops' }
+  'candles & home fragrance': { label: 'Candles & home fragrance', what: 'candles and home fragrance only: candles, candle jars, wax melts, diffusers, room sprays (no wellness, supplements or merch – Rihards 12 Dec 17:33)' }
 };
 export const DEFAULT_NICHES = Object.keys(NICHE_INFO);
 export const MAX_NICHES = 4;

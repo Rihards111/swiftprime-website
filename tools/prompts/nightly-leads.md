@@ -78,8 +78,8 @@ F1 – TARGET (replaces the "two niches" TARGET block): independent OWN brands w
 - "cosmetics & personal care" – skincare, SPF / sunscreen, body care, hair care, lip care, deodorant, body fragrance, makeup, nail care.
 - "beverages" – ready-to-drink, craft drinks, cold brew, coffee and tea brands, botanical / functional drinks, kombucha, sodas, juices, beer, wine, cider, spirits.
 - "specialty food & snacks" – specialty food, snacks and pantry goods: sauces, spices, honey, jams, baked goods, chocolate, sweets, oils, jerky, granola.
-- "candles & home fragrance" – candles, home fragrance (room sprays, diffusers, wax melts, incense) [+ "wellness / merch drops": scope waiting for Rihards – until he answers, only candles and home fragrance].
-Everything else is dropped with reason "not our niche": supplements and vitamins, clothing and merch, pet products, household goods.
+- "candles & home fragrance" – STRICTLY candles and home fragrance: candles and candle jars, wax melts, diffusers, room sprays, incense (Rihards 12 Dec 17:33: no "wellness / merch drops" unless he decides it explicitly).
+Everything else is dropped with reason "not our niche": supplements and vitamins, wellness products, clothing and merch (incl. T-shirts and apparel drops), pet products, household goods – unless Rihards later adds one of them as a separate niche.
 
 F2 – NICHE GROUP from proof: USPTO classes 003 = cosmetics & personal care (unless the goods are home fragrance – room sprays, diffusers, incense → candles & home fragrance); 004 = candles & home fragrance; 029 = specialty food & snacks; 030 = beverages when the goods are coffee, tea, cold brew or drinks, otherwise specialty food & snacks; 032 and 033 = beverages. The USPTO run uses "internationalClasses":["003","004","029","030","032","033"].
 
