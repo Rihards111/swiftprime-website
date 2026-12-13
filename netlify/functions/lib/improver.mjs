@@ -25,7 +25,7 @@ export function matchLessons(items, h) {
     }
     return miss ? 0 : s;
   };
-  return (items || []).map((x) => ({ x, s: score(x) })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s).map((y) => y.x).slice(0, 12);
+  return (items || []).filter((x) => !x.retired).map((x) => ({ x, s: score(x) })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s).map((y) => y.x).slice(0, 12);
 }
 
 // Diagnosis memory (Rihards 8 Dec 17:18): when this exact setup (niche + new/running + language + angle + framework + lane)
@@ -95,9 +95,9 @@ export function improverQueue(leads, settings) {
         emotions: emotionsOf(angleOf(a), fw, pick),
         intro: { full: INTRO[lang], short: INTRO_SHORT[lang], rule: 'exact wording, the sentence right before the offer; with Direct Question only the short form or no intro; no intro in follow-ups' },
         fields: ['{{greeting}}', '{{personal_line}}', '{{companyName}}', '{{proof_name}}', '{{example_link}}'],
-        subject: 'email 1 needs a subject of max 30 characters' + (fw === 'Social Proof / Direct Question' && pick === 'dq' ? ' and 3–4 simple words (row 12)' : '') + '; follow-ups are threaded replies (empty subject); batch subject mode: ' + (b.subjectMode || 'not chosen'),
+        subject: 'email 1 needs a subject of max 30 characters' + (fw === 'Social Proof / Direct Question' && pick === 'dq' ? ' and 3–4 simple words (row 12)' : '') + '; follow-ups 1 and 2 each need their OWN subject (max 30, tied to the offer of email 1 – Warmerly does not thread them, Rihards 13 Dec 23:37); batch subject mode: ' + (b.subjectMode || 'not chosen'),
         followups: lang === 'en'
-          ? { given: laneFollowups(lane, angleOf(a), fw, pick), note: 'English follow-ups are Rihards\' approved texts – send only email 1, the server adds them' }
+          ? { given: laneFollowups(lane, angleOf(a), fw, pick), note: 'English follow-up texts are Rihards\' approved texts – send fu1 and fu2 with these bodies and parts word for word and add only a subject to each' }
           : { given: [], path: FU1_ROWS[fu1RowKey(angleOf(a), fw, pick)] || (LANES[lane] && LANES[lane].fu1.body), close: LANES[lane] && LANES[lane].fu2.body,
               note: 'Latvian: write follow-up 1 and 2 yourself, following email 1 and this lane path (same meaning, natural Latvian), no 5+ word phrase repeated from email 1' },
         // 12 Dec (Rihards 17:06): adapt the wording to the niche, to HOW the lead sells and to its real facts – never invent

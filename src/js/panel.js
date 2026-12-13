@@ -358,11 +358,19 @@
       if (l.status === 'qualified') t.push([1, l, 'Make the concepts', 'Brief in ' + since(lastAt(l, 'qualified')) + ' day(s) ago – 48h promise']);
     });
     // 8 Dec: Today shows only what needs Rihards – the same list as the morning push (automatic drafts and reminders are not listed)
-    (D.morning || []).forEach(function (m) { t.push([1, { company: 'Panel' }, m, 'Batches & Queue / Leads to approve']); });
+    // 14 Dec (Rihards): one row per test, its Open button shows only that test's leads
+    batches().filter(function (b) { return b.status !== 'closed'; }).forEach(function (b) {
+      var mine = D.leads.filter(function (l) { return l.batch === b.id; });
+      var ap = mine.filter(function (l) { return l.status === 'found'; }).length;
+      var rt = mine.filter(function (l) { return (l.status === 'found' || l.status === 'approved') && l.personalLineOn && !lineRated(l); }).length;
+      var bits = [ap ? ap + ' to approve' : '', rt ? rt + ' line(s) to rate' : ''].filter(Boolean);
+      if (bits.length) t.push([1, { company: batchLabel(b) }, bits.join(' · '), 'Open shows only this test\'s leads – waiting ones and the ones already approved', b.id]);
+    });
+    (D.morning || []).filter(function (m) { return !/ to approve| to rate/.test(m); }).forEach(function (m) { t.push([1, { company: 'Panel' }, m, 'Batches & Queue']); });
     t.sort(function (a, b) { return a[0] - b[0]; });
     $('#today-count').textContent = t.length + ' to do';
     $('#today-list').innerHTML = speedLine() + (t.length ? t.map(function (x) {
-      return '<div class="item' + (x[0] === 0 ? ' hot' : '') + '"><div class="grow"><div class="t">' + esc(x[1].company || x[1].email) + ' · ' + esc(x[2]) + '</div><div class="s">' + esc(x[3]) + '</div></div>' + (x[1].id ? '<button type="button" class="btn small" data-open="' + esc(x[1].id) + '">Open</button>' : '<a class="btn small ghost" href="#batches">Go</a>') + '</div>';
+      return '<div class="item' + (x[0] === 0 ? ' hot' : '') + '"><div class="grow"><div class="t">' + esc(x[1].company || x[1].email) + ' · ' + esc(x[2]) + '</div><div class="s">' + esc(x[3]) + '</div></div>' + (x[1].id ? '<button type="button" class="btn small" data-open="' + esc(x[1].id) + '">Open</button>' : x[4] ? '<button type="button" class="btn small" data-batch-show="' + esc(x[4]) + '">Open</button>' : '<a class="btn small ghost" href="#batches">Go</a>') + '</div>';
     }).join('') : '<p class="empty">Nothing waiting. New tasks appear here as leads move.</p>');
   }
 
@@ -376,7 +384,23 @@
         '<div class="s">' + (l.stageCheckedAt ? (l.stage ? '<b>' + (l.stage === 'new' ? '🌱 New' : '🏪 Running') + '</b> – ' + esc(l.stageProof || '') : '<b>❔ No proof yet</b> – ' + esc(l.stageNote || '')) + (l.size ? ' · <b>' + (l.size === 'big' ? '🏭 Big' : 'Small') + '</b> – ' + esc(l.sizeProof || '') : '') + '<br>' : '') + factsLine(l) + angleLine(l) + (l.verify ? '<b>Email: ' + esc(l.verify) + '</b> · ' : '') + esc(l.scoreReasons || '') + (l.website ? ' · <a href="' + esc(l.website) + '" target="_blank" rel="noopener">site ↗</a>' : '') + (l.shop ? ' · <a href="' + esc(l.shop) + '" target="_blank" rel="noopener">products ↗</a>' : '') + (l.instagram ? ' · <a href="https://instagram.com/' + esc(String(l.instagram).replace('@', '')) + '" target="_blank" rel="noopener">IG ↗</a>' : '') + '</div>' +
         selfNote(l) + linesNote(l) + '<textarea data-line="' + esc(l.id) + '" aria-label="Personal line for ' + esc(l.company) + '">' + esc(l.personalLine || '') + '</textarea></div>' +
         '<div class="row" style="flex-direction:column"><button type="button" class="btn light small" data-approve="' + esc(l.id) + '">Approve</button><button type="button" class="btn small" data-reject="' + esc(l.id) + '">Reject</button></div></div>';
-    }).join('') : '<p class="empty">No new leads waiting. The daily task adds them here with a score and a personal line.</p>');
+    }).join('') : '<p class="empty">' + (b ? 'No leads waiting in this test.' : 'No new leads waiting. The daily task adds them here with a score and a personal line.') + '</p>') + (b ? approvedHtml(b) : '');
+  }
+  // 14 Dec (Rihards): one place per test – its waiting leads above, the ones already approved below (line + rating stay here)
+  function approvedHtml(b) {
+    var a = D.leads.filter(function (l) { return l.batch === b.id && l.status === 'approved'; });
+    if (!a.length) return '';
+    return '<h3 class="s" style="margin:14px 0 4px">Already approved in this test (' + a.length + ') – sent by the hourly sync once Go, the campaign and the checks are done</h3>' + a.map(function (l) {
+      var st = l.wmAdded ? 'in the Warmerly campaign' : (l.verify ? 'email ' + l.verify : 'address check pending');
+      var hk = Number(l.batchHalf), slot = String(l.batchAngle || (hk > 4 ? hk % 10 : hk) || l.angle || 1), line = ((l.personalLines || {})[slot]) || l.personalLine || '';
+      return '<div class="item"><div class="grow"><div class="t">' + esc(l.company) + ' <span class="s">· ' + esc(st) + '</span></div>' + selfNote(l) +
+        (l.personalLineOn !== false && line ? '<div class="s" style="margin:4px 0">“' + esc(line) + '”</div>' : '') + linesNote(l) + '</div></div>';
+    }).join('');
+  }
+  function lineRated(l) {
+    var hk = Number(l.batchHalf), slot = String(l.batchAngle || (hk ? (hk > 4 ? hk % 10 : hk) : 0) || l.angle || 1), r = (l.lineReviews || {})[slot];
+    var cur = String(((l.personalLines || {})[slot]) || l.personalLine || '').trim();
+    return !!(r && r.verdict && String(r.line || '').trim() === cur);
   }
 
   // C1 (6 Dec): one personal line per angle; the box shows the line that will be sent (batch half's angle, else top angle)
@@ -467,6 +491,14 @@
   // Lesson memory (7–8 Dec): notes and lesson cards that match this half, shown next to its email
   var SCOPES = ['general', 'angle', 'framework', 'offer', 'personal line', 'subject line', 'niche + new/running', 'not a message lesson'];
   function scopeSel(attr, cur) { return '<select ' + attr + '>' + SCOPES.map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>'; }
+  function rowLine(b, a) {        // 14 Dec: the follow-up row of this half and its target feelings (Rihards' 14-row table)
+    var r = ((D.rows || {})[b.id] || {})[a], e = r && r.emotions;
+    if (!e) return '';
+    return '<div class="s muted">Row ' + esc(e.row) + ' (' + esc(r.row) + ') · feelings – subject: ' + esc(e.subject) + ' · email 1: ' + esc(e.body) + ' · follow-up 1: ' + esc(e.fu1) + ' · follow-up 2: ' + esc(e.fu2) + '</div>';
+  }
+  function retireBtn(x) {         // 14 Dec: switch a note / lesson off (kept) or back on
+    return ' <button type="button" class="btn small ghost" data-note-retire="' + esc(x.id) + '" data-retired="' + (x.retired ? '1' : '') + '">' + (x.retired ? 'Switch on' : 'Switch off') + '</button>';
+  }
   function lessonMatch(x, b, a) {
     var sc = x.scope; if (sc === 'general') return true; if (!sc || sc.none) return false;
     var fw = (b.frameworks || {})[a], want = { angle: a, framework: fw, lane: laneP(b, a), niche: b.niche, cohort: b.cohort, lang: b.lang || 'en' }, hit = false;
@@ -476,9 +508,9 @@
   function lessonsFor(b, a) {
     var st = D.settings || {}, all = [].concat(st.lessons || [], st.tplNotes || []).filter(function (x) { return x.batchId !== b.id && lessonMatch(x, b, a); });
     if (!all.length) return '';
-    return '<details class="s" style="margin-top:6px"><summary>📝 ' + all.length + ' lesson(s) for this half</summary>' + all.slice(-8).reverse().map(function (x) {
+    return '<details class="s" style="margin-top:6px"><summary>📝 ' + all.length + ' lesson(s) for this half</summary>' + all.slice(-20).reverse().map(function (x) {
       return '<div style="margin:4px 0">' + (x.result ? '<b>' + esc(x.batch + ' · angle ' + x.angle + ' · ' + (x.framework || '')) + '</b> – ' + esc(x.verdict) + '; ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your notes: ' + esc(x.notes.join(' · ')) : '') + (x.own ? '<br>Your lesson: ' + esc(x.own) : '')
-        : 'Your note (' + esc(x.batch + ', angle ' + x.angle) + '): ' + esc(x.text)) + ' <span class="muted">[' + esc(x.scopeKind || '') + ']</span></div>';
+        : 'Your note (' + esc(x.batch + ', angle ' + x.angle) + '): ' + esc(x.text)) + ' <span class="muted">[' + esc(x.scopeKind || '') + ']</span>' + (x.retired ? ' <b class="muted">– switched off, the Improver no longer sees it</b>' : '') + retireBtn(x) + '</div>';
     }).join('') + '</details>';
   }
   function lessonsList() {       // every lesson card, with your own line and the scope you can change
@@ -490,7 +522,7 @@
         'Result: ' + r.sent + ' sent · ' + x.replyRate + '% replies · ' + r.interested + ' interested · ' + r.paid + ' paid' + (r.paidEur ? ' (€' + r.paidEur + ')' : '') + ' – <b>' + esc(x.verdict) + '</b><br>' +
         'Diagnosis: ' + esc(x.diagnosis) + (x.notes && x.notes.length ? '<br>Your edit notes: ' + esc(x.notes.join(' · ')) : '') +
         '<br>Applies to: ' + scopeSel('data-lesson-scope="' + esc(x.id) + '"', x.scopeKind) + ' <span class="muted">' + esc(x.scopeWhy || '') + '</span>' +
-        '<br>Your lesson <input data-lesson-own="' + esc(x.id) + '" size="50" value="' + esc(x.own || '') + '" placeholder="what felt wrong · how it should feel · why"> <button type="button" class="btn small ghost" data-lesson-save="' + esc(x.id) + '">Save</button></div>';
+        '<br>Your lesson <input data-lesson-own="' + esc(x.id) + '" size="50" value="' + esc(x.own || '') + '" placeholder="what felt wrong · how it should feel · why"> <button type="button" class="btn small ghost" data-lesson-save="' + esc(x.id) + '">Save</button>' + (x.retired ? ' <b class="muted">switched off</b>' : '') + retireBtn(x) + '</div>';
     }).join('') + '</details>';
   }
   function renderBatches() {
@@ -535,7 +567,7 @@
           }).join('') : '<p class="s muted">Not written yet.</p>';
           var camp = (b.wmCampaign || {})[a];
           var ln = laneP(b, a);
-          return '<td style="vertical-align:top;width:50%"><b>Angle ' + hName(b, a) + ' ' + ANGLE_NAME[angOf(a)] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
+          return '<td style="vertical-align:top;width:50%"><b>Angle ' + hName(b, a) + ' ' + ANGLE_NAME[angOf(a)] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + rowLine(b, a) + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
             (em.length && !locked ? '<div class="s" style="margin-top:6px">Why I changed it (optional) <input data-note="' + esc(b.id) + '|' + a + '" size="34" placeholder="what felt wrong · how it should feel · why"> for ' + scopeSel('data-note-scope="' + esc(b.id) + '|' + a + '"', 'framework') + '</div><div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button> <button type="button" class="btn small" data-tpl-redo="' + esc(b.id) + '" data-angle="' + a + '" title="the Improver rewrites it at its next run, following what you wrote in the box">↩ Send back to the Improver</button></div>' : '') +
             (em.length ? (function () { var hl = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
               return '<div class="s" style="margin-top:6px">Preview for this lead: <select data-preview="' + esc(b.id) + '|' + a + '"><option value="">choose a lead…</option>' + hl.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.company) + '</option>'; }).join('') + '</select>' + (hl.length ? '' : ' <span class="muted">(no leads in this half yet)</span>') + '<div data-preview-out="' + esc(b.id) + '|' + a + '"></div></div>'; })() : '') +
@@ -661,6 +693,7 @@
   });
   document.addEventListener('click', function (e) {
     var t = e.target;
+    if (t.dataset.noteRetire) { var on = !!t.dataset.retired; act([{ type: 'noteRetire', id: t.dataset.noteRetire, retired: !on }], on ? 'Switched on – the Improver uses it again' : 'Switched off – the Improver no longer sees it'); }
     if (t.dataset.batchShow) { approveFilter = t.dataset.batchShow; renderApprove(); var s = $('#approve'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }
     if (t.dataset.approveAll) { approveFilter = null; renderApprove(); }
     if (t.dataset.queueShow) { queueOpen = queueOpen === t.dataset.queueShow ? null : t.dataset.queueShow; renderBatches(); }

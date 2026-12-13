@@ -101,6 +101,8 @@ export function emailsOf(tpl) {
 export function checkJob(e, lane = null) {
   const hits = [], sn = split(e.body), parts = e.parts || [];
   if (e.step === 'email1' && !String(e.subject || '').trim()) hits.push('email 1 has no subject');
+  // 13 Dec (Rihards 23:37): Warmerly does not thread follow-ups and will not send a step without a subject – each follow-up needs its own
+  if ((e.step === 'fu1' || e.step === 'fu2') && !String(e.subject || '').trim()) hits.push((e.step === 'fu1' ? 'follow-up 1' : 'follow-up 2') + ' has no subject – Warmerly sends every follow-up as its own email');
   if (String(e.subject || '').trim().toUpperCase() === 'FLAG') hits.push('subject is FLAG – no subject fits in 30 characters, needs Rihards');
   if (e.isOption) hits.push('one fixed text per follow-up – no options (Rihards 19:42)');
   if ((e.step === 'fu1' || e.step === 'fu2') && sn.some((x) => /^(I'm|I am|Esmu) Rihards\b/i.test(x))) hits.push('threaded reply – no intro line in a follow-up');

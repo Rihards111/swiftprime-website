@@ -14,13 +14,23 @@ import { batchName, halfName, readyGroups } from './batches.mjs';
 const stockholm = (d) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d);
   const g = (t) => (p.find((x) => x.type === t) || {}).value; return { day: g('year') + '-' + g('month') + '-' + g('day'), hour: Number(g('hour')) }; };
 
+export function lineRated(l) {
+  const hk = Number(l.batchHalf), slot = String(l.batchAngle || (hk ? (hk > 4 ? hk % 10 : hk) : 0) || l.angle || 1), r = (l.lineReviews || {})[slot];
+  const cur = String(((l.personalLines || {})[slot]) || l.personalLine || '').trim();
+  return !!(r && r.verdict && String(r.line || '').trim() === cur);
+}
 export function morningList(leads, settings) {
   const B = (settings.batches || []).filter((b) => b.status !== 'closed');
   const items = [];
-  const toApprove = leads.filter((l) => l.status === 'found' && l.batch && B.some((b) => b.id === l.batch)).length;
-  if (toApprove) items.push(toApprove + ' lead(s) to approve');
-  const toRate = leads.filter((l) => l.batch && ['found', 'approved'].includes(l.status) && l.personalLineOn && !(l.lineReviews || []).length).length;
-  if (toRate) items.push(toRate + ' personal line(s) to rate');
+  // 14 Dec (Rihards): one line per test, so each push says which test needs him; a line counts as rated only when the
+  // line that will be sent has a verdict (lineReviews is an object per angle – the old ".length" test never went down)
+  for (const b of B) {
+    const mine = leads.filter((l) => l.batch === b.id);
+    const toApprove = mine.filter((l) => l.status === 'found').length;
+    const toRate = mine.filter((l) => ['found', 'approved'].includes(l.status) && l.personalLineOn && !lineRated(l)).length;
+    const bits = [toApprove ? toApprove + ' to approve' : '', toRate ? toRate + ' line(s) to rate' : ''].filter(Boolean);
+    if (bits.length) items.push(batchName(b) + ': ' + bits.join(', '));
+  }
   for (const b of B) {
     if (b.status !== 'open') continue;
     const ready = (b.angles || []).filter((a) => (b.templates || {})[a] && !(((b.selfCheck || {})[a] || {}).tplFails || []).length);

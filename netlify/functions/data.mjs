@@ -17,7 +17,7 @@ import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
 import { supplyBySource } from './lib/supply.mjs';
 import { routeLeads, batchName, readyGroups } from './lib/batches.mjs';
 import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
-import { laneOfHalf, laneFollowups, sameOfferPair } from './lib/lanes.mjs';
+import { laneOfHalf, laneFollowups, sameOfferPair, fu1RowKey, emotionsOf } from './lib/lanes.mjs';
 import { nextTests } from './lib/nexttest.mjs';
 import { reviewLine, lineExamples } from './lib/linereview.mjs';
 import { mergeLines, syncLine, editLine, lineToSend } from './lib/lines.mjs';
@@ -129,6 +129,16 @@ const CAMPAIGNS = {
   'fa9cf352-f985-4dbd-bebc-b90e8b3b0882': 'EU – English'
 };
 
+// 14 Dec: each test half's follow-up row (angle | framework) and its target feelings, for the test card
+function rowsOf(settings) {
+  const out = {};
+  for (const b of settings.batches || []) {
+    if (b.status === 'closed') continue;
+    out[b.id] = {};
+    for (const a of b.angles || []) { const fw = (b.frameworks || {})[a], pick = (b.angle4Pick || {})[a]; out[b.id][a] = { row: fu1RowKey(angleOf(a), fw, pick), emotions: emotionsOf(angleOf(a), fw, pick) }; }
+  }
+  return out;
+}
 async function wm(path) {
   const r = await fetch(WM + path, { headers: { 'X-Api-Key': env('WARMERLY_API_KEY'), 'X-Project-Id': WM_PROJECT } });
   if (!r.ok) throw new Error('Warmerly ' + r.status + ' ' + path);
@@ -203,7 +213,7 @@ async function applyActions(actions, who) {
       }
       case 'clearUnmatchedBriefs': await writeJSON('briefs-unmatched', []); break;
       case 'delete': if (l) { leads.splice(leads.indexOf(l), 1); delete byId[a.id]; } break;
-      case 'change': changelog = changelog || await readJSON('changelog', []); changelog.unshift({ id: uid(), at: new Date().toISOString(), step: a.step || '', text: String(a.text || '').slice(0, 500) }); break;
+      case 'change': changelog = changelog || await readJSON('changelog', []); changelog.unshift({ id: uid(), at: new Date().toISOString(), step: a.step || '', text: String(a.text || '').slice(0, 1500) }); break;
       case 'settings': settings = { ...(await readJSON('settings', {})), ...(a.settings || {}) }; break;
       case 'batchOpen': {                         // B1 (6 Dec): Rihards opens a batch = niche + cohort + two test angles
         settings = settings || await readJSON('settings', {});
@@ -311,6 +321,13 @@ async function applyActions(actions, who) {
         b.templates = b.templates || {}; b.templates[ang] = { emails, savedAt: new Date().toISOString(), by: a.by || 'Improver' };
         if (a.subjectMode) b.subjectMode = a.subjectMode === 'shared' ? 'shared' : 'per-angle';
         delete b.goAt;                                // any change needs a new Go
+        break;
+      }
+      case 'noteRetire': {                        // 14 Dec (Rihards): switch an edit note or lesson off (kept, can be switched back on)
+        settings = settings || await readJSON('settings', {});
+        const n = [...(settings.tplNotes || []), ...(settings.lessons || [])].find((x) => x.id === a.id);
+        if (!n) throw new Error('no note or lesson with that id');
+        if (a.retired === false) delete n.retired; else n.retired = { at: new Date().toISOString(), why: String(a.why || '').slice(0, 300) };
         break;
       }
       case 'tplRedo': {                           // 13 Dec: Rihards sends a written email back to the Improver with his reason
@@ -624,7 +641,7 @@ export default async (req) => {
   const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), ready: readyGroups(leadsNow, settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), ready: readyGroups(leadsNow, settings || {}), rows: rowsOf(settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };

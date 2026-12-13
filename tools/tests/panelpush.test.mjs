@@ -6,7 +6,7 @@ const leads = [{ id: 'a', status: 'found', batch: 'b', batchHalf: 1 }, { id: 'c'
   ...Array.from({ length: 22 }, (_, i) => ({ id: 'q' + i, status: 'queued', nicheGroup: 'food & drink', stage: 'running', queueReason: 'no open batch for food & drink · running' }))];
 const st = { batches: [B] };
 const m = morningList(leads, st);
-t(m.some((x) => /2 lead\(s\) to approve/.test(x)) && m.some((x) => /1 personal line/.test(x)) && m.some((x) => /emails waiting for Go/.test(x)) && m.some((x) => /22 leads waiting – no open batch for food & drink · running/.test(x)), 'morning list items', m.join(' | '));
+t(m.some((x) => /angle 1 vs 3: 2 to approve, 1 line\(s\) to rate/.test(x)) && m.some((x) => /emails waiting for Go/.test(x)) && m.some((x) => /22 leads waiting – no open batch for food & drink · running/.test(x)), 'morning list items', m.join(' | '));
 const morning = new Date('2026-12-09T07:05:00Z');   // 08:05 Stockholm
 let p = panelPushes(leads, st, [], morning);
 t(p.length === 1 && /Panel today/.test(p[0][1]), 'one morning push');

@@ -9,8 +9,8 @@ const lead = (o = {}) => ({ id: 'L1', company: 'Acme', firstName: 'Anna', countr
 const body = "{{greeting}} {{personal_line}} Today the jar tells it alone. A label built on that story says it at a glance. " +
   INTRO.en + " I could show {{companyName}} a version like {{proof_name}}: {{example_link}}. Worth a look?";
 const parts = ['greeting', 'personal', 'BAB:before', 'BAB:after', 'intro', 'BAB:bridge', 'cta'];
-const FU1 = { step: 'fu1', subject: '', body: 'One more thing on the label idea for {{companyName}}. Here is a {{proof_name}} concept I made unasked, to show the kind of story label I mean: {{example_link}}. Want one for you?', parts: ['BAB:bridge', 'sample', 'cta'] };
-const FU2 = { step: 'fu2', subject: '', body: 'Last note from me on this. If a story-led label for {{companyName}} could be useful at some point, should I send a first sketch over?', parts: ['greeting', 'cta'] };
+const FU1 = { step: 'fu1', subject: 'A story label idea', body: 'One more thing on the label idea for {{companyName}}. Here is a {{proof_name}} concept I made unasked, to show the kind of story label I mean: {{example_link}}. Want one for you?', parts: ['BAB:bridge', 'sample', 'cta'] };
+const FU2 = { step: 'fu2', subject: 'Last note on labels', body: 'Last note from me on this. If a story-led label for {{companyName}} could be useful at some point, should I send a first sketch over?', parts: ['greeting', 'cta'] };
 const tpl = { emails: [{ step: 'email1', subject: 'A label for Acme', body, parts }, FU1, FU2] };
 
 t(checkFramework('BAB', 2).length === 0, 'BAB allowed for angle 2');
@@ -42,7 +42,7 @@ t(selfCheckOk(leads[0]), 'clean batch lead → import allowed');
 t(!selfCheckOk(leads[1]) && /no template/.test(leads[1].selfCheck.fails[0]), 'half without a template → not imported');
 t(selfCheckOk(leads[2]), 'lead outside batches → import as today');
 import { checkMarkers } from '../../netlify/functions/lib/selfcheck.mjs';
-const FU = (b) => ({ emails: [tpl.emails[0], FU1, { step: 'fu2', subject: '', body: b, parts: b.split(/(?<=[.!?])\s+/).map(() => 'cta') }] });
+const FU = (b) => ({ emails: [tpl.emails[0], FU1, { step: 'fu2', subject: 'Last note on labels', body: b, parts: b.split(/(?<=[.!?])\s+/).map(() => 'cta') }] });
 const fu30 = 'Quick follow-up on the label idea for {{companyName}}. The {{proof_name}} concept shows the kind of story label I mean, and it took two days. Want me to sketch one for you?';
 t(checkLead(FU(fu30), 'BAB', 2, lead()).length === 0, 'follow-up of ~30 words passes (20–45)', checkLead(FU(fu30), 'BAB', 2, lead()));
 t(checkLead(FU('Any thoughts?'), 'BAB', 2, lead()).some((h) => /^fu2: 2 words – must be 25–45/.test(h)), 'follow-up too short flagged');

@@ -186,7 +186,7 @@ export async function emergencyResume(by = 'you') {
 
 export async function logChange(step, text) {
   const cl = await readJSON('changelog', []);
-  cl.unshift({ id: uid(), at: new Date().toISOString(), step, text: String(text).slice(0, 500) });
+  cl.unshift({ id: uid(), at: new Date().toISOString(), step, text: String(text).slice(0, 1500) });
   await writeJSON('changelog', cl);
 }
 
