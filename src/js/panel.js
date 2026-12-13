@@ -497,6 +497,7 @@
     var bs = batches(), live = bs.filter(function (b) { return b.status !== 'closed'; });
     var html = live.length ? live.map(function (b) {
       function compareBlock(b) {  // D1: half A vs half B per email, every number clickable, tiered verdict
+        if ((b.angles || []).length < 2) return '';   // 13 Dec: a one-angle test has no second half to compare (crashed the whole panel)
         var COLS = ['sent', 'answered', 'yes', 'no', 'later', 'stop', 'bounced'], ROWS = [['email1', 'Email 1'], ['fu1', 'Follow-up 1'], ['fu2', 'Follow-up 2'], ['total', 'Total (leads)']];
         var ms = b.angles.map(function (a) { return SPCompare.matrix(D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); }), sentStep); });
         var tbl = b.angles.map(function (a, i) {
