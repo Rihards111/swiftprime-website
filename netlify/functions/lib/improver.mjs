@@ -65,8 +65,10 @@ export function improverQueue(leads, settings) {
     for (const a of b.angles || []) {
       const tpl = (b.templates || {})[a], sc = (b.selfCheck || {})[a];
       if (halfLocked(leads, b, a)) continue;                          // already sending – never rewritten
-      const fails = (sc && sc.tplFails) || [];
-      if (tpl && !fails.length) continue;                             // written and clean → waits for Rihards' Go
+      // 13 Dec: lead-level fails (an email too long for one lead's line) and Rihards' "Send back" also bring the half back
+      const fails = [...((sc && sc.tplFails) || []), ...Object.entries((sc && sc.leadFails) || {}).map(([c, f]) => c + ': ' + f.join(', '))];
+      const redo = tpl && tpl.redo;
+      if (tpl && !fails.length && !redo) continue;                    // written and clean → waits for Rihards' Go
       const fw = (b.frameworks || {})[a], lane = laneOfHalf(b, a), lang = b.lang || 'en';
       const pick = (b.angle4Pick || {})[a];
       const h = { batchId: b.id, batch: batchName(b), half: a, angle: angleOf(a), angleName: ANGLE_NAMES[angleOf(a)], framework: fw, lane, laneName: lane ? LANES[lane].name : null,
@@ -74,7 +76,8 @@ export function improverQueue(leads, settings) {
       const half = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a)).slice(0, 6);
       out.push({
         ...h,
-        why: tpl ? 'self-check failed – fix it' : 'no email yet',
+        why: redo ? 'Rihards sent it back: ' + (redo.note || '') + (fails.length ? ' · and the self-check failed – fix it' : '') : tpl ? 'self-check failed – fix it' : 'no email yet',
+        sentBack: redo ? redo.note || '' : null,
         selfCheckFails: fails,
         current: tpl || null,
         personalLine: lineOn(fw) ? 'ON – email 1 must contain {{personal_line}} as its own sentence' : 'OFF – no {{personal_line}} anywhere',

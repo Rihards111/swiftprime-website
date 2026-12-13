@@ -313,6 +313,21 @@ async function applyActions(actions, who) {
         delete b.goAt;                                // any change needs a new Go
         break;
       }
+      case 'tplRedo': {                           // 13 Dec: Rihards sends a written email back to the Improver with his reason
+        settings = settings || await readJSON('settings', {});
+        const b = (settings.batches || []).find((x) => x.id === a.id), ang = Number(a.angle);
+        const tpl = b && (b.templates || {})[ang];
+        if (!b || b.status === 'closed' || !tpl) throw new Error('no written email for that half');
+        if (halfLocked(leads, b, ang)) throw new Error('angle ' + ang + ' half already sent its first email – locked');
+        const note = String(a.note || '').trim();
+        if (!note) throw new Error('write what the Improver should change');
+        tpl.redo = { at: new Date().toISOString(), note: note.slice(0, 600) };
+        settings.tplNotes = settings.tplNotes || [];
+        const e1 = (tpl.emails || []).find((e) => e.step === 'email1');
+        settings.tplNotes.push(editNote(b, ang, note, a.scopeKind, e1 && e1.body, e1 && e1.body));
+        delete b.goAt;
+        break;
+      }
       case 'tplGo': {                             // C9: Rihards presses Go – only when every check passes for both halves
         settings = settings || await readJSON('settings', {});
         const b = (settings.batches || []).find((x) => x.id === a.id);

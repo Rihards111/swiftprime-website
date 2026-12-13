@@ -536,7 +536,7 @@
           var camp = (b.wmCampaign || {})[a];
           var ln = laneP(b, a);
           return '<td style="vertical-align:top;width:50%"><b>Angle ' + hName(b, a) + ' ' + ANGLE_NAME[angOf(a)] + '</b> <span class="s muted">· lane ' + (ln ? ln + ' ' + LANE_NAME[ln] : '?') + '</span>' + (locked ? ' <span class="s muted">🔒 sent – locked</span>' : '') + body +
-            (em.length && !locked ? '<div class="s" style="margin-top:6px">Why I changed it (optional) <input data-note="' + esc(b.id) + '|' + a + '" size="34" placeholder="what felt wrong · how it should feel · why"> for ' + scopeSel('data-note-scope="' + esc(b.id) + '|' + a + '"', 'framework') + '</div><div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button></div>' : '') +
+            (em.length && !locked ? '<div class="s" style="margin-top:6px">Why I changed it (optional) <input data-note="' + esc(b.id) + '|' + a + '" size="34" placeholder="what felt wrong · how it should feel · why"> for ' + scopeSel('data-note-scope="' + esc(b.id) + '|' + a + '"', 'framework') + '</div><div><button type="button" class="btn small" data-tpl-save="' + esc(b.id) + '" data-angle="' + a + '">Save angle ' + a + ' text</button> <button type="button" class="btn small" data-tpl-redo="' + esc(b.id) + '" data-angle="' + a + '" title="the Improver rewrites it at its next run, following what you wrote in the box">↩ Send back to the Improver</button></div>' : '') +
             (em.length ? (function () { var hl = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
               return '<div class="s" style="margin-top:6px">Preview for this lead: <select data-preview="' + esc(b.id) + '|' + a + '"><option value="">choose a lead…</option>' + hl.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.company) + '</option>'; }).join('') + '</select>' + (hl.length ? '' : ' <span class="muted">(no leads in this half yet)</span>') + '<div data-preview-out="' + esc(b.id) + '|' + a + '"></div></div>'; })() : '') +
             lessonsFor(b, a) +
@@ -586,8 +586,11 @@
         return '<br><span class="s">Reply reasons (' + ((c.byKind || {}).no || 0) + ' no · ' + ((c.byKind || {}).later || 0) + ' later · ' + ((c.byKind || {}).stop || 0) + ' stop): ' + c.wrongLeads + ' wrong lead · ' + c.wrongEmail + ' wrong email · ' + c.neutral + ' neutral · <span class="' + cls + '">check 5: ' + esc(c.text) + '</span></span>';
       }
       function tplNote(b, a) {   // C8: template-level fails block Go for this half
-        var t = b.selfCheck && b.selfCheck[a] && b.selfCheck[a].tplFails;
-        return t && t.length ? '<br><span class="s bad">⚠ Email check: ' + esc(t.join(' · ')) + ' – Go blocked</span>' : '';
+        var sc = b.selfCheck && b.selfCheck[a], t = (sc && sc.tplFails) || [], lf = (sc && sc.leadFails) || {};
+        var lk = Object.keys(lf), tp = ((b.templates || {})[a] || {}).redo;
+        return (t.length ? '<br><span class="s bad">⚠ Email check: ' + esc(t.join(' · ')) + ' – Go blocked</span>' : '') +
+          (lk.length ? '<br><span class="s bad">⚠ ' + lk.length + ' lead(s) fail their own check: ' + esc(lk.map(function (c) { return c + ' – ' + lf[c].join(', '); }).join(' · ')) + ' – Go blocked</span>' : '') +
+          (tp ? '<br><span class="s v-wait">↩ Sent back to the Improver: ' + esc(tp.note) + ' – it rewrites at its next run</span>' : '');
       }
       var rows = b.angles.map(function (a) {
         var mine = D.leads.filter(function (l) { return l.batch === b.id && String(l.batchHalf) === String(a); });
@@ -670,6 +673,9 @@
         D.leads.filter(function (l) { return ids.indexOf(l.id) >= 0; }).map(function (l) { return '<li>' + esc(l.company || l.email) + ' – ' + esc(l.status) + ' · stage ' + esc(SPCompare.cohortOf(l)) + '</li>'; }).join('') + '</ul>';
     }
     if (t.dataset.review) { var nt = document.querySelector('[data-review-note="' + t.dataset.review + '"]'); act([{ type: 'lineReview', id: t.dataset.review, angle: +t.dataset.angle, verdict: t.dataset.verdict, note: nt ? nt.value.trim() : '' }], t.dataset.verdict === 'good' ? 'Marked good' : 'Marked ' + t.dataset.verdict + ' – blocked until rewritten'); }
+    if (t.dataset.tplRedo) { var rk = t.dataset.tplRedo + '|' + t.dataset.angle, rIn = document.querySelector('[data-note="' + rk + '"]'), rSc = document.querySelector('[data-note-scope="' + rk + '"]');
+      if (!rIn || !rIn.value.trim()) { rIn && rIn.focus(); toast('Write in the box what the Improver should change, then press Send back'); return; }
+      act([{ type: 'tplRedo', id: t.dataset.tplRedo, angle: +t.dataset.angle, note: rIn.value, scopeKind: rSc ? rSc.value : '' }], 'Sent back – the Improver rewrites it at its next run (09:41 · 13:41 · 16:41)'); }
     if (t.dataset.tplSave) { var bb = batches().find(function (x) { return x.id === t.dataset.tplSave; }); if (bb) { var nk = bb.id + '|' + t.dataset.angle, nIn = document.querySelector('[data-note="' + nk + '"]'), nSc = document.querySelector('[data-note-scope="' + nk + '"]');
       act([{ type: 'tplSave', id: bb.id, angle: +t.dataset.angle, template: tplFromInputs(bb, +t.dataset.angle), by: 'Rihards', note: nIn ? nIn.value : '', scopeKind: nSc ? nSc.value : '' }], 'Saved – checked again; press Go when it is clean'); } }
     if (t.dataset.winOpen) { var wid = t.dataset.winOpen, q = function (n) { return document.querySelector('[data-' + n + '="' + wid + '"]'); };

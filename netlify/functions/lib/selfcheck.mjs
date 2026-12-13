@@ -175,6 +175,8 @@ export function checkHalf(tpl, fw, angle, leads, lane = null) {
   if (leads.length && ids.length === leads.length) {
     const common = leadFails[ids[0]].filter((h) => ids.every((id) => leadFails[id].includes(h)));
     tplFails.push(...common.map((h) => 'every lead: ' + h));
+    // 13 Dec: every lead failed with a different number (94, 96, 99 words) – no "common" fail, so the half showed "passed"
+    if (!common.length) tplFails.push('every lead fails its own check (e.g. ' + leadFails[ids[0]][0] + ')');
   }
   return { tplFails: [...new Set(tplFails)], leadFails };
 }
@@ -195,6 +197,7 @@ const SENT = ['contacted', 'followup1', 'followup2', 'replied', 'interested', 'b
 export const halfLocked = (leads, b, a) => leads.some((l) => l.batch === b.id && String(l.batchHalf) === String(a) && (SENT.includes(l.status) || l.wmAdded || l.exportedAt));
 
 // Store the result on the batch and on each of its leads (called after routing).
+const LIVE = ['found', 'approved'];   // leads that can still be sent (bad_lead / rejected never are)
 export function runSelfCheck(leads, batches) {
   for (const b of batches || []) {
     if (b.status === 'closed') continue;
@@ -203,7 +206,10 @@ export function runSelfCheck(leads, batches) {
       const fw = (b.frameworks || {})[a], mine = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a) && l.status !== 'contacted');
       if (fw === 'Social Proof / Direct Question' && !(b.angle4Pick || {})[a]) { b.selfCheck[a] = { tplFails: ['angle 4: choose Social Proof or Direct Question for this half'], at: new Date().toISOString() }; for (const l of mine) l.selfCheck = { fails: b.selfCheck[a].tplFails }; continue; }
       const r = checkHalf((b.templates || {})[a], fw, angleOf(a), mine, laneOfHalf(b, a));
-      b.selfCheck[a] = { tplFails: r.tplFails, at: new Date().toISOString() };
+      // 13 Dec: the leads' own fails are kept on the half too, so the panel, Go and the Improver see them (live leads only)
+      const lf = {};
+      for (const l of mine) if (LIVE.includes(l.status) && (r.leadFails[l.id] || []).length) lf[l.company || l.id] = r.leadFails[l.id];
+      b.selfCheck[a] = { tplFails: r.tplFails, leadFails: lf, at: new Date().toISOString() };
       for (const l of mine) l.selfCheck = { fails: [...r.tplFails, ...(r.leadFails[l.id] || [])] };
     }
   }
@@ -215,6 +221,6 @@ export const selfCheckOk = (l) => !l.batch || !!(l.selfCheck && l.selfCheck.fail
 export function goBlockers(b) {
   const out = [...checkSubjects(b)];
   for (const a of b.angles || []) if (laneOfHalf(b, a) == null) out.push('angle ' + a + ': its framework has no offer lane in the follow-up table – pick a framework from the table');   // guardrail 3
-  for (const a of b.angles || []) { const sc = (b.selfCheck || {})[a]; if (!sc) out.push('angle ' + a + ': not checked yet'); else out.push(...sc.tplFails.map((h) => 'angle ' + a + ': ' + h)); }
+  for (const a of b.angles || []) { const sc = (b.selfCheck || {})[a]; if (!sc) out.push('angle ' + a + ': not checked yet'); else { out.push(...sc.tplFails.map((h) => 'angle ' + a + ': ' + h)); out.push(...Object.entries(sc.leadFails || {}).map(([c, f]) => 'angle ' + a + ' – ' + c + ': ' + f.join(', ') + ' (the Improver fixes the email, or you reject the lead)')); } }
   return out;
 }
