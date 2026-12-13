@@ -113,7 +113,9 @@ export function checkLine(text, angle, lead, now = Date.now()) {
   const max = / clearly has fans/.test(t) ? 25 : 32;   // the approved patterns run 24–32 words; the whole email (50–70) is the real limit (fixed 6 Dec 18:10)
   if (words(t) > max) hits.push(words(t) + ' words – max ' + max);
   for (const [re, label] of FORBIDDEN) if (re.test(t)) hits.push(label + ' – not allowed in a personal line');
-  if (lead.company && !t.includes(lead.company)) hits.push('brand name "' + lead.company + '" missing or written differently');
+  // 13 Dec: compare with the brand as the email shows it ({{companyName}} drops an owner in brackets, e.g. "Glow (Glow LLC)" → "Glow")
+  const brand = String(lead.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  if (brand && !t.includes(brand)) hits.push('brand name "' + brand + '" missing or written differently');
   if (START[angle] && !START[angle].some((re) => re.test(t))) hits.push('not the approved angle-' + angle + ' pattern');
   const prod = productOf(t, angle);
   if (prod) {
