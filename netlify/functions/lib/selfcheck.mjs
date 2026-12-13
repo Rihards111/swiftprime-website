@@ -184,6 +184,7 @@ export function checkHalf(tpl, fw, angle, leads, lane = null) {
 export function checkSubjects(b) {
   const t = b.templates || {}, [a1, a2] = b.angles || [];
   const s = (a) => { const e = ((t[a] || {}).emails || []).find((x) => x.step === 'email1'); return e ? String(e.subject || '').trim() : null; };
+  if ((b.angles || []).length < 2) return [];                       // 13 Dec: a one-angle test has nothing to share or split
   if (!b.subjectMode) return ['choose the subject mode: shared or per angle'];
   if (b.subjectMode === 'shared' && s(a1) !== null && s(a2) !== null && s(a1) !== s(a2)) return ['subject mode is shared but the halves have different subjects ("' + s(a1) + '" / "' + s(a2) + '")'];
   return [];

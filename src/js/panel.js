@@ -542,7 +542,7 @@
             lessonsFor(b, a) +
             '<div class="s">Warmerly campaign: ' + (camp ? esc(camp) : '<input data-camp-id="' + esc(b.id) + '" data-angle="' + a + '" placeholder="paste the campaign link" size="22"> <button type="button" class="btn small ghost" data-camp-save="' + esc(b.id) + '" data-angle="' + a + '">Save</button>') + '</div></td>';
         }).join('');
-        var mode = '<select data-subject-mode="' + esc(b.id) + '"><option value="">subject mode…</option><option value="shared"' + (b.subjectMode === 'shared' ? ' selected' : '') + '>shared subject (tests the angle)</option><option value="per-angle"' + (b.subjectMode === 'per-angle' ? ' selected' : '') + '>subject per angle (tests angle + subject)</option></select>';
+        var mode = (b.angles || []).length < 2 ? '' : '<select data-subject-mode="' + esc(b.id) + '"><option value="">subject mode…</option><option value="shared"' + (b.subjectMode === 'shared' ? ' selected' : '') + '>shared subject (tests the angle)</option><option value="per-angle"' + (b.subjectMode === 'per-angle' ? ' selected' : '') + '>subject per angle (tests angle + subject)</option></select>';
         var go = b.goAt ? '<span class="s">✓ Go ' + esc(String(b.goAt).slice(0, 16).replace('T', ' ')) + ' – testing ' + esc(b.tested || '') + '</span>' : '<button type="button" class="btn small" data-tpl-go="' + esc(b.id) + '">Go</button>';
         return '<details style="margin-top:6px"' + (b.goAt ? '' : ' open') + '><summary class="s">Emails of this batch (email 1 + follow-ups)</summary><table><tr>' + cols + '</tr></table><div class="row">' + mode + ' ' + go + '</div></details>';
       }
