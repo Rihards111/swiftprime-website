@@ -146,6 +146,12 @@
     var bef = sl.before.sent ? row(sl.before, '<td colspan="' + sl.dims.length + '"><i>before batches</i> (old live campaigns – not part of any slice)</td>') : '';
     return '<h3 style="font-size:13px;margin:14px 0 6px">Results by slice (all batches together)</h3>' + pick + (body || bef ? '<table>' + head + body + bef + '</table>' : '<p class="s muted">No batch emails sent yet.</p>');
   }
+  document.addEventListener('click', function (e) {   // 13 Dec: open a ready group with one click (same as the form, with its suggested angle and framework)
+    var t = e.target.closest ? e.target.closest('[data-ready-open]') : null; if (!t) return;
+    var g = (D.ready || [])[+t.dataset.readyOpen]; if (!g) return;
+    if (!confirm('Open the test ' + g.label + '?')) return;
+    act([{ type: 'batchOpen', niche: g.niche, lang: g.lang, cohort: g.cohort, angles: g.angles, frameworks: g.frameworks, angle4Pick: g.angle4Pick, size: 380 }], 'Test opened – fitting leads move in within 30 minutes; the Improver writes the email at its next run');
+  });
   document.addEventListener('change', function (e) {   // 13 Dec: preview for one lead
     var t = e.target; if (!t.dataset || !t.dataset.preview) return;
     var k = t.dataset.preview.split('|'), b = batches().find(function (x) { return x.id === k[0]; }), out = document.querySelector('[data-preview-out="' + t.dataset.preview + '"]');
@@ -613,7 +619,11 @@
       '<label>Angle 4 move <select name="a4"><option value="sp">Social Proof (concept piece + portfolio)</option><option value="dq">Direct Question (no offer)</option></select></label>' +
       '<label>Leads per half <input name="size" type="number" min="10" max="2000" value="380" style="width:80px"></label>' +
       '<button type="submit" class="btn small">Open batch</button></form><p class="s muted" id="batch-suggest"></p>';
-    $('#batches-box').innerHTML = html + qh + form + lessonsList();
+    var rd = D.ready || [];   // 13 Dec: groups whose leads already make a test – one click to open
+    var readyHtml = '<h3 style="font-size:13px;margin:4px 0 6px">Ready to open</h3>' + (rd.length ? '<div class="list">' + rd.map(function (g, i) {
+      return '<div class="item"><div class="t">🟢 ' + esc(g.label) + '<br><span class="s muted">' + esc(g.note) + ' · framework ' + esc(g.angles.map(function (a) { return (g.frameworks || {})[a] || ''; }).join(' / ')) + '</span></div> <button type="button" class="btn small" data-ready-open="' + i + '">Open</button></div>';
+    }).join('') + '</div>' : '<p class="s muted">No group has 10+ leads on an angle yet – you get a push when one does.</p>');
+    $('#batches-box').innerHTML = readyHtml + html + qh + form + lessonsList();
     suggestInForm();
   }
   function suggestInForm() {

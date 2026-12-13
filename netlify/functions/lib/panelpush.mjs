@@ -9,7 +9,7 @@
 //   that had a week to answer, whose last 100 get under half the reply rate of the sends before → one push per package
 import { rankOf } from './diagnosis.mjs';
 import { nextTests } from './nexttest.mjs';
-import { batchName, halfName } from './batches.mjs';
+import { batchName, halfName, readyGroups } from './batches.mjs';
 
 const stockholm = (d) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d);
   const g = (t) => (p.find((x) => x.type === t) || {}).value; return { day: g('year') + '-' + g('month') + '-' + g('day'), hour: Number(g('hour')) }; };
@@ -41,6 +41,11 @@ export function panelPushes(leads, settings, runs, now = new Date(), snap = null
     if (items.length) out.push(['info', '📋 Panel today: ' + items.join(' · ')]);
     pp.morning = t.day;
   }
+  // 13 Dec (Rihards): a group became ready to open → one push per group; it can push again after it was opened / dropped below 10
+  pp.ready = pp.ready || {};
+  const rg = readyGroups(leads, settings), now_ = now.toISOString(), seen = new Set();
+  for (const g of rg) { seen.add(g.key); if (!pp.ready[g.key]) { pp.ready[g.key] = now_; out.push(['info', '🟢 Ready to open: ' + g.label + '. Panel → Batches & Queue → "Ready to open" → press Open. The Improver writes the email at its next run (09:41 / 13:41 / 16:41).']); } }
+  for (const k of Object.keys(pp.ready)) if (!seen.has(k)) delete pp.ready[k];
   // a half reached 100 sent
   for (const b of settings.batches || []) {
     if (b.status === 'closed') continue;

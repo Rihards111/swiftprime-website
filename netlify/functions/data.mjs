@@ -15,7 +15,7 @@ import { improverQueue } from './lib/improver.mjs';
 import { byNiche, nicheList } from './lib/niches.mjs';
 import { snapshotLeads, saveLeads } from './lib/leadsave.mjs';
 import { supplyBySource } from './lib/supply.mjs';
-import { routeLeads, batchName } from './lib/batches.mjs';
+import { routeLeads, batchName, readyGroups } from './lib/batches.mjs';
 import { runSelfCheck, halfLocked, goBlockers, testedLabel } from './lib/selfcheck.mjs';
 import { laneOfHalf, laneFollowups, sameOfferPair } from './lib/lanes.mjs';
 import { nextTests } from './lib/nexttest.mjs';
@@ -609,7 +609,7 @@ export default async (req) => {
   const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), ready: readyGroups(leadsNow, settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };

@@ -1,5 +1,5 @@
 import { proofFor } from './proof.mjs';
-import { nicheLabel } from './niches.mjs';
+import { nicheLabel, nicheList } from './niches.mjs';
 import { lineOn, DEFAULT_FRAMEWORK, angleOf } from './frameworks.mjs';
 import { syncLine, hasLine } from './lines.mjs';
 import { laneOfHalf, sameOfferPair } from './lanes.mjs';
@@ -107,4 +107,21 @@ export function suggestAngles(leads, niche, cohort, lang = 'en', minLeads = 10) 
   const so = valid.length === 2 ? sameOfferPair(valid[0], valid[1]) : null;
   return { counts: n, pick: valid, frameworks: so ? so.frameworks : valid.length ? { [valid[0]]: DEFAULT_FRAMEWORK[valid[0]] } : {}, angle4Pick: so ? so.angle4Pick : {},
     sameOffer: so ? so.sameOffer : null, note: valid.length === 2 ? (so.sameOffer ? 'same offer in both halves (lane ' + so.lane + ')' : 'angles 3 and 4 share no offer – each keeps its default') : valid.length === 1 ? 'only angle ' + valid[0] + ' has enough leads with facts – it runs alone' : 'no angle has ' + minLeads + '+ leads with facts yet' };
+}
+
+// 13 Dec 2026 (Rihards): "Ready to open" – every niche × new/running × language whose leads already make a test
+// (an angle with 10+ leads with 2+ points) and that has no open test yet. Same rule as the "Open a batch" form.
+export function readyGroups(leads, settings, minLeads = 10) {
+  const open = new Set(((settings && settings.batches) || []).filter((b) => b.status !== 'closed').map((b) => b.niche + '|' + b.cohort + '|' + (b.lang || 'en')));
+  const out = [];
+  for (const niche of nicheList(settings)) for (const cohort of ['running', 'new']) for (const lang of ['en', 'lv']) {
+    const key = niche + '|' + cohort + '|' + lang;
+    if (open.has(key)) continue;
+    const s = suggestAngles(leads, niche, cohort, lang, minLeads);
+    if (!s.pick.length) continue;
+    const a4 = Object.values(s.angle4Pick || {})[0] || 'sp';
+    out.push({ key, niche, cohort, lang, angles: s.pick, frameworks: s.frameworks, angle4Pick: a4, counts: s.counts, note: s.note,
+      label: (lang === 'lv' ? 'Latvian' : 'English') + ' · ' + nicheLabel(niche) + ' · ' + cohort + ' · angle ' + s.pick.join(' vs ') + ' (' + s.pick.map((x) => s.counts[x]).join(' / ') + ' leads)' });
+  }
+  return out.sort((x, y) => Math.max(...y.angles.map((a) => y.counts[a])) - Math.max(...x.angles.map((a) => x.counts[a])));
 }
