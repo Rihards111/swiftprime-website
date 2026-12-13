@@ -240,9 +240,23 @@ export async function checkLead(l, deadline) {
   return { ...out, result: d, size: sz, firstName: nm, facts: autoFacts(l, out, html, sz) };
 }
 
+// 13 Dec 2026 (Rihards): (1) a check that could not run never clears a mark – it keeps what the lead had;
+// (2) a lead-finder / store-database shop that sells now but shows no product dates counts as "running" for the tests,
+//     marked stageUnproven, so its wording stays at the "selling under 12 months" level (no "established", "for years").
+const RUNNING_SOURCES = new Set(['Warmerly finder', 'Store database']);
+const COULD_NOT_RUN = /not reachable|HTTP \d|fetch failed|abort|timed? ?out|blocked/i;
+export function stageOutcome(l, r) {
+  const note = (r.notes || []).join(' · ') || 'no proof found';
+  if (r.result) return { stage: r.result.stage, stageProof: r.result.proof, stageNote: null, stageUnproven: false };
+  if (r.tsdrBlocked || COULD_NOT_RUN.test(note)) return { stage: l.stage || null, stageProof: l.stageProof || null, stageNote: 'check could not run (' + note + ')' + (l.stage ? ' – kept ' + l.stage : ''), stageUnproven: !!l.stageUnproven };
+  if (!r.notSelling && RUNNING_SOURCES.has(l.source)) return { stage: 'running', stageProof: 'selling now on its own shop – age not proven (' + note + ')', stageNote: null, stageUnproven: true };
+  return { stage: null, stageProof: null, stageNote: note, stageUnproven: false };
+}
+
 function due(l, now) {
   if (SKIP_STATUS.has(l.status) || l.source === 'Test' || /^test-/.test(l.id)) return false;
   if (!l.stageCheckedAt) return true;
+  if (!l.stage && !l.stageFix13 && /product dates|not reachable|HTTP \d|fetch failed|abort/i.test(l.stageNote || '')) return true;   // 13 Dec: re-check once with the fixed rule
   if (l.status === 'queued' && l.recheckAt && Date.parse(l.recheckAt) <= now) return true;   // B3: Queue re-check (21 / 30 days)
   if (l.stage === 'running') return false;                           // running never turns back into new
   return now - new Date(l.stageCheckedAt) > RECHECK_DAYS * DAY;      // new (may grow past 12 months) and unproven leads: monthly
@@ -260,9 +274,7 @@ export async function stageCheck({ force = false, ids = null } = {}) {
     try {
       const r = await checkLead(l, deadline);
       if (r.tsdrBlocked) blocked = true;
-      results[l.id] = Object.assign(r.result
-        ? { stage: r.result.stage, stageProof: r.result.proof, stageNote: null }
-        : { stage: null, stageProof: null, stageNote: r.notes.join(' · ') || 'no proof found' },
+      results[l.id] = Object.assign(stageOutcome(l, r), { stageFix13: true },
         { size: r.size.size, sizeProof: r.size.sizeProof },
         (() => {                                                    // C5: the stage wording level is computed from these, never guessed
           const dated = (r.proofs || []).filter((p) => p && p.date).map((p) => p.date).sort();

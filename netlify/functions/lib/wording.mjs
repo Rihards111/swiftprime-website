@@ -10,6 +10,7 @@ const DAY = 864e5;
 export function levelOf(lead, now = Date.now()) {
   const t = Date.parse(lead.firstProofDate || '');
   if (t) return now - t >= 365 * DAY ? 'running' : 'new-selling';
+  if (lead.stageUnproven) return 'new-selling';                          // 13 Dec: selling now, age not proven → no "established" / "for years"
   if (lead.stage === 'running') return 'running';
   return 'pre-launch';
 }

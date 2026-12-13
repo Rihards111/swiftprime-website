@@ -313,9 +313,10 @@ function batchTarget(l, settings) {
 export async function verifyAndImport(leads, links, log, alerts, settings = {}) {
   // batch leads (Rihards 19:42): verified as soon as they are approved; imported only after Go + campaign + clean check
   const ready = (l) => !!(batchTarget(l, settings) && selfCheckOk(l));
+  const oneRoute = ((settings && settings.batches) || []).length > 0;   // 13 Dec (Rihards' 7 Dec rule "one route"): once tests exist, only leads in a test are ever imported – never into the old campaigns
   const lineOk = (l) => l.personalLineOn === false || !reviewBlockedLine(l, lineSlot(l));   // D5: a line marked Generic / Wrong never goes out
   const todo = leads.filter((l) => l.status === 'approved' && l.email && !l.exportedAt &&
-    (l.batch ? (!l.verify || l.verifyRetry || (l.verify === 'Safe' && ready(l) && lineOk(l))) : (groupOf(l) && selfCheckOk(l) && lineOk(l)))).slice(0, 20);   // C8: batch leads only with a clean email check (20 per hour – 7 Dec, rate limit)
+    (l.batch ? (!l.verify || l.verifyRetry || (l.verify === 'Safe' && ready(l) && lineOk(l))) : (!oneRoute && groupOf(l) && selfCheckOk(l) && lineOk(l)))).slice(0, 20);   // C8: batch leads only with a clean email check (20 per hour – 7 Dec, rate limit)
   const now = new Date().toISOString();
   // 7 Dec 2026 (429 rate limit): calls are spaced out, the step stops after ~12 s of work, and a 429 ends it quietly –
   // the leads not reached yet simply wait for the next hourly sync. Rihards is only alerted when it happens 3 hours in a row.
