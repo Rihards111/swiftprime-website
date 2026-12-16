@@ -146,6 +146,13 @@
     var bef = sl.before.sent ? row(sl.before, '<td colspan="' + sl.dims.length + '"><i>before batches</i> (old live campaigns – not part of any slice)</td>') : '';
     return '<h3 style="font-size:13px;margin:14px 0 6px">Results by slice (all batches together)</h3>' + pick + (body || bef ? '<table>' + head + body + bef + '</table>' : '<p class="s muted">No batch emails sent yet.</p>');
   }
+  // 16 Dec: Today's "leads waiting" row → scroll to that group's Open button and flash it
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-ready-jump]') : null; if (!t) return;
+    var el = document.getElementById('ready-' + t.dataset.readyJump); if (!el) { location.hash = '#batches'; return; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.style.outline = '2px solid #e8833a'; setTimeout(function () { el.style.outline = ''; }, 2500);
+  });
   document.addEventListener('click', function (e) {   // 13 Dec: open a ready group with one click (same as the form, with its suggested angle and framework)
     var t = e.target.closest ? e.target.closest('[data-ready-open]') : null; if (!t) return;
     var g = (D.ready || [])[+t.dataset.readyOpen]; if (!g) return;
@@ -366,11 +373,16 @@
       var bits = [ap ? ap + ' to approve' : '', rt ? rt + ' line(s) to rate' : ''].filter(Boolean);
       if (bits.length) t.push([1, { company: batchLabel(b) }, bits.join(' · '), 'Open shows only this test\'s leads – waiting ones and the ones already approved', b.id]);
     });
-    (D.morning || []).filter(function (m) { return !/ to approve| to rate/.test(m); }).forEach(function (m) { t.push([1, { company: 'Panel' }, m, 'Batches & Queue']); });
+    // 16 Dec (Rihards): "leads waiting – no open batch for X" jumps straight to X's Open button in Ready to open
+    (D.morning || []).filter(function (m) { return !/ to approve| to rate/.test(m); }).forEach(function (m) {
+      var mm = /no open batch for (.+)$/.exec(m), ri = -1;
+      if (mm) (D.ready || []).forEach(function (g, i) { if (ri < 0 && (g.niche + ' · ' + g.cohort) === mm[1]) ri = i; });
+      t.push([1, { company: 'Panel' }, m, ri >= 0 ? 'Open takes you to this test in Ready to open – one more click opens it' : 'Batches & Queue', null, ri]);
+    });
     t.sort(function (a, b) { return a[0] - b[0]; });
     $('#today-count').textContent = t.length + ' to do';
     $('#today-list').innerHTML = speedLine() + (t.length ? t.map(function (x) {
-      return '<div class="item' + (x[0] === 0 ? ' hot' : '') + '"><div class="grow"><div class="t">' + esc(x[1].company || x[1].email) + ' · ' + esc(x[2]) + '</div><div class="s">' + esc(x[3]) + '</div></div>' + (x[1].id ? '<button type="button" class="btn small" data-open="' + esc(x[1].id) + '">Open</button>' : x[4] ? '<button type="button" class="btn small" data-batch-show="' + esc(x[4]) + '">Open</button>' : '<a class="btn small ghost" href="#batches">Go</a>') + '</div>';
+      return '<div class="item' + (x[0] === 0 ? ' hot' : '') + '"><div class="grow"><div class="t">' + esc(x[1].company || x[1].email) + ' · ' + esc(x[2]) + '</div><div class="s">' + esc(x[3]) + '</div></div>' + (x[1].id ? '<button type="button" class="btn small" data-open="' + esc(x[1].id) + '">Open</button>' : x[4] ? '<button type="button" class="btn small" data-batch-show="' + esc(x[4]) + '">Open</button>' : x[5] >= 0 ? '<button type="button" class="btn small" data-ready-jump="' + x[5] + '">Open</button>' : '<a class="btn small ghost" href="#batches">Go</a>') + '</div>';
     }).join('') : '<p class="empty">Nothing waiting. New tasks appear here as leads move.</p>');
   }
 
@@ -657,7 +669,7 @@
       '<button type="submit" class="btn small">Open batch</button></form><p class="s muted" id="batch-suggest"></p>';
     var rd = D.ready || [];   // 13 Dec: groups whose leads already make a test – one click to open
     var readyHtml = '<h3 style="font-size:13px;margin:4px 0 6px">Ready to open</h3>' + (rd.length ? '<div class="list">' + rd.map(function (g, i) {
-      return '<div class="item"><div class="t">🟢 ' + esc(g.label) + '<br><span class="s muted">' + esc(g.note) + ' · framework ' + esc(g.angles.map(function (a) { return (g.frameworks || {})[a] || ''; }).join(' / ')) + '</span></div> <button type="button" class="btn small" data-ready-open="' + i + '">Open</button></div>';
+      return '<div class="item" id="ready-' + i + '"><div class="t">🟢 ' + esc(g.label) + '<br><span class="s muted">' + esc(g.note) + ' · framework ' + esc(g.angles.map(function (a) { return (g.frameworks || {})[a] || ''; }).join(' / ')) + '</span></div> <button type="button" class="btn small" data-ready-open="' + i + '">Open</button></div>';
     }).join('') + '</div>' : '<p class="s muted">No group has 10+ leads on an angle yet – you get a push when one does.</p>');
     $('#batches-box').innerHTML = readyHtml + html + qh + form + lessonsList();
     suggestInForm();

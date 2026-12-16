@@ -13,6 +13,17 @@ runSelfCheck(leads, st.batches);
 // live data 14 Dec: the cosmetics email was rewritten by the Improver – every live lead passes, so it is not in the queue
 assert.deepStrictEqual(b.selfCheck[3].leadFails, {}, 'live cosmetics email passes for every live lead');
 assert.ok(!improverQueue(leads, st).some((h) => h.batchId === b.id));
+// 16 Dec: cosmetics is now SENDING on the live data – a sending half is locked and never goes back to the Improver
+import { halfLocked } from '../../netlify/functions/lib/selfcheck.mjs';
+if (halfLocked(leads, b, 3)) {
+  const old0 = st.tplNotes.find((n) => n.id === 'mxlu2puuf922').after, keep0 = JSON.parse(JSON.stringify(b.templates[3]));
+  b.templates[3].emails[0].body = old0; runSelfCheck(leads, st.batches);
+  assert.ok(!improverQueue(leads, st).some((h) => h.batchId === b.id), 'a sending half is never rewritten');
+  b.templates[3] = keep0;
+}
+// steps 2–3 run on a copy where this test has not started sending yet (as on 14 Dec)
+const unsent = leads.map((l) => l.batch === b.id ? { ...l, status: ['found', 'approved', 'bad_lead', 'on_hold', 'rejected'].includes(l.status) ? l.status : 'approved', exportedAt: undefined, wmAdded: undefined } : l);
+leads.splice(0, leads.length, ...unsent);
 // 2) the old 94–99-word email: must now fail at half level, show lead fails, block Go and go back to the Improver
 const old = st.tplNotes.find((n) => n.id === 'mxlu2puuf922').after;
 const keep = JSON.parse(JSON.stringify(b.templates[3]));
