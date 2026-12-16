@@ -444,12 +444,29 @@ function rampFor(se, date) {
 }
 
 // Rihards' rule: half LV / half English; inside each half the biggest queue first; min 1 each.
-export function splitPlan(snap, date) {
+// 16 Dec 2026 (Rihards): when no active campaign has a ramp any more (the old ones paused, the tests run with the ramp off),
+// the panel keeps its own climb: the last day's total + 1 per sending day since, up to the mailbox's own limit (30).
+// Never a jump – the same +1 a day as Warmerly's ramp.
+export function ownRamp(prev, date, cap) {
+  const max = cap || 30;
+  if (!prev || !prev.T || !prev.date) return Math.min(15, max);
+  let n = 0;
+  for (let d = new Date(prev.date + 'T12:00:00Z'); ; ) {
+    d = new Date(d.getTime() + 864e5);
+    if (d.toISOString().slice(0, 10) > date.toISOString().slice(0, 10)) break;
+    if ([1, 2, 3, 4, 5].includes(d.getUTCDay())) n++;
+  }
+  return Math.min(max, prev.T + n);
+}
+export function splitPlan(snap, date, prev = null) {
   const camps = Object.entries(snap.campaigns || {}).map(([id, c]) => ({ id, name: c.name, side: c.side, se: c.settings,
     q: ((c.stats && c.stats.leads) || {}).queued + ((c.stats && c.stats.leads) || {}).active || 0 }))
     .filter((c) => c.se && c.se.status === 'active' && c.q > 0);
   let T = Math.max(0, ...camps.map((c) => rampFor(c.se, date) || 0));
-  const cap = snap.mailbox && snap.mailbox.dailyCampaignLimit; if (cap) T = Math.min(T, cap);
+  const cap = snap.mailbox && snap.mailbox.dailyCampaignLimit;
+  let source = 'warmerly ramp';
+  if (!T && camps.length) { T = ownRamp(prev, date, cap); source = 'panel climb'; }
+  if (cap) T = Math.min(T, cap);
   if (!T || !camps.length) return null;
   const side = (s) => camps.filter((c) => c.side === s).sort((a, b) => b.q - a.q);
   const LV = side('LV'), EN = side('EN');
@@ -467,7 +484,7 @@ export function splitPlan(snap, date) {
     for (const c of list) if (!out[c.id]) { const big = list.find((b) => out[b.id] > 1); if (big) { out[big.id]--; out[c.id] = 1; } }
     return out;
   };
-  return { date: date.toISOString().slice(0, 10), T, lv, en, limits: { ...share(LV, lv), ...share(EN, en) }, names: Object.fromEntries(camps.map((c) => [c.id, c.name])) };
+  return { date: date.toISOString().slice(0, 10), T, source, lv, en, limits: { ...share(LV, lv), ...share(EN, en) }, names: Object.fromEntries(camps.map((c) => [c.id, c.name])) };
 }
 
 function nextSendingDay(from) {
@@ -479,7 +496,7 @@ function nextSendingDay(from) {
 async function dailyBalance(snap, settings, log, force = false) {
   const now = new Date();
   if (!force && now.getUTCHours() !== 23) return null;           // after every sending window has closed
-  const plan = splitPlan(snap, nextSendingDay(now));
+  const plan = splitPlan(snap, nextSendingDay(now), settings.wmBalance);
   if (!plan) return null;
   if (!force && settings.wmBalanceDone === plan.date) return null;
   // 20 % rule (8 Dec 2026): a lane with a share (the losing cohort) is capped; the rest goes to the other campaigns of that side
@@ -491,7 +508,7 @@ async function dailyBalance(snap, settings, log, force = false) {
     if (n > 0 && n !== cur) { await wm('/campaigns/' + id, { method: 'PATCH', body: { dailyLimit: n } }); changed.push(plan.names[id] + ' ' + cur + '→' + n); }
   }
   settings.wmBalanceDone = plan.date; settings.wmBalance = plan;
-  log.push('daily split for ' + plan.date + ': T=' + plan.T + ' · LV ' + plan.lv + ' · EN ' + plan.en + (changed.length ? ' · ' + changed.join(', ') : ' · no change'));
+  log.push('daily split for ' + plan.date + ': T=' + plan.T + ' (' + plan.source + ') · LV ' + plan.lv + ' · EN ' + plan.en + (changed.length ? ' · ' + changed.join(', ') : ' · no change'));
   return plan;
 }
 
