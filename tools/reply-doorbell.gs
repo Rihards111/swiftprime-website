@@ -1,5 +1,5 @@
 /**
- * Swiftprime reply doorbell  (3 Dec 2026)
+ * Swiftprime reply doorbell  (3 Dec 2026; 18 Dec: reads only new mail since the last run – fixes the daily Gmail limit)
  * Runs every 10 minutes in Rihards' work Google account. It never sends, labels, archives or deletes email.
  *
  * 1. Finds the newest message from each panel lead in the last 2 days (bounces skipped).
@@ -29,14 +29,21 @@ function checkReplies() {
     var byEmail = {};
     data.leads.forEach(function (l) { byEmail[String(l.email).toLowerCase()] = l; });
 
-    var threads = GmailApp.search('newer_than:2d -in:sent -in:chats -in:spam -in:trash -from:mailer-daemon -from:postmaster', 0, 100);
+    // 18 Dec 2026: only mail that arrived since the last run (+30 min overlap), not the whole last 2 days.
+    // The old 2-day re-read used up Google's daily Gmail allowance by ~16:00, so every run after that failed.
+    var props = PropertiesService.getScriptProperties(), startedAt = Math.floor(Date.now() / 1000);
+    var since = Number(props.getProperty('LAST_CHECK') || 0) || (startedAt - 2 * 86400);
+    since = Math.max(since - 1800, startedAt - 2 * 86400);
+    var threads = GmailApp.search('after:' + since + ' -in:sent -in:chats -in:spam -in:trash -from:mailer-daemon -from:postmaster', 0, 50);
     var newest = {};
-    threads.forEach(function (t) {
-      t.getMessages().forEach(function (m) {
+    var all = threads.length ? GmailApp.getMessagesForThreads(threads) : [];   // one call for all threads
+    all.forEach(function (msgs, i) {
+      msgs.forEach(function (m) {
+        if (m.getDate().getTime() / 1000 < since) return;                     // older message in an active thread
         var from = addr_(m.getFrom());
-        if (!byEmail[from] || m.isInTrash()) return;
-        if (/delivery status notification|undeliverable|mail delivery (failed|subsystem)/i.test(m.getSubject())) return;
-        if (!newest[from] || m.getDate() > newest[from].msg.getDate()) newest[from] = { msg: m, thread: t };
+        if (!byEmail[from]) return;                                            // not a lead: no more calls on it
+        if (m.isInTrash() || /delivery status notification|undeliverable|mail delivery (failed|subsystem)/i.test(m.getSubject())) return;
+        if (!newest[from] || m.getDate() > newest[from].msg.getDate()) newest[from] = { msg: m, thread: threads[i] };
       });
     });
 
@@ -65,6 +72,8 @@ function checkReplies() {
         console.error('Reply from ' + email + ' failed: ' + (e.message || e));
       }
     }
+    // only move the window forward when every new reply was handled (more than MAX_PER_RUN → next run picks up the rest)
+    if (done < MAX_PER_RUN) props.setProperty('LAST_CHECK', String(startedAt));
   } finally {
     lock.releaseLock();
   }
