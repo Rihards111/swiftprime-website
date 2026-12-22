@@ -140,10 +140,17 @@ permalink: /index.html
     </div>
     <div class="prices stagger">
       {%- for pr in s.pricing.items %}
-      <div class="card price{% if pr.featured %} featured{% endif %}"><h3>{{ pr.title }}</h3><p class="amount"><span class="from">from </span>{{ pr.price }}</p><p>{{ pr.text }}</p></div>
+      <div class="card price{% if pr.featured %} featured{% endif %}">
+        <h3>{{ pr.title }}{% if pr.badge %} <span class="badge mono">⭐ {{ pr.badge }}</span>{% endif %}</h3>
+        <ul class="incl">{%- for li in pr.list %}<li>{{ li }}</li>{%- endfor %}</ul>
+        <dl class="tiers">{%- for t in pr.prices %}<div><dt>{{ t.label }}</dt><dd>{{ t.price }}</dd></div>{%- endfor %}</dl>
+      </div>
       {%- endfor %}
     </div>
-    <p class="combined">{{ s.pricing.combined }} <a href="#contact">{{ s.pricing.combinedLink }}</a></p>
+    <div class="price-notes">
+      {%- for n in s.pricing.notes %}<p class="combined">{{ n }}</p>{%- endfor %}
+      <p class="combined">{{ s.pricing.combined }} <a href="#contact">{{ s.pricing.combinedLink }}</a></p>
+    </div>
   </section>
 
   <section id="faq" class="wrap section faq">
@@ -173,7 +180,7 @@ permalink: /index.html
       <h2 class="up">{{ s.contact.question }} <span>{{ s.contact.highlight }}</span></h2>
       <div class="contact-actions">
         {%- for b in s.contact.buttons %}
-        <a class="btn {{ 'btn-primary' if b.primary else 'btn-ghost' }}" href="{{ b.url }}" target="_blank" rel="noopener" data-track="brief-{{ 'labels' if loop.first else 'logo' }}">{{ b.label }}</a>
+        <a class="btn {{ 'btn-primary' if b.primary else 'btn-ghost' }}" href="{{ b.url }}" target="_blank" rel="noopener" data-track="brief-labels">{{ b.label }}</a>
         {%- endfor %}
         <a class="mono" href="mailto:{{ s.contact.email }}">{{ s.contact.email }}</a>
       </div>
@@ -193,7 +200,7 @@ permalink: /index.html
               {%- endfor %}
             </div>
           </fieldset>
-          <label>Message<textarea name="message" rows="4" required placeholder="A few words about your product, or ask for a combined price."></textarea></label>
+          <label>Message<textarea name="message" rows="4" required placeholder="A few words about your product and how many products you have."></textarea></label>
           <button type="submit" class="btn btn-light">{{ s.contactForm.button }}</button>
         </form>
       </div>

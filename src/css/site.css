@@ -113,6 +113,15 @@ body.case-open .project{position:relative;top:auto !important}
 .price .amount{margin:0;font-size:44px;font-weight:500;letter-spacing:-.03em}
 .price .from{font-size:18px;font-weight:400;color:#8B8A86;letter-spacing:0}
 .price p{margin:0;font-size:15px;line-height:1.6;color:#A9A7A1}
+.price .badge{font-size:12px;color:#FF6A2B;margin-left:8px;vertical-align:middle;letter-spacing:0}
+.price .incl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;flex:1}
+.price .incl li{position:relative;padding-left:22px;font-size:15px;line-height:1.5;color:#A9A7A1}
+.price .incl li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:50%;background:#FF5A1F}
+.price .tiers{margin:8px 0 0;padding-top:16px;border-top:1px solid #232327;display:flex;flex-direction:column;gap:10px}
+.price .tiers div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.price .tiers dt{font-size:15px;color:#A9A7A1}
+.price .tiers dd{margin:0;font-size:24px;font-weight:500;letter-spacing:-.02em;color:#EDEBE6;white-space:nowrap}
+.price-notes{display:flex;flex-direction:column;gap:8px}
 .combined{margin:0;font-size:16px;color:#A9A7A1}
 .combined a{color:#FF6A2B}
 

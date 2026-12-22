@@ -1,25 +1,25 @@
 {
-  "availability": "Taking 2 new projects in December",
+  "availability": "Taking 2 new projects this month",
   "hero": {
     "before": "I design labels that",
     "highlight": "sell",
     "after": "the product before anyone reads a word.",
-    "intro": "I'm Rihards, a designer. I create packaging, labels and logos for growing brands that want their product to stand out and sell.",
+    "intro": "I'm Rihards, a designer specialising in labels and packaging for small producers. Always on time, and checked with real buyer feedback before you decide.",
     "button": "Get your concept preview →",
     "workLink": "See selected work ↓"
   },
   "stats": [
     {
       "value": "48h",
-      "label": "Concept preview"
+      "label": "Design directions"
     },
     {
-      "value": "Zero",
-      "label": "Upfront commitment"
+      "value": "On time",
+      "label": "Deadline guarantee"
     },
     {
-      "value": "2x",
-      "label": "Refinement rounds"
+      "value": "Tested",
+      "label": "With buyer feedback"
     }
   ],
   "work": {
@@ -190,19 +190,19 @@
   ],
   "services": {
     "title": "What I do",
-    "intro": "Three ways we can work together. Every project ends with print-ready files your printer can use straight away.",
+    "intro": "Labels and packaging only – for one product or your whole range. Every project ends with print-ready files your printer can use straight away.",
     "items": [
       {
         "title": "Labels & packaging",
         "text": "Labels and packaging for any product, from bottles and jars to boxes and pouches, designed to be noticed in seconds."
       },
       {
-        "title": "Logo",
-        "text": "An identity that makes a small brand look established and trustworthy from day one."
+        "title": "Whole product lines",
+        "text": "All your products in one matching style, so your range looks like one brand on the shelf and online."
       },
       {
-        "title": "Merch",
-        "text": "Merch people actually want to wear, so your brand travels further than your product."
+        "title": "Clear, complete labels",
+        "text": "Ingredients, nutrition, weight and barcode laid out so everything fits and reads easily."
       }
     ]
   },
@@ -211,62 +211,142 @@
     "steps": [
       {
         "title": "Short brief",
-        "text": "A 10-minute form about your product, your customers and where they'll see it."
+        "text": "A few questions about your product, your customers, your deadline and your budget."
       },
       {
-        "title": "Concept previews",
-        "text": "Two tailored directions in 48h on real mockups. Pay only if you move forward."
+        "title": "2 free previews",
+        "text": "Two tailored directions in 48h on real mockups – free and with no obligation."
       },
       {
-        "title": "Pick & refine",
-        "text": "Fixed price agreed up front. 50% deposit, then 2 refinement rounds."
+        "title": "Pick a package",
+        "text": "Fixed price for one label or your whole line. Deposit, then refinement and buyer feedback."
       },
       {
         "title": "Print-ready files",
-        "text": "Final files delivered for print and web once the remaining 50% is settled."
+        "text": "Final files for your printer, delivered once the final payment is settled."
       }
     ]
   },
   "pricing": {
     "title": "Fixed prices",
-    "note": "No hourly billing · No monthly fees",
+    "note": "For one label or your whole product line · No hourly billing",
     "items": [
       {
-        "title": "Labels & packaging",
-        "price": "€450",
-        "text": "Front, back and side design for any packaging type, prepared to your printer's template, plus a mockup of your actual product.",
-        "featured": false
+        "title": "Starts",
+        "featured": false,
+        "badge": "",
+        "list": [
+          "1 design direction, in 48h",
+          "Quick look at 3 competitors",
+          "Your texts neatly laid out",
+          "Print-ready file (CMYK, bleed)",
+          "1 mockup",
+          "Colours and fonts on one page",
+          "1 round of changes",
+          "7 days of small fixes after delivery"
+        ],
+        "prices": [
+          {
+            "label": "1 label",
+            "price": "€300"
+          },
+          {
+            "label": "Line up to 10 products",
+            "price": "€550"
+          },
+          {
+            "label": "Line up to 30 products",
+            "price": "€790"
+          }
+        ]
       },
       {
-        "title": "Logo",
-        "price": "€550",
-        "text": "Custom logo with full-color and black & white versions, compact icon, brand colors, fonts, and files for print and web.",
-        "featured": false
+        "title": "Standarts",
+        "featured": true,
+        "badge": "Most popular",
+        "list": [
+          "2 design directions, in 48h",
+          "6 competitors + how to stand out",
+          "Room for all info, incl. nutrition, on every label",
+          "Print-ready file (CMYK, bleed)",
+          "3 mockups, incl. a shelf view",
+          "A style guide so every product matches",
+          "Buyer feedback: A/B poll with your followers + analysis",
+          "2 rounds of changes",
+          "14 days of small fixes after delivery"
+        ],
+        "prices": [
+          {
+            "label": "1 label",
+            "price": "€450"
+          },
+          {
+            "label": "Line up to 10 products",
+            "price": "€690"
+          },
+          {
+            "label": "Line up to 30 products",
+            "price": "€990"
+          }
+        ]
       },
       {
-        "title": "Merch",
-        "price": "€250",
-        "text": "Custom artwork adapted for any apparel, physical product, or promotional item your brand needs.",
-        "featured": false
+        "title": "Premium",
+        "featured": false,
+        "badge": "",
+        "list": [
+          "3 design directions, in 24h",
+          "10 competitors + positioning summary",
+          "Room for all info, incl. nutrition, on every label",
+          "Labels in a second language",
+          "Print-ready file (CMYK, bleed) + I check the printer's proof",
+          "5 mockups + images for your e-shop and social media",
+          "Full style guide + a ready template for new products",
+          "Buyer feedback: A/B poll + test with 15–30 target buyers + full report",
+          "3 rounds of changes",
+          "30 days of small fixes after delivery"
+        ],
+        "prices": [
+          {
+            "label": "1 label",
+            "price": "€750"
+          },
+          {
+            "label": "Line up to 10 products",
+            "price": "€990"
+          },
+          {
+            "label": "Line up to 30 products",
+            "price": "€1,390"
+          }
+        ]
       }
     ],
-    "combined": "Need more than one?",
-    "combinedLink": "Ask for a combined price →"
+    "notes": [
+      "A “line” = all your products in one matching style. More than 30 products? Ask for a quote.",
+      "Using LIAA co-financing? Same prices – LIAA can cover up to 70%."
+    ],
+    "combined": "Not sure which fits?",
+    "combinedLink": "Ask me →"
   },
   "faq": {
     "title": "Questions",
     "items": [
       {
         "question": "How does the concept preview work?",
-        "answer": "Within 48 hours you get two tailored directions presented on real mockups. You only pay if you choose to move forward."
+        "answer": "Within 48 hours you get two tailored directions on real mockups – free and with no obligation. If you like one, you pick a package and we continue."
       },
       {
         "question": "How long does a full project take?",
-        "answer": "Most logos and labels take 1–2 weeks after you pick a direction; a full packaging range or several products can take 3–4 weeks. Every project depends on its scope, so you get a fixed timeline together with your quote."
+        "answer": "Most single labels take 1–2 weeks after you pick a direction. A whole product line is delivered in parts, usually over 3–8 weeks. You get a fixed timeline together with your quote."
       },
       {
         "question": "Do you handle printing?",
         "answer": "I don't print myself, but I prepare print-ready files to your printer's exact template and specifications, so they can print straight away."
+      },
+      {
+        "question": "Can I use LIAA co-financing?",
+        "answer": "Yes – the prices are the same, and LIAA can cover up to 70%. I send the quote for your application the same day."
       }
     ]
   },
@@ -279,26 +359,21 @@
         "label": "Labels & packaging brief →",
         "url": "https://docs.google.com/forms/d/e/1FAIpQLSdSpTPsYL_ZpIvhV5sgsjQ-ioVf0UBWF64Jfr0WJ23GtgWahQ/viewform?usp=pp_url&entry.2118949516=Website",
         "primary": true
-      },
-      {
-        "label": "Logo / merch brief →",
-        "url": "https://docs.google.com/forms/d/e/1FAIpQLSd4FiNnpkdwyTl1WuOF9zmeLS0_O3zKqChJYuwwcJbz4I7_Gw/viewform?usp=pp_url&entry.1875573346=Website",
-        "primary": false
       }
     ]
   },
   "footer": {
-    "text": "Labels, logos and merch that sell the product before anyone reads a word.",
+    "text": "Labels and packaging that sell the product before anyone reads a word.",
     "instagram": "@swiftprimedesign",
     "instagramUrl": "https://www.instagram.com/swiftprimedesign/"
   },
   "meta": {
-    "title": "Swiftprime Design – labels, packaging and logos that sell",
-    "description": "Rihards, designer of labels, packaging, logos and merch for growing brands. Concept preview in 48h – you only pay if you choose to move forward.",
+    "title": "Swiftprime Design – labels & packaging for small producers",
+    "description": "Rihards designs labels and packaging for small producers. 2 free concept previews in 48h, checked with real buyer feedback, always delivered on time.",
     "shareImage": "/images/projects/mill-1.jpg"
   },
   "brandName": "Swiftprime",
-  "brandTagline": "Labels & packaging · Logo · Merch",
+  "brandTagline": "Labels & packaging for small producers",
   "analytics": {
     "cloudflareToken": "be7a928fc0ea41ccb657089c4c459e58",
     "clarityId": "zh1jesswu7"
@@ -309,13 +384,13 @@
     "photoAlt": "Rihards, designer at Swiftprime",
     "text": [
       "I'm Rihards, the designer behind Swiftprime.",
-      "I focus on labels, packaging and logos, because that's where design does its hardest job: getting someone to pick your product in a few seconds.",
+      "I focus only on labels and packaging, because that's where design does its hardest job: getting someone to pick your product in a few seconds.",
       "You work directly with me, from the first brief to the print-ready files – no account managers, no handovers."
     ]
   },
   "contactForm": {
     "title": "Contact form",
-    "intro": "Just a question, or need a combined price? Send a quick message.",
+    "intro": "Just a question, or not sure which package fits? Send a quick message.",
     "button": "Send message →",
     "thanks": "Thanks – your message is on its way. I reply within 1 working day."
   }
