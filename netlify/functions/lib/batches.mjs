@@ -114,7 +114,9 @@ export function suggestAngles(leads, niche, cohort, lang = 'en', minLeads = 10) 
 export function readyGroups(leads, settings, minLeads = 10) {
   const open = new Set(((settings && settings.batches) || []).filter((b) => b.status !== 'closed').map((b) => b.niche + '|' + b.cohort + '|' + (b.lang || 'en')));
   const out = [];
-  for (const niche of nicheList(settings)) for (const cohort of ['running', 'new']) for (const lang of ['en', 'lv']) {
+  // 23 Dec 2026 (Rihards): running businesses only – settings.cohorts limits which cohorts are offered (missing = both)
+  const cohorts = Array.isArray(settings && settings.cohorts) && settings.cohorts.length ? settings.cohorts : ['running', 'new'];
+  for (const niche of nicheList(settings)) for (const cohort of cohorts) for (const lang of ['en', 'lv']) {
     const key = niche + '|' + cohort + '|' + lang;
     if (open.has(key)) continue;
     const s = suggestAngles(leads, niche, cohort, lang, minLeads);

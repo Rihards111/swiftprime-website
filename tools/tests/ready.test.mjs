@@ -16,4 +16,9 @@ assert.equal(out.filter((x) => /Ready to open/.test(x[1])).length, 0);
 s.batches.push({ id: 'y', niche: 'beverages', cohort: 'new', lang: 'en', status: 'open', angles: [3] });
 panelPushes(leads, s, [], new Date('2026-12-13T15:00:00Z'));
 assert.ok(!s.panelPush.ready['beverages|new|en'], 'flag cleared once opened');
+// 23 Dec: settings.cohorts = ['running'] → no new-brand groups are offered or pushed
+const s2 = { cohorts: ['running'], batches: [] };
+const g2 = readyGroups([...leads, ...L(12, 'specialty food & snacks', 'running', 2)], s2);
+assert.ok(g2.length >= 1 && g2.every((x) => x.cohort === 'running'), 'only running groups');
+assert.equal(readyGroups(leads, { cohorts: ['running'], batches: [] }).length, 0, 'beverages running has 9 → nothing');
 console.log('ready ok');
