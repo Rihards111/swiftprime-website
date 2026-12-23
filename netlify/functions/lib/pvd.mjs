@@ -125,3 +125,11 @@ export async function pvdStatus(leads, n) {
   const results = {}; for (const v of Object.values(tried)) results[v.result] = (results[v.result] || 0) + 1;
   return { poolAt: pool.at, poolAgeDays: Math.round(poolAgeDays(pool)), poolSize: pool.items.length, tried: Object.keys(tried).length, results, items: nextPvd(pool, tried, leads, n) };
 }
+
+// panel line (23 Dec): file age, size, how far the nightly search got
+export async function pvdSummary(leads) {
+  const pool = await readJSON('pvd-pool', null), tried = await readJSON('pvd-tried', {});
+  const results = {}; for (const v of Object.values(tried)) results[v.result] = (results[v.result] || 0) + 1;
+  return { poolAt: pool && pool.at || null, poolSize: pool && pool.items ? pool.items.length : 0, tried: Object.keys(tried).length, results,
+    leads: (leads || []).filter((l) => l.source === 'PVD').length };
+}

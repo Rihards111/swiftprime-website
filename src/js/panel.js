@@ -855,6 +855,8 @@
     var fiAll = D.finderInbox || [], cnt = function (st) { return fiAll.filter(function (x) { return x.site && x.site.status === st; }).length; };
     var fiRead = cnt('ok') + cnt('nophotos'), fiBad = cnt('unreachable'), fiTodo = fiN - fiRead - fiBad;
     var fiLine = '<p class="s" style="margin:0 0 8px">Warmerly lead finder: <b>' + fiN + '</b> waiting · <b>' + fiRead + '</b> websites read' + (cnt('nophotos') ? ' (' + cnt('nophotos') + ' without product photos)' : '') + ' · ' + fiBad + ' not reachable · ' + fiTodo + ' still to read. The server reads each website (text + up to 4 product photos); the 04:37 nightly run looks at them, scores the labels and writes the personal line (or drops it).</p>';
+    var pv = D.pvd, pvR = (pv && pv.results) || {}, pvOther = pv ? pv.tried - (pvR['no-email'] || 0) - (pvR.added || 0) - (pvR['waiting-list'] || 0) : 0;
+    var pvdLine = pv ? '<p class="s" style="margin:0 0 8px"><b>PVD (Latvian producers):</b> ' + (pv.poolSize ? pv.poolSize + ' producers (file from ' + String(pv.poolAt).slice(0, 10) + ')' : '<b>no PVD file yet</b> – press “PVD file” at the top') + ' · ' + pv.tried + ' searched · ' + pv.leads + ' became leads · ' + ((pvR['waiting-list'] || 0)) + ' waiting for their website to be read · ' + (pvR['no-email'] || 0) + ' no email · ' + Math.max(0, pvOther) + ' other</p>' : '';
     var sp = D.supply || { rows: [] };
     var spLine = sp.rows.length ? '<p class="s" style="margin:8px 0 4px"><b>Where leads get lost – last ' + sp.days + ' days</b> (checked = added + dropped by the nightly run; later = dropped afterwards by the address check)</p><table><tr><th>Source</th><th>Checked</th><th>Added</th><th>Dropped by the run (top reasons)</th><th>Dropped later</th><th>Usable</th></tr>' + sp.rows.map(function (x) {
       var pct = x.checked ? ' (' + Math.round(x.usable / x.checked * 100) + '%)' : '';
@@ -862,7 +864,7 @@
     }).join('') + '</table>' : '';
     var fq = (D.settings && D.settings.finderFocus) || '';
     var focusLine = '<p class="s" style="margin:4px 0 8px">Lead finder looks for: <select id="finder-focus"><option value=""' + (fq ? '' : ' selected') + '>all niches (alternating)</option>' + nicheOpts().map(function (x) { return '<option value="' + esc(x[0]) + '"' + (fq === x[0] ? ' selected' : '') + '>' + esc(x[1]) + ' only</option>'; }).join('') + '</select></p>';
-    $('#runs-list').innerHTML = fiLine + focusLine + spLine + (r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
+    $('#runs-list').innerHTML = pvdLine + fiLine + focusLine + spLine + (r.length ? '<table><tr><th>When</th><th>New</th><th>By source</th><th>Dropped</th><th>Apify</th><th>Problems</th></tr>' + r.slice(0, 20).map(function (x) {
       var src = x.sources ? Object.keys(x.sources).map(function (k) { return k + ' ' + x.sources[k]; }).join(', ') : '';
       var dr = x.dropped != null ? x.dropped + (x.droppedReasons ? ' (' + Object.keys(x.droppedReasons).map(function (k) { return k + ' ' + x.droppedReasons[k]; }).join(', ') + ')' : '') : '';
       return '<tr><td>' + esc(x.at.slice(0, 16).replace('T', ' ')) + (x.trigger ? ' · ' + esc(x.trigger) : '') + '</td><td>' + esc(x.added != null ? x.added : '') + '</td><td>' + esc(src) + '</td><td>' + esc(dr) + '</td><td>' + esc(x.apifyUsd != null ? '$' + x.apifyUsd : '') + '</td><td>' + esc((x.errors || []).join('; ')) + '</td></tr>';
