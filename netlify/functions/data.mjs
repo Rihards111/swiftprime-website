@@ -28,6 +28,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
+import { pvdStatus, markTried, refreshPvd } from './lib/pvd.mjs';
 import { claimReply, releaseReply, applyReply, markDone } from './lib/doorbell.mjs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays, addAlert } from './lib/warmerly.mjs';
 import { runDiagnosis } from './lib/diagnosis.mjs';
@@ -171,6 +172,7 @@ async function applyActions(actions, who) {
   const leads = await readJSON('leads', []);
   const leadsBefore = snapshotLeads(leads);          // 7 Dec: save only this request's changes (lost-update fix)
   const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
+  let pvdTried = null;
   let fi = null, changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null; notifyQueue = []; const doneClaims = [];
   for (const a of actions) {
     const l = a.id ? byId[a.id] : null;
@@ -210,6 +212,15 @@ async function applyActions(actions, who) {
         await cleanupPhotos(fi.filter((x) => done.has(x.email)), leads);   // dropped companies' photos go; added leads keep theirs
         fi = fi.filter((x) => !done.has(x.email));
         pushResult = { finderWaiting: fi.length }; break;
+      }
+      case 'pvdTried': {                          // 23 Dec (Rihards): nightly PVD source – mark searched producers so none is searched twice
+        if (who !== 'task') throw new Error('pvdTried is for the nightly run');
+        pvdTried = pvdTried || await readJSON('pvd-tried', {});
+        pushResult = { pvdMarked: markTried(pvdTried, a.items), pvdTried: Object.keys(pvdTried).length }; break;
+      }
+      case 'pvdRefresh': {                        // download the PVD register again now (normally the 1st of the month)
+        if (who !== 'task') throw new Error('pvdRefresh is for the scheduled tasks');
+        pushResult = { pvd: await refreshPvd() }; break;
       }
       case 'clearUnmatchedBriefs': await writeJSON('briefs-unmatched', []); break;
       case 'delete': if (l) { leads.splice(leads.indexOf(l), 1); delete byId[a.id]; } break;
@@ -491,6 +502,7 @@ async function applyActions(actions, who) {
   if (runs) await writeJSON('runs', runs);
   if (links) await writeJSON('brief-links', links);
   if (fi) await writeJSON('finder-inbox', fi);
+  if (pvdTried) await writeJSON('pvd-tried', pvdTried);
   if (dq) await writeJSON('draft-queue', dq.filter((x) => x.status === 'pending' || Date.now() - new Date(x.doneAt || x.at).getTime() < 14 * 864e5));
   return leads.length;
 }
@@ -601,6 +613,10 @@ export default async (req) => {
     const lds = await readJSON('leads', []), st = await readJSON('settings', {});
     runSelfCheck(lds, st.batches);
     return json({ needs: improverQueue(lds, st) });
+  }
+
+  if (task && url.searchParams.get('pvd')) {              // 23 Dec: next untried PVD producers for the nightly run (+ pool / tried counts)
+    return json(await pvdStatus(await readJSON('leads', []), Number(url.searchParams.get('pvd')) || 15));
   }
 
   if (task && url.searchParams.get('comp') === '1') {      // A6: comparison pool for the nightly run – other brands per search word with their photo keys
