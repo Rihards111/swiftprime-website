@@ -83,12 +83,20 @@ export async function refreshPvd(fetchFn = fetch) {
   const href = hrefs.length ? hrefs[hrefs.length - 1] : PVD_PAGE + '/download';
   const url = new URL(href.replace(/&amp;/g, '&'), PVD_PAGE).toString();
   const zip = Buffer.from(await (await fetchFn(url)).arrayBuffer());
+  return savePvdZip(zip, url);
+}
+
+// the same file, uploaded by Rihards in the panel (the PVD site does not answer servers outside Latvia – 23 Dec)
+export async function savePvdZip(zip, from = 'panel upload') {
   const items = parsePvd(unzipEntry(zip, /ur-dati\.csv$/i).toString('utf8'));
   if (items.length < 200) throw new Error('PVD file: only ' + items.length + ' producers – not saved');
-  const pool = { at: new Date().toISOString(), url, items };
+  const pool = { at: new Date().toISOString(), from, items };
   await writeJSON('pvd-pool', pool);
   return { producers: items.length, at: pool.at };
 }
+
+export const PVD_REMIND = '📥 PVD file for this month (30 seconds): 1) open ' + PVD_PAGE + ' 2) click UR-CSV.ZIP (it downloads) 3) panel → "PVD file" button at the top → choose that file. Then the nightly run finds Latvian producers again.';
+export const poolAgeDays = (pool, now = Date.now()) => (pool && pool.at ? (now - Date.parse(pool.at)) / 864e5 : Infinity);
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(sia|zs|ik|as|z\/s)\b/g, '').replace(/[^a-z0-9]/g, '');
 const order = (reg) => crypto.createHash('md5').update('pvd' + reg).digest('hex');   // fixed shuffle: mixed regions/kinds, same order every night
@@ -111,9 +119,9 @@ export function markTried(tried, items, now = new Date().toISOString()) {
 }
 
 export async function pvdStatus(leads, n) {
-  let pool = await readJSON('pvd-pool', null);
-  if (!pool || !pool.items || !pool.items.length) { await refreshPvd(); pool = await readJSON('pvd-pool', null); }
+  const pool = await readJSON('pvd-pool', null);
+  if (!pool || !pool.items || !pool.items.length) return { poolSize: 0, needsFile: true, note: 'no PVD file yet – Rihards uploads it in the panel', items: [] };
   const tried = await readJSON('pvd-tried', {});
   const results = {}; for (const v of Object.values(tried)) results[v.result] = (results[v.result] || 0) + 1;
-  return { poolAt: pool.at, poolSize: pool.items.length, tried: Object.keys(tried).length, results, items: nextPvd(pool, tried, leads, n) };
+  return { poolAt: pool.at, poolAgeDays: Math.round(poolAgeDays(pool)), poolSize: pool.items.length, tried: Object.keys(tried).length, results, items: nextPvd(pool, tried, leads, n) };
 }

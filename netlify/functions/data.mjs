@@ -28,7 +28,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
-import { pvdStatus, markTried, refreshPvd } from './lib/pvd.mjs';
+import { pvdStatus, markTried, refreshPvd, savePvdZip } from './lib/pvd.mjs';
 import { claimReply, releaseReply, applyReply, markDone } from './lib/doorbell.mjs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays, addAlert } from './lib/warmerly.mjs';
 import { runDiagnosis } from './lib/diagnosis.mjs';
@@ -221,6 +221,11 @@ async function applyActions(actions, who) {
       case 'pvdRefresh': {                        // download the PVD register again now (normally the 1st of the month)
         if (who !== 'task') throw new Error('pvdRefresh is for the scheduled tasks');
         pushResult = { pvd: await refreshPvd() }; break;
+      }
+      case 'pvdUpload': {                         // Rihards drops UR-CSV.ZIP into the panel (monthly; the PVD site blocks servers abroad)
+        const zb = Buffer.from(String(a.zip || ''), 'base64');
+        if (zb.length < 1000 || zb.length > 8e6) throw new Error('PVD file: choose the UR-CSV.ZIP file from the PVD page');
+        pushResult = { pvd: await savePvdZip(zb) }; break;
       }
       case 'clearUnmatchedBriefs': await writeJSON('briefs-unmatched', []); break;
       case 'delete': if (l) { leads.splice(leads.indexOf(l), 1); delete byId[a.id]; } break;

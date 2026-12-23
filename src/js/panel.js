@@ -878,6 +878,21 @@
     api('POST', { actions: [{ type: 'settings', settings: { finderFocus: e.target.value } }] }).then(load).then(function () { toast('Lead finder: ' + (e.target.value || 'both niches')); });
   });
   var RUN_PAGE = 'https://claude.ai/scheduled-task/trig_018koRbeRqAwB8RWuD2jXqKG';
+  // 23 Dec: monthly PVD file upload (UR-CSV.ZIP from the PVD page)
+  $('#pvd-file').addEventListener('click', function () { $('#pvd-input').click(); });
+  $('#pvd-input').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    toast('Reading the PVD file…');
+    f.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf), bin = '';
+      for (var i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+      return api('POST', { actions: [{ type: 'pvdUpload', zip: btoa(bin) }] });
+    }).then(function (r) {
+      var p = r && r.push && r.push.pvd;
+      toast(p ? 'PVD file saved – ' + p.producers + ' producers' : 'PVD file not saved: ' + ((r && r.error) || 'unknown error'));
+      e.target.value = '';
+    }).catch(function (err) { toast('PVD file not saved: ' + err.message); e.target.value = ''; });
+  });
   $('#start-run').addEventListener('click', function () {
     if (!D.canStartRun) { window.open(RUN_PAGE, '_blank'); toast('Click “Run now” on the page that opened'); return; }
     if (!confirm('Start a lead search now? It runs in the cloud and takes 10–30 minutes. New leads appear in “Leads to approve”.')) return;
