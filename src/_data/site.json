@@ -28,6 +28,112 @@
   },
   "projects": [
     {
+      "title": "Medus Dārzs",
+      "tag": "Label",
+      "type": "Label design",
+      "client": "Self-initiated concept",
+      "year": "2026",
+      "summary": "A honey label that feels like a postcard from the garden – built from shelf research to a print-ready file.",
+      "problem": "An imagined small beekeeper sells flower honey, mostly as a gift. On the shelf, almost every honey uses dark green, orange or honeycomb with a big “MEDUS”, so the plain jar disappears.",
+      "process": "Researched 6 Latvian honey jars in the same price range, found the gap (nobody uses light, calm colours or tells where the honey comes from) and made two directions: a fine-line garden view and a garden plan seen from above.",
+      "result": "The garden view label in ink blue, honey gold and cream, checked against the label rules and ready for the printer. It stands out on a loud shelf by being light and calm.",
+      "cover": "/images/projects/medus-darzs-1.jpg",
+      "coverAlt": "Honey jar with the Medus Dārzs garden-view label",
+      "hero": "/images/projects/medus-darzs-hero.jpg",
+      "images": [
+        {
+          "src": "/images/projects/medus-darzs-flat.jpg",
+          "alt": "Final flat label: Medus Dārzs Ziedu medus 450 g"
+        },
+        {
+          "src": "/images/projects/medus-darzs-scene.jpg",
+          "alt": "The jar as a gift with a red ribbon on a wooden table"
+        },
+        {
+          "src": "/images/projects/medus-darzs-shelf-before.jpg",
+          "alt": "Six honey jars on a shelf, labels blurred"
+        },
+        {
+          "src": "/images/projects/medus-darzs-shelf-after.jpg",
+          "alt": "The same shelf with the Medus Dārzs jar in the middle, labels blurred"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The brief",
+          "label": "Imagined client",
+          "text": [
+            "A small family beekeeper sells flower honey at markets and in local shops. The 450 g jar (€8) is bought mostly as a gift, but the plain label looks like every other honey on the shelf.",
+            "The goal: a label that looks hand-made and premium enough for its price, and tells the buyer where the honey comes from."
+          ]
+        },
+        {
+          "title": "Shelf research",
+          "text": [
+            "I looked at 6 Latvian honey jars in the same price range (€13–€22 per kg). Almost all use dark green, orange or honeycomb patterns with a big “MEDUS” on the front.",
+            "The gap: nobody uses light, calm colours or tells the story of the place the honey comes from."
+          ],
+          "images": [
+            {
+              "src": "/images/projects/medus-darzs-shelf-before.jpg",
+              "alt": "Six honey jars on a shelf, labels blurred",
+              "caption": "The shelf today, seen from about 3 metres – all labels blurred equally, no brand is shown.",
+              "wide": true
+            }
+          ]
+        },
+        {
+          "title": "Two directions",
+          "text": [
+            "Two different answers to the same gap."
+          ],
+          "images": [
+            {
+              "src": "/images/projects/medus-darzs-dir-a.jpg",
+              "alt": "Direction A, Garden view, on the jar",
+              "caption": "A – Garden view. Fine-line drawing of the house, apple trees and hives. Ink blue and honey gold on warm cream."
+            },
+            {
+              "src": "/images/projects/medus-darzs-dir-b.jpg",
+              "alt": "Direction B, Garden plan, on the jar",
+              "caption": "B – Garden plan. The garden seen from above, with a big “here” marker showing where the honey comes from."
+            }
+          ]
+        },
+        {
+          "title": "The final label",
+          "text": [
+            "Direction A, Garden view, refined and checked against the label rules, ready for the printer."
+          ],
+          "images": [
+            {
+              "src": "/images/projects/medus-darzs-flat.jpg",
+              "alt": "Final flat label: Medus Dārzs Ziedu medus 450 g"
+            },
+            {
+              "src": "/images/projects/medus-darzs-scene.jpg",
+              "alt": "The jar as a gift with a red ribbon on a wooden table"
+            },
+            {
+              "src": "/images/projects/medus-darzs-shelf-after.jpg",
+              "alt": "The same shelf with the Medus Dārzs jar in the middle, labels blurred",
+              "caption": "The same shelf with Medus Dārzs (4th from the left) – same blur on every label, ours included.",
+              "wide": true
+            }
+          ],
+          "checks": [
+            "Product name",
+            "Net weight 450 g",
+            "Producer",
+            "Country of origin",
+            "Best before date",
+            "Batch number"
+          ]
+        }
+      ],
+      "slug": "medus-darzs"
+    },
+    {
       "title": "MILL Coffee & Roasters",
       "tag": "Logo",
       "type": "Logo & identity",

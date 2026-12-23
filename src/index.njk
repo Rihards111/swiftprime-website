@@ -107,6 +107,9 @@ permalink: /index.html
           <img src="{{ img.src }}" alt="{{ img.alt }}" loading="lazy" width="1800" height="1350">
         {%- endfor %}
         </div>
+        {%- if p.steps %}
+        <p class="mono" style="margin:0"><a href="/{{ p.slug }}/" style="color:#FF6A2B" data-track="case-full-{{ p.slug }}">See the full process, step by step →</a></p>
+        {%- endif %}
       </div>
     </article>
     {%- endfor %}

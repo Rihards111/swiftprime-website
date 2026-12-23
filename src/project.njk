@@ -51,8 +51,42 @@ permalink: "/{{ p.slug }}/index.html"
       <dt>Year</dt><dd>{{ p.year }}</dd>
     </dl>
 
+    {%- if p.hero %}
+    <img class="case-page-cover" src="{{ p.hero }}" alt="{{ p.coverAlt }}" width="1920" height="1080">
+    {%- else %}
     <img class="case-page-cover" src="{{ p.cover }}" alt="{{ p.coverAlt }}" width="1800" height="1350">
+    {%- endif %}
 
+    {%- if p.steps %}
+    {%- for st in p.steps %}
+    <section class="case-step">
+      <div class="case-step-head">
+        <span class="mono num">{{ "0" if loop.index < 10 }}{{ loop.index }}</span>
+        <h2>{{ st.title }}</h2>
+        {%- if st.label %}<p class="mono case-step-label">{{ st.label }}</p>{% endif %}
+      </div>
+      <div class="case-step-text">
+        {%- for para in st.text %}<p>{{ para }}</p>{%- endfor %}
+      </div>
+      {%- if st.images %}
+      <div class="case-step-imgs">
+        {%- for img in st.images %}
+        <figure class="{% if img.wide %}wide{% endif %}">
+          <img src="{{ img.src }}" alt="{{ img.alt }}" loading="lazy">
+          {%- if img.caption %}<figcaption class="mono">{{ img.caption }}</figcaption>{% endif %}
+        </figure>
+        {%- endfor %}
+      </div>
+      {%- endif %}
+      {%- if st.checks %}
+      <div class="case-checks">
+        <span class="mono">Required label info – checked</span>
+        <ul>{%- for c in st.checks %}<li>{{ c }}</li>{%- endfor %}</ul>
+      </div>
+      {%- endif %}
+    </section>
+    {%- endfor %}
+    {%- else %}
     <div class="case-cols case-page-cols">
       <div><span class="mono">Problem</span><p>{{ p.problem }}</p></div>
       <div><span class="mono">Process</span><p>{{ p.process }}</p></div>
@@ -64,6 +98,7 @@ permalink: "/{{ p.slug }}/index.html"
       <img src="{{ img.src }}" alt="{{ img.alt }}" loading="lazy" width="1800" height="1350">
     {%- endfor %}
     </div>
+    {%- endif %}
 
     <div class="card case-page-cta">
       <h2>{{ s.contact.question }} <span class="hl-plain">{{ s.contact.highlight }}</span></h2>
