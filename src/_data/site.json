@@ -353,16 +353,8 @@
         ],
         "prices": [
           {
-            "label": "1 label",
+            "label": "From (1 label)",
             "price": "€300"
-          },
-          {
-            "label": "Line up to 10 products",
-            "price": "€550"
-          },
-          {
-            "label": "Line up to 30 products",
-            "price": "€790"
           }
         ]
       },
@@ -383,16 +375,8 @@
         ],
         "prices": [
           {
-            "label": "1 label",
+            "label": "From (1 label)",
             "price": "€450"
-          },
-          {
-            "label": "Line up to 10 products",
-            "price": "€690"
-          },
-          {
-            "label": "Line up to 30 products",
-            "price": "€990"
           }
         ]
       },
@@ -414,22 +398,14 @@
         ],
         "prices": [
           {
-            "label": "1 label",
+            "label": "From (1 label)",
             "price": "€750"
-          },
-          {
-            "label": "Line up to 10 products",
-            "price": "€990"
-          },
-          {
-            "label": "Line up to 30 products",
-            "price": "€1,390"
           }
         ]
       }
     ],
     "notes": [
-      "A “line” = all your products in one matching style. More than 30 products? Ask for a quote.",
+      "A “line” = all your products in one matching style – the price per product drops the more you have (e.g. 10 products from €550). Answer 4 short questions and I'll send you one exact, fixed price. More than 30 products? Ask for a quote.",
       "Already have a style book? I'll build your labels in it – layout, print files, 1 mockup and buyer feedback (A/B poll): 1 label €200 · up to 10 products €400 · up to 30 products €600."
     ],
     "combined": "Not sure which fits?",
