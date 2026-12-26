@@ -94,7 +94,8 @@ export function checkClaims(text, lead) {
 
 // Line checks (Rihards, 6 Dec 2026, 18:05) – everything about a personal line that code can judge without taste.
 // Taste (weak / generic compliment) stays with Rihards (D5 "wrong line" button) and the reply numbers.
-const START = { 1: [/^I came across /], 2: [/^I read the story behind /], 3: [/^I saw /, / is a name that sticks/], 4: [/ labels have to carry the full /, / clearly has fans/] };
+// 27 Dec (Rihards): angle 2 – a real origin story → "I read the story behind …"; only a slogan → "I read how <brand> describes itself – …"
+const START = { 1: [/^I came across /], 2: [/^I read the story behind /, /^I read how .+ describes (itself|themselves) – /], 3: [/^I saw /, / is a name that sticks/], 4: [/ labels have to carry the full /, / clearly has fans/] };
 const FORBIDDEN = [[/\bbut\b/i, '"but"'], [/\bbetter\b/i, '"better"'], [/trademark|\bfil(ed|ing)\b|uspto/i, 'mentions the trademark / filing'],
   [/\breviews?\b|\bcomplain/i, 'mentions reviews / complaints'], [/lead ?finder|warmerly|found you/i, 'says how we found them']];
 const words = (t) => String(t).trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;   // dashes are not words
