@@ -52,3 +52,17 @@ document.addEventListener('click', function (e) {
     else fetch('/api/track', { method: 'POST', body: data, keepalive: true, headers: { 'Content-Type': 'application/json' } });
   } catch (err) {}
 });
+
+// Project names in the strip under the hero open their own case (27 Dec 2026).
+document.querySelectorAll('[data-open-case]').forEach(function (a) {
+  a.addEventListener('click', function (e) {
+    var btn = document.querySelector('.case-btn[aria-controls="' + a.getAttribute('data-open-case') + '"]');
+    if (!btn) return;
+    e.preventDefault();
+    if (btn.getAttribute('aria-expanded') !== 'true') btn.click();
+    // wait one frame so the opened case has its final layout, then scroll to the project
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { btn.closest('.project').scrollIntoView({ block: 'start' }); });
+    });
+  });
+});

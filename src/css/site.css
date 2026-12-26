@@ -138,6 +138,7 @@ details.q p{margin:14px 0 0;font-size:16px;line-height:1.65;color:#A9A7A1}
 .contact-card{padding:clamp(40px,6vw,72px) clamp(24px,5vw,56px);display:flex;flex-direction:column;gap:32px}
 .contact-card h2{margin:0;max-width:900px;font-size:clamp(38px,6vw,72px);line-height:1.04;font-weight:500;letter-spacing:-.035em}
 .contact-card h2 span{color:#FF5A1F}
+.contact-note{margin:0 0 20px;color:#A9A7A1}
 .contact-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .contact-actions .mono{padding:16px 8px;color:#A9A7A1}
 

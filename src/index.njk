@@ -37,7 +37,7 @@ permalink: /index.html
         <a href="#process">Process</a>
         <a href="#about">About</a>
         <a href="#pricing">Pricing</a>
-        <a class="btn nav-cta" href="#contact" data-track="cta-nav"><span class="dot" aria-hidden="true" style="background:#FF5A1F"></span>Start a brief</a>
+        <a class="btn nav-cta" href="{{ s.contact.buttons[0].url }}" target="_blank" rel="noopener" data-track="cta-nav"><span class="dot" aria-hidden="true" style="background:#FF5A1F"></span>Start a brief</a>
       </div>
     </nav>
   </header>
@@ -70,7 +70,7 @@ permalink: /index.html
   <section class="strip-wrap" aria-label="Project preview">
     <div class="strip">
       {%- for round in [1, 2] %}{% for p in s.projects %}
-      <a href="#work" class="zoom"{% if round == 2 %} aria-hidden="true" tabindex="-1"{% endif %}>
+      <a href="#p-{{ p.slug }}" class="zoom" data-open-case="case-{{ loop.index }}"{% if round == 2 %} aria-hidden="true" tabindex="-1"{% endif %}>
         <div class="img"><img src="{{ p.cover }}" alt="{% if round == 1 %}{{ p.coverAlt }}{% endif %}" loading="lazy" width="420" height="280"></div>
         <div class="mono" style="display:flex;justify-content:space-between;color:#A9A7A1"><span>{{ p.title }}</span><span style="color:#6E6D69">{{ p.tag }}</span></div>
       </a>
@@ -83,7 +83,7 @@ permalink: /index.html
       <h2 class="h-section reveal">{{ s.work.title | words | safe }}</h2>
     </div>
     {%- for p in s.projects %}
-    <article class="card zoom project" style="top:{{ 96 + loop.index0 * 20 }}px">
+    <article class="card zoom project" id="p-{{ p.slug }}" style="top:{{ 96 + loop.index0 * 20 }}px">
       <div class="slide project-text">
         <p class="mono" style="margin:0;color:#8B8A86"><span class="num">{{ "0" if loop.index < 10 }}{{ loop.index }}</span>&nbsp; {{ p.tag }}</p>
         <h3>{{ p.title }}</h3>
@@ -107,9 +107,7 @@ permalink: /index.html
           <img src="{{ img.src }}" alt="{{ img.alt }}" loading="lazy" width="1800" height="1350">
         {%- endfor %}
         </div>
-        {%- if p.steps %}
-        <p class="mono" style="margin:0"><a href="/{{ p.slug }}/" style="color:#FF6A2B" data-track="case-full-{{ p.slug }}">See the full process, step by step →</a></p>
-        {%- endif %}
+        <p class="mono" style="margin:0"><a href="/{{ p.slug }}/" style="color:#FF6A2B" data-track="case-full-{{ p.slug }}">{% if p.steps %}See the full process, step by step →{% else %}See the full case →{% endif %}</a></p>
       </div>
     </article>
     {%- endfor %}
@@ -181,6 +179,7 @@ permalink: /index.html
     <div class="card contact-card">
       <p class="mono" style="margin:0;display:flex;align-items:center;gap:10px;color:#8B8A86"><span class="dot" aria-hidden="true" style="background:#3BD671"></span>{{ s.availability }}</p>
       <h2 class="up">{{ s.contact.question }} <span>{{ s.contact.highlight }}</span></h2>
+      <p class="contact-note">{{ s.contact.previewNote }}</p>
       <div class="contact-actions">
         {%- for b in s.contact.buttons %}
         <a class="btn {{ 'btn-primary' if b.primary else 'btn-ghost' }}" href="{{ b.url }}" target="_blank" rel="noopener" data-track="brief-labels">{{ b.label }}</a>
@@ -215,7 +214,7 @@ permalink: /index.html
     <div class="footer-grid stagger">
       <div><div class="footer-brand"><img src="/images/logo-white.png" alt="" width="24" height="24"><span style="font-weight:600">{{ s.brandName }} Design</span></div><p>{{ s.footer.text }}</p></div>
       <div class="mono"><span class="label">Pages</span><a href="#work">Work</a><a href="#services">Services</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></div>
-      <div class="mono"><span class="label">Elsewhere</span><a href="{{ s.footer.instagramUrl }}" target="_blank" rel="noopener">Instagram {{ s.footer.instagram }}</a></div>
+      {#- Instagram link removed 27 Dec 2026 until the profile has posts (Rihards) #}
       <div class="mono"><span class="label">Say hello</span><a href="mailto:{{ s.contact.email }}">{{ s.contact.email }}</a></div>
     </div>
     <p class="mono copy">© {{ year }} {{ s.brandName }} Design. All rights reserved. · <a href="/privacy/">Privacy</a> · <button type="button" class="link-btn mono" data-cookie-settings>Cookie settings</button></p>
