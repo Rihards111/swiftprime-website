@@ -60,7 +60,7 @@ const short = (a) => String(a || '').replace(/uzņēmums|ražošana|izstrādāju
 
 // ur-dati.csv (tab separated) → one item per company: {reg, name, acts[], town}
 export function parsePvd(text) {
-  const rows = String(text).split(/\r?\n/).map((l) => l.split('\t'));
+  const rows = String(text).replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.split('\t'));   // the PVD file starts with a UTF-8 BOM (seen 26 Dec)
   const h = rows[0] || [], ix = (k) => h.indexOf(k);
   const iName = ix('Nosaukums'), iReg = ix('UznemumaRegistracijasNr'), iAddr = ix('ObjektaAdrese'), iAct = ix('DarbibasVeidaNosaukums');
   if ([iName, iReg, iAddr, iAct].some((i) => i < 0)) throw new Error('PVD file: columns changed – ' + h.slice(0, 8).join(','));
