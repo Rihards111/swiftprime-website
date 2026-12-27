@@ -10,7 +10,7 @@ const body = "{{greeting}} {{personal_line}} Today the jar tells it alone. A lab
   INTRO.en + " I could show {{companyName}} a version like {{proof_name}}: {{example_link}}. Worth a look?";
 const parts = ['greeting', 'personal', 'BAB:before', 'BAB:after', 'intro', 'BAB:bridge', 'cta'];
 const FU1 = { step: 'fu1', subject: 'A story label idea', body: 'One more thing on the label idea for {{companyName}}. Here is a {{proof_name}} concept I made unasked, to show the kind of story label I mean: {{example_link}}. Want one for you?', parts: ['BAB:bridge', 'sample', 'cta'] };
-const FU2 = { step: 'fu2', subject: 'Last note on labels', body: 'Last note from me on this. If a story-led label for {{companyName}} could be useful at some point, should I send a first sketch over?', parts: ['greeting', 'cta'] };
+const FU2 = { step: 'fu2', subject: 'Last note on labels', body: 'Last note from me on this. If a story-led label for {{companyName}} could be useful at some point, just reply "yes" and I will send a first sketch over.', parts: ['greeting', 'cta'] };
 const tpl = { emails: [{ step: 'email1', subject: 'A label for Acme', body, parts }, FU1, FU2] };
 
 t(checkFramework('BAB', 2).length === 0, 'BAB allowed for angle 2');
@@ -43,7 +43,7 @@ t(!selfCheckOk(leads[1]) && /no template/.test(leads[1].selfCheck.fails[0]), 'ha
 t(selfCheckOk(leads[2]), 'lead outside batches → import as today');
 import { checkMarkers } from '../../netlify/functions/lib/selfcheck.mjs';
 const FU = (b) => ({ emails: [tpl.emails[0], FU1, { step: 'fu2', subject: 'Last note on labels', body: b, parts: b.split(/(?<=[.!?])\s+/).map(() => 'cta') }] });
-const fu30 = 'Quick follow-up on the label idea for {{companyName}}. The {{proof_name}} concept shows the kind of story label I mean, and it took two days. Want me to sketch one for you?';
+const fu30 = 'Quick follow-up on the label idea for {{companyName}}. The {{proof_name}} concept shows the kind of story label I mean, and it took two days. If you want one too, just reply "yes".';
 t(checkLead(FU(fu30), 'BAB', 2, lead()).length === 0, 'follow-up of ~30 words passes (20–45)', checkLead(FU(fu30), 'BAB', 2, lead()));
 t(checkLead(FU('Any thoughts?'), 'BAB', 2, lead()).some((h) => /^fu2: 2 words – must be 25–45/.test(h)), 'follow-up too short flagged');
 t(checkLead(FU(fu30 + ' ' + fu30), 'BAB', 2, lead()).some((h) => /^fu2: \d+ words – must be 25–45/.test(h)), 'follow-up over 45 flagged');
@@ -59,7 +59,13 @@ t(checkMarkers('MILL Coffee & Roasters, a client of mine, loved it.', 'Mix 8 (BA
 import { checkJob, checkSubjects, halfLocked, goBlockers, emailsOf } from '../../netlify/functions/lib/selfcheck.mjs';
 t(checkJob({ step: 'fu1', body: 'Here it is.', parts: ['sample'] }).some((h) => /example_link/.test(h)), 'follow-up 1 without the tracked link fails');
 t(checkJob({ step: 'fu2', body: 'Right now it is hard. Want a sketch?', parts: ['PAS:problem', 'cta'] }).some((h) => /no framework moves/.test(h)), 'follow-up 2 with a framework move fails');
-t(checkJob({ step: 'fu2', body: 'Should I send a sketch.', parts: ['cta'] }).some((h) => /yes \/ no question/.test(h)), 'follow-up 2 not ending in a question fails');
+// CTA system (Rihards 27 Dec 2026): one ask per email; follow-up 2 = one "reply yes" line, no question; lane 5 = one question
+t(checkJob({ step: 'fu2', body: 'Last note. Should I send a sketch?', parts: ['signoff', 'cta'] }, 1).some((h) => /must not ask a question/.test(h)), 'follow-up 2 with a question fails (27 Dec)');
+t(checkJob({ step: 'fu2', body: 'Last note. I could send a sketch.', parts: ['signoff', 'cta'] }, 1).some((h) => /reply yes/.test(h)), 'follow-up 2 without a "reply yes" line fails (27 Dec)');
+t(checkJob({ step: 'fu2', body: 'Last note. Just reply yes and I will send them. Want them?', parts: ['signoff', 'cta', 'cta'] }, 3).some((h) => /two asks/.test(h)), 'stacked asks "reply yes … Want them?" fail (27 Dec)');
+t(!checkJob({ step: 'fu2', body: 'Pēdējā ziņa. Ja noderētu, vienkārši atbildiet „jā”, un es sākšu.', parts: ['signoff', 'cta'] }, 1).some((h) => /reply yes|question/.test(h)), 'Latvian "atbildiet „jā”" close passes (27 Dec)');
+t(!checkJob({ step: 'fu2', subject: 'Last note', body: 'Last note. Could you point me to the right person? A one-line reply is plenty.', parts: ['signoff', 'cta', 'cta'] }, 5).length, 'lane 5 follow-up 2 with one question passes (27 Dec)');
+t(checkJob({ step: 'fu1', body: 'Here: {{example_link}}. Want more? Should I start?', parts: ['sample', 'cta', 'cta'] }, 1).some((h) => /one question only/.test(h)), 'follow-up 1 with two questions fails (27 Dec)');
 t(checkJob({ step: 'email1', subject: 'FLAG', body: 'x', parts: [] }).some((h) => /FLAG/.test(h)), 'subject FLAG goes to Rihards');
 const opts = { emails: [tpl.emails[0], { step: 'fu1', options: [FU1, { ...FU1, body: FU1.body.replace('One more thing', 'A quick add') }] }, FU2] };
 t(checkHalf(opts, 'BAB', 2, [lead()]).tplFails.some((h) => /no options/.test(h)), 'follow-up options are refused (19:42: fixed text per lane)');

@@ -1,6 +1,7 @@
 // C9 follow-ups (Rihards, 6 Dec 2026, 19:42): the follow-ups are fixed per OFFER LANE, never random, never improvised.
 // The 14 valid email-1 setups (angle + framework / mix) fall into 5 lanes by their offer. Follow-up 1 gives one concrete
-// thing tied to email 1's offer; follow-up 2 is a short clean close ending in a yes / no question. Both are threaded
+// thing tied to email 1's offer; follow-up 2 is a short clean close. CTA system (Rihards 27 Dec 2026): one ask per email –
+// a question OR "reply yes", never both; follow-up 2 = one "just reply \"yes\"" line, no question (lane 5: one redirect question). Both are threaded
 // replies: no intro line, no {{personal_line}}. Follow-up 1 30–50 words, follow-up 2 25–45 words.
 // Fields only: {{companyName}}, {{proof_name}} (MILL Coffee & Roasters / BB Factory by niche), {{example_link}} (tracked).
 // The sample is never called a client or a case study. Wording without "unasked" / "free" (Rihards 19:55).
@@ -23,22 +24,22 @@ export const LANES = {
   1: { name: '2 concepts in 48h', setups: ['angle 3 Value-First', 'angle 3 Mix 4 (AIDA + Value-First)', 'angle 1 Mix 1 (PAS + Value-First)', 'angle 2 Mix 7 (BAB + Value-First)'],
     line: 'ON for Value-First and Mix 7 (BAB + VF); OFF for Mix 1 (PAS + VF) and Mix 4 (AIDA + VF)',
     fu1: { body: 'To show what the 2 introductory concepts look like, here is a concept direction I built for {{proof_name}}: {{example_link}}. I can put together 2 custom directions for {{companyName}} within 48 hours, with no obligation. Should I start?', parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me on this. If 2 introductory label concepts for {{companyName}} within 48 hours could help at some point, a quick yes is enough and I will start. Should I?', parts: ['signoff', 'cta', 'cta'] } },
+    fu2: { body: 'Last note from me on this. If 2 introductory label concepts for {{companyName}} within 48 hours could help at some point, just reply "yes" and I will start on them.', parts: ['signoff', 'cta'] } },
   2: { name: '3-point mini-audit', setups: ['angle 1 PAS'], line: 'OFF',
     fu1: { body: 'To show what the 3 points cover, here is a label concept I built for {{proof_name}} around what the eye catches first, second, and third: {{example_link}}. Happy to send a complimentary 3-point audit for one {{companyName}} label. Useful?', parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me. If a complimentary 3-point mini-audit of one {{companyName}} label would be useful, just reply yes and I will send it over. Shall I?', parts: ['signoff', 'cta', 'cta'] } },
+    fu2: { body: 'Last note from me. If a complimentary 3-point mini-audit of one {{companyName}} label would be useful, now or later, just reply "yes" and I will send it over.', parts: ['signoff', 'cta'] } },
   3: { name: 'Before / after portfolio', setups: ['angle 2 BAB'], line: 'ON (BAB)',
-    fu1: { body: "Here is one example of the 'after'—a concept direction I built for {{proof_name}} where the label tells the story at first glance: {{example_link}}. I can share a few more transformations like this for {{companyName}}. Want to see them?", parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me. If seeing a few more before-and-after examples from my portfolio would be useful for {{companyName}}, just reply yes and I will send them. Want them?', parts: ['signoff', 'cta', 'cta'] } },
+    fu1: { body: "Here is one example of the 'after' – a concept direction I built for {{proof_name}}, where the label tells the story at first glance: {{example_link}}. Want to see a few more before-and-after examples like this?", parts: ['sample', 'cta'] },
+    fu2: { body: 'Last note from me. If a few before-and-after label examples from my portfolio would be useful for {{companyName}}, now or later, just reply "yes" and I will send them.', parts: ['signoff', 'cta'] } },
   4: { name: 'Concept piece + portfolio', setups: ['angle 4 Social Proof', 'angle 4 Mix 5 (AIDA + Social Proof)', 'angle 1 Mix 2 (PAS + Social Proof)', 'angle 2 Mix 8 (BAB + Social Proof)'],
     line: 'OFF, except Mix 8 (BAB) = ON',
     fu1: { body: 'Here is the concept piece I mentioned, built for {{proof_name}}: {{example_link}}. The rest of my label and packaging work is on the same site. Would a similar direction be useful for {{companyName}}?', parts: ['sample', 'sample', 'cta'] },
-    fu2: { body: 'Last note from me. If a dedicated label designer for {{companyName}} could be useful at some point, now or later, just reply yes and I will follow up. Worth a quick reply?', parts: ['signoff', 'cta', 'cta'] } },
+    fu2: { body: 'Last note from me. If a dedicated label designer for {{companyName}} could be useful at some point, now or later, just reply "yes" and I will follow up.', parts: ['signoff', 'cta'] } },
   5: { name: 'Direct question / no offer', setups: ['angle 4 Direct Question', 'angle 4 Mix 6 (AIDA + Direct Question)', 'angle 1 Mix 3 (PAS + Direct Question)', 'angle 2 Mix 9 (BAB + Direct Question)'],
     line: 'OFF, except Mix 9 (BAB) = ON',
     note: 'assumes email 1 asks who looks after the labels (as in the Klar & Co sample) – in OTHER words than follow-up 2, which already says "handles label and packaging design" (no 5-word repeat; found 12 Dec); no sample link – a concept piece would add a Social Proof move, and Social Proof + Direct Question is a forbidden mix',
     fu1: { body: 'A bit more context on my question: for a new line I usually handle the label files, print specs and the versions per size, so the team only reviews. Is that something {{companyName}} keeps in-house?', parts: ['detail', 'DQ:question'] },
-    fu2: { body: 'Last note from me. If you are not the right person, could you point me to whoever handles label and packaging design at {{companyName}}? A one-line reply is plenty. Is it you?', parts: ['signoff', 'cta', 'cta', 'cta'] } }
+    fu2: { body: 'Last note from me. If you are not the right person for this, could you point me to whoever handles label and packaging design at {{companyName}}? A one-line reply is plenty.', parts: ['signoff', 'cta', 'cta'] } }
 };
 
 // the lane of one batch half: from its framework, or for pure angle 4 from the batch's choice (sp / dq)
@@ -105,7 +106,7 @@ export const EMOTIONS = {
   '1|Mix 1 (PAS + Value-First)': { row: 2, subject: 'quiet recognition (shelf competition)', body: 'mild tension -> helpful relief (shelf friction -> 2 concepts within 48h)', fu1: 'tangible proof (real concept sample + fast 48h delivery with no obligation)', fu2: 'zero-pressure close (light, non-pushy reminder feel in case useful later)' },
   '1|Mix 2 (PAS + Social Proof)': { row: 3, subject: 'quiet recognition (shelf competition)', body: 'mild tension -> grounded calm (shelf friction -> category concept work and portfolio)', fu1: 'grounded confidence (real work sample lowering skepticism without bragging)', fu2: 'zero-pressure close (calmly leaving the door open for now or later)' },
   '1|Mix 3 (PAS + Direct Question)': { row: 4, subject: 'quiet recognition (shelf competition)', body: 'mild tension -> practical simplicity (shelf friction -> 5-second question, no offer)', fu1: 'practical simplicity (clear technical support on files/specs so a 1-sentence reply is easy, no link)', fu2: 'respectful redirect (polite question helping point to the right owner)' },
-  '2|BAB': { row: 5, subject: 'clean ambition (visual elevation of the brand)', body: 'tangible contrast (current product -> credible premium shelf look -> Before/After examples)', fu1: 'credible ambition (one concrete "After" visual transformation making the vision feel real)', fu2: 'zero-pressure close (polite, unforced question on whether to share more examples)' },
+  '2|BAB': { row: 5, subject: 'clean ambition (visual elevation of the brand)', body: 'tangible contrast (current product -> credible premium shelf look -> Before/After examples)', fu1: 'credible ambition (one concrete "After" visual transformation making the vision feel real)', fu2: 'zero-pressure close (one calm "just reply yes" line about more examples, no question)' },
   '2|Mix 7 (BAB + Value-First)': { row: 6, subject: 'clean ambition (raising brand tier)', body: 'tangible contrast -> low-pressure helpfulness (vision -> 2 premium concepts in 48h)', fu1: 'tangible proof (real concept sample + 48h turnaround with no obligation)', fu2: 'zero-pressure close (a safe, easy choice to give a simple "yes")' },
   '2|Mix 8 (BAB + Social Proof)': { row: 7, subject: 'clean ambition (raising brand tier)', body: 'tangible contrast -> validation from similar examples (vision -> concept work and portfolio)', fu1: 'grounded confidence (real work sample confirming quality)', fu2: 'zero-pressure close (calmly leaving the door open for now or later)' },
   '2|Mix 9 (BAB + Direct Question)': { row: 8, subject: 'clean ambition (raising brand tier)', body: 'tangible contrast -> practical simplicity (vision -> short question about a brand refresh)', fu1: 'practical simplicity (concrete technical context on series consistency and print files, no sales pressure, no link)', fu2: 'respectful redirect (polite question about who owns this at the company)' },

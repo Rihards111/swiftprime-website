@@ -98,6 +98,8 @@ export function emailsOf(tpl) {
 // C9 (Rihards, 6 Dec 2026, 18:54): the job of each slot, same lane as email 1.
 // email 1 has a subject (FLAG = the writer could not make one ≤ 30 – needs Rihards); follow-up 1 = proof / concept
 // step with the tracked link and a "sample" sentence; follow-up 2 = short nudge: only neutral sentences, ends in a question.
+// "just reply yes" in English or Latvian ("atbildiet „jā”"), with or without quote marks
+const REPLY_YES = /\breply\s+["“'„]?yes\b|\batbild(iet|i)\s+[„"“']?jā(?![a-zāčēģīķļņšūž])/i;
 export function checkJob(e, lane = null) {
   const hits = [], sn = split(e.body), parts = e.parts || [];
   if (e.step === 'email1' && !String(e.subject || '').trim()) hits.push('email 1 has no subject');
@@ -115,8 +117,16 @@ export function checkJob(e, lane = null) {
   if (e.step === 'fu2') {
     const moves = parts.filter((p) => !NEUTRAL.includes(p));
     if (moves.length) hits.push('follow-up 2 must be a short nudge – no framework moves (' + moves.join(', ') + ')');
-    if (!/\?\s*$/.test(sn[sn.length - 1] || '')) hits.push('follow-up 2 must end with a yes / no question');
+    // CTA system (Rihards 27 Dec 2026): follow-up 2 = one calm "just reply yes" line, no question; lane 5 (no offer) = one redirect question
+    if (lane === 5) { if ((e.body.match(/\?/g) || []).length !== 1) hits.push('follow-up 2 (direct question lane) must have exactly one question'); }
+    else {
+      if (!REPLY_YES.test(e.body)) hits.push('follow-up 2 must close with one "just reply yes" line (CTA system 27 Dec)');
+      if (/\?/.test(e.body)) hits.push('follow-up 2 must not ask a question – the "reply yes" line is its only ask (CTA system 27 Dec)');
+    }
   }
+  // CTA system (27 Dec): one ask per email – never a "reply yes" instruction AND a question in the same email
+  if (REPLY_YES.test(e.body) && /\?/.test(e.body)) hits.push('two asks – a "reply yes" line and a question in one email (CTA system 27 Dec: one ask per email)');
+  if (e.step === 'fu1' && (e.body.match(/\?/g) || []).length > 1) hits.push('follow-up 1 must have one question only (CTA system 27 Dec)');
   return hits;
 }
 
@@ -208,6 +218,8 @@ export function runSelfCheck(leads, batches) {
       const fw = (b.frameworks || {})[a], mine = leads.filter((l) => l.batch === b.id && String(l.batchHalf) === String(a) && l.status !== 'contacted');
       if (fw === 'Social Proof / Direct Question' && !(b.angle4Pick || {})[a]) { b.selfCheck[a] = { tplFails: ['angle 4: choose Social Proof or Direct Question for this half'], at: new Date().toISOString() }; for (const l of mine) l.selfCheck = { fails: b.selfCheck[a].tplFails }; continue; }
       const r = checkHalf((b.templates || {})[a], fw, angleOf(a), mine, laneOfHalf(b, a));
+      // 27 Dec 2026: a half that is already sending keeps the texts Warmerly sends – the new CTA rules apply only to halves not sent yet
+      if (halfLocked(leads, b, a)) { const keep = (h) => !/CTA system 27 Dec/.test(h); r.tplFails = r.tplFails.filter(keep); for (const k of Object.keys(r.leadFails)) r.leadFails[k] = r.leadFails[k].filter(keep); }
       // 13 Dec: the leads' own fails are kept on the half too, so the panel, Go and the Improver see them (live leads only)
       const lf = {};
       for (const l of mine) if (LIVE.includes(l.status) && (r.leadFails[l.id] || []).length) lf[l.company || l.id] = r.leadFails[l.id];

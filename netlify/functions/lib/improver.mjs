@@ -67,6 +67,11 @@ export function improverQueue(leads, settings) {
       if (halfLocked(leads, b, a)) continue;                          // already sending – never rewritten
       // 13 Dec: lead-level fails (an email too long for one lead's line) and Rihards' "Send back" also bring the half back
       const fails = [...((sc && sc.tplFails) || []), ...Object.entries((sc && sc.leadFails) || {}).map(([c, f]) => c + ': ' + f.join(', '))];
+      // 27 Dec 2026 (CTA system): an English half whose saved follow-ups are not the current approved texts comes back to copy them
+      if (tpl && (b.lang || 'en') === 'en') {
+        const given = laneFollowups(laneOfHalf(b, a), angleOf(a), (b.frameworks || {})[a], (b.angle4Pick || {})[a]);
+        for (const g of given) { const s = (tpl.emails || []).find((e) => e.step === g.step); if (s && s.body !== g.body) fails.push(g.step + ': not the current approved text (follow-ups updated 27 Dec) – copy followups.given word for word'); }
+      }
       const redo = tpl && tpl.redo;
       if (tpl && !fails.length && !redo) continue;                    // written and clean → waits for Rihards' Go
       const fw = (b.frameworks || {})[a], lane = laneOfHalf(b, a), lang = b.lang || 'en';
