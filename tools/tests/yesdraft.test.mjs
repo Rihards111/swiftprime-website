@@ -1,0 +1,67 @@
+import { applyReply, checkYesDraft } from '../../netlify/functions/lib/doorbell.mjs';
+import { readFileSync } from 'node:fs';
+let fails = 0; const ok = (n, c, x = '') => { console.log(c ? 'PASS' : 'FAIL', n, x); if (!c) fails++; };
+const rr = JSON.parse(readFileSync(new URL('../reply-rules.json', import.meta.url)));
+const settings = { replyRules: rr };
+const lead = (o = {}) => ({ id: 'L1', email: 'Anna@Brand.com', company: 'Brand', firstName: 'Anna', country: 'GB', campaign: 'Cosmetics', status: 'contacted', ...o });
+const setStatus = (l, s) => { l.status = s; };
+const run = (l, result, dq = []) => ({ out: applyReply(l, { reply: { messageId: 'm' + Math.random(), threadId: 't1', subject: 'Labels for Brand', coldIndex: 1 }, result }, { setStatus, dq, settings }), dq });
+const goodEN = 'Hi Anna,\n\nGreat – happy to start. For 1 label the prices are 300 €, 450 € (most popular) or 750 €.\n\n1. Which product is it: its exact name and size?\n2. Who usually buys it, and where?\n\nAs soon as I have your answers, you\'ll get the 2 concepts within 48 hours.\n\nRihards';
+
+// the checker
+ok('approved draft passes', checkYesDraft(goodEN).ok);
+ok('a price not in the list is refused', !checkYesDraft(goodEN.replace('750 €', '700 €')).ok);
+ok('EUR written before the number is checked too', !checkYesDraft(goodEN.replace('300 €', '€ 320')).ok);
+ok('"1 090 €" (space) is read as 1090 and allowed', checkYesDraft(goodEN.replace('750 €', '1 090 €')).ok);
+ok('a discount is refused', !checkYesDraft(goodEN.replace('Great', 'I can give you a discount. Great')).ok);
+ok('the 10 % deadline guarantee is allowed', checkYesDraft(goodEN.replace('Great – happy to start.', 'If I miss the deadline you get 10 % off.')).ok);
+ok('20 % is refused', !checkYesDraft(goodEN.replace('Great', 'Pay 20 % now. Great')).ok);
+ok('"free" is refused', !checkYesDraft(goodEN.replace('Great', 'Free shipping. Great')).ok);
+ok('its own sign-off is refused', !checkYesDraft(goodEN.replace('\nRihards', '\nBest regards,\nRihards')).ok);
+ok('must end with Rihards', !checkYesDraft(goodEN + '\nP.S. hi').ok);
+ok('a foreign link is refused', !checkYesDraft(goodEN.replace('Great', 'See https://example.com. Great')).ok);
+ok('our own link is allowed', checkYesDraft(goodEN.replace('Great', 'See swiftprimedesign.com and https://swiftprimedesign.com/medus. Great')).ok);
+ok('gaps are counted', checkYesDraft(goodEN.replace('Great', '[Rihards: confirm print size] Great')).gaps.length === 1);
+
+// applyReply
+let l = lead(), r = run(l, { kind: 'yes', status: 'interested', replyType: 'price', yesDraft: goodEN, needsRihards: [], summary: 'asks price' });
+const d = r.dq[0];
+ok('yes → status interested', l.status === 'interested');
+ok('one yes_reply draft queued', r.dq.length === 1 && d.kind === 'yes_reply');
+ok('draft goes to the lead in the same thread', d.to === 'anna@brand.com' && d.threadId === 't1' && d.subject === 'Re: Labels for Brand');
+ok('approved sign-off + stop footer added', d.body.includes('Best regards,\nRihards\nLabel & packaging design') && /Reply "stop"/.test(d.body));
+ok('push says draft ready, no "answer yourself"', /reply draft coming to Gmail Drafts – check it and press Send/.test(r.out.notify[1]) && !/answer yourself/.test(r.out.notify[1]));
+ok('yesDraftAt set', !!l.yesDraftAt);
+r = run(l, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: goodEN }, r.dq);
+ok('second yes from the same lead → no second draft', r.dq.length === 1);
+
+l = lead(); r = run(l, { kind: 'yes', status: 'interested', replyType: 'price', yesDraft: goodEN.replace('300 €', '280 €') });
+ok('bad price → no draft, push says answer yourself', r.dq.length === 0 && /answer yourself/.test(r.out.notify[1]) && r.out.notes.some((n) => /280/.test(n)));
+
+l = lead(); r = run(l, { kind: 'yes', status: 'interested', replyType: 'call', yesDraft: null, needsRihards: ['wants a call on Tuesday'] });
+ok('call request → no draft, push names what they want', r.dq.length === 0 && /wants a call on Tuesday/.test(r.out.notify[1]));
+
+l = lead(); r = run(l, { kind: 'yes', status: 'interested', replyType: 'question', yesDraft: goodEN.replace('Great', '[Rihards: can you do a 250 ml jar?] Great') });
+ok('gap → push warns with the gap', /needs 1 answer\(s\) from you: can you do a 250 ml jar\?/.test(r.out.notify[1]));
+
+l = lead({ status: 'concept_sent' }); r = run(l, { kind: 'yes', status: 'interested', yesDraft: goodEN });
+ok('advanced lead (concept sent) → no yes draft', r.dq.length === 0);
+l = lead({ status: 'dnc' }); r = run(l, { kind: 'yes', status: 'interested', yesDraft: goodEN });
+ok('dnc lead → no draft', r.dq.length === 0);
+
+l = lead({ country: 'LV', campaign: 'LV producers – labels', firstName: 'Ilze' });
+r = run(l, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: 'Labdien, Ilze!\n\nPaldies par atbildi.\n\n1. Kurš produkts tas ir – precīzs nosaukums un izmērs?\n\nTiklīdz saņemšu atbildes, 48 stundu laikā nosūtīšu 2 koncepcijas.\n\nRihards' });
+ok('LV draft gets the LV sign-off + footer', r.dq[0] && r.dq[0].body.includes('Ar cieņu,\nRihards\nEtiķešu un iepakojuma dizains') && r.dq[0].body.includes('Atbildiet „stop“'));
+
+// answers after the yes draft → qualified
+l = lead({ status: 'interested', yesDraftAt: '2026-12-28T10:00:00Z' });
+r = run(l, { kind: 'brief', status: 'qualified', briefAnswers: { Product: 'Honey 250 g' }, summary: 'answered the questions' });
+ok('answers to our questions after a yes draft → qualified', l.status === 'qualified' && l.briefAnswers.Product === 'Honey 250 g' && r.dq.some((x) => x.kind === 'brief_ack') === false || l.status === 'qualified');
+l = lead({ status: 'interested' });
+run(l, { kind: 'brief', status: 'qualified' });
+ok('without a yes draft, interested stays interested (old rule)', l.status === 'interested');
+const live = { replyRules: { ...rr, texts: { noq: rr.texts.noq } } };
+l = lead({ status: 'interested', yesDraftAt: '2026-12-28T10:00:00Z' }); const dq2 = [];
+let threw = false; try { applyReply(l, { reply: { messageId: 'mx', threadId: 't1', subject: 's' }, result: { kind: 'brief', status: 'qualified' } }, { setStatus, dq: dq2, settings: live }); } catch (e) { threw = true; }
+ok('answers arrive while "brief received" text is not live → no crash, still qualified', !threw && l.status === 'qualified' && dq2.length === 0);
+console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 1 : 0;

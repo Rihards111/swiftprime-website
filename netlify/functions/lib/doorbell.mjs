@@ -76,6 +76,8 @@ export function fmtDate(ymd, lv) {
 // queue one approved draft (once per lead + kind), as a reply in the lead's thread
 export function queueApproved(dq, rules, l, kind, rp, vars = {}) {
   if (l.status === 'dnc') return false;
+  const lvT = rules && rules.texts && rules.texts[kind];
+  if (!lvT || !lvT[isLV(l) ? 'lv' : 'en']) return false;   // 28 Dec: a polite text that is not live yet is skipped, never a crash
   if (dq.some((x) => x.leadId === l.id && x.kind === kind && x.status !== 'failed' && kind !== 'later_ack')) return false;
   const subj = String((rp && rp.subject) || '').replace(/^(re|atb|aw|sv):\s*/i, '');
   dq.push({ qid: uid(), leadId: l.id, to: String(l.email).toLowerCase(), threadId: (rp && rp.threadId) || '', subject: subj ? 'Re: ' + subj : '',
@@ -98,6 +100,37 @@ export function buildDraft(rules, l, kind, vars = {}) {
   lines.pop();
   const so = rules.signoff[lv ? 'lv' : 'en'], ft = rules.footer[lv ? 'lv' : 'en'];
   return lines.join('\n').replace(/\s+$/, '') + '\n\n' + so.join('\n') + '\n\n' + ft.join('\n');
+}
+
+// ---------- yes reply draft (Rihards 28 Dec 2026) ----------
+// Claude writes the answer to a first "yes"; the panel only accepts it when it keeps to the facts, then it becomes a Gmail draft.
+const PRICES = new Set([300, 450, 750, 425, 570, 870, 550, 690, 990, 610, 765, 1090, 670, 840, 1190, 730, 915, 1290, 790, 1390,
+  200, 400, 500, 600, 135, 60]);                       // price list 18 Dec + style book + LIAA example + new product after the line
+const PCTS = new Set([50, 40, 30, 10, 70]);           // payment split, deadline guarantee, LIAA co-financing
+export function checkYesDraft(text) {
+  const s = String(text || '').replace(/\r/g, '').trim();
+  if (s.length < 40) return { ok: false, why: 'empty or too short' };
+  if (s.length > 1500) return { ok: false, why: 'too long' };
+  const lines = s.split('\n');
+  if (lines[lines.length - 1].trim() !== 'Rihards') return { ok: false, why: 'does not end with "Rihards"' };
+  if (/best regards|ar cieņu|reply ["“„]?stop|atbildiet ["“„]?stop/i.test(s)) return { ok: false, why: 'wrote its own sign-off or footer' };
+  for (const m of s.matchAll(/(?:€|eur)\s*(\d[\d\s.,]{0,6}\d|\d)|(\d[\d\s.,]{0,6}\d|\d)\s*(?:€|eur)/gi)) {
+    const n = Number(String(m[1] || m[2]).replace(/[\s.,]/g, ''));
+    if (!PRICES.has(n)) return { ok: false, why: 'price ' + n + ' € is not in the price list' };
+  }
+  for (const m of s.matchAll(/(\d+)\s*%/g)) if (!PCTS.has(Number(m[1]))) return { ok: false, why: m[1] + ' % is not an approved number' };
+  for (const sent of s.split(/(?<=[.!?])\s+/)) if (/discount|atlaid/i.test(sent) && !/10\s*%/.test(sent)) return { ok: false, why: 'mentions a discount' };
+  if (/\bfree\b|bez ?maksas/i.test(s)) return { ok: false, why: 'says "free"' };
+  for (const m of s.matchAll(/https?:\/\/[^\s)]+/gi)) if (!/swiftprimedesign\.com/i.test(m[0])) return { ok: false, why: 'a link that is not ours' };
+  const gaps = [...s.matchAll(/\[Rihards:\s*([^\]]+)\]/g)].map((m) => m[1].trim());
+  return { ok: true, gaps };
+}
+
+function bodyFromText(rules, l, text) {
+  const lv = isLV(l);
+  const lines = String(text).replace(/\r/g, '').trim().split('\n');
+  lines.pop();                                         // "Rihards" – replaced by the approved sign-off
+  return lines.join('\n').replace(/\s+$/, '') + '\n\n' + rules.signoff[lv ? 'lv' : 'en'].join('\n') + '\n\n' + rules.footer[lv ? 'lv' : 'en'].join('\n');
 }
 
 // ---------- apply one sorted reply ----------
@@ -132,11 +165,11 @@ export function applyReply(l, a, ctx) {
   if (go) ns = null;
   if (ns && ADVANCED.includes(before)) {
     const ok = ns === 'dnc' || ns === 'recontact' || ns === 'revision'
-      || (ns === 'qualified' && before === 'brief_sent' && kind === 'brief')
+      || (ns === 'qualified' && kind === 'brief' && (before === 'brief_sent' || (before === 'interested' && l.yesDraftAt)))
       || (['lost_price', 'lost_concept'].includes(ns) && ['concept_sent', 'revision'].includes(before));
     if (!ok) { out.notes.push('kept ' + before + ' (never move backwards)'); ns = null; }
   }
-  if (ns === 'qualified' && before !== 'brief_sent') ns = 'interested';
+  if (ns === 'qualified' && before !== 'brief_sent' && !(before === 'interested' && l.yesDraftAt)) ns = 'interested';
   if (ns && ns !== before) { setStatus(l, ns, { by: 'doorbell', note: String(r.summary || '').slice(0, 120) }); out.after = ns; }
   else if (ns === before && r.summary) { l.history = l.history || []; l.history.push({ s: before, at: now, by: 'doorbell', note: String(r.summary).slice(0, 120) }); }
 
@@ -175,6 +208,19 @@ export function applyReply(l, a, ctx) {
     }
   }
 
+  // ----- the answer to a first "yes" (28 Dec 2026): once per lead, never for an advanced lead -----
+  let yesGaps = [];
+  if (kind === 'yes' && out.after === 'interested' && !ADVANCED.includes(before) && before !== 'dnc' && !l.yesDraftAt) {
+    const chk = r.yesDraft ? checkYesDraft(r.yesDraft) : { ok: false, why: r.replyType === 'call' || r.replyType === 'unusual' ? r.replyType : 'no draft' };
+    const already = dq.some((x) => x.leadId === l.id && x.kind === 'yes_reply' && x.status !== 'failed');
+    if (chk.ok && !already && rules.signoff && rules.footer) {
+      const subj = String(rp.subject || '').replace(/^(re|atb|aw|sv):\s*/i, '');
+      dq.push({ qid: uid(), leadId: l.id, to: String(l.email).toLowerCase(), threadId: rp.threadId || '', subject: subj ? 'Re: ' + subj : '',
+        body: bodyFromText(rules, l, r.yesDraft), kind: 'yes_reply', status: 'pending', at: now, by: 'doorbell' });
+      l.yesDraftAt = now; out.draft = 'yes_reply'; yesGaps = chk.gaps;
+    } else if (!chk.ok) out.notes.push('no yes draft: ' + chk.why);
+  }
+
   // ----- ntfy -----
   const head = { interested: '🔥', qualified: '📋', dnc: '✋', lost_no: '👎', recontact: '⏸', revision: '✏️', lost_price: '💸', lost_concept: '👎' }[out.after] || '📩';
   let msg = head + ' ' + out.company + ': ' + (r.summary || kind);
@@ -182,8 +228,9 @@ export function applyReply(l, a, ctx) {
   else if (out.after !== before) msg += ' → ' + (LABEL[out.after] || out.after);
   if (out.recontactAt) msg += ' (check back ' + out.recontactAt + ')';
   if (reason) msg += ' · reason: ' + reason;
-  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"' }[out.draft] || '') + ' draft coming to Gmail Drafts';
-  if (out.after === 'interested' && !go) msg += ' · answer yourself + make a brief link';
+  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply' }[out.draft] || '') + ' draft coming to Gmail Drafts';
+  if (out.draft === 'yes_reply') msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
+  if (out.after === 'interested' && !go && out.draft !== 'yes_reply') msg += ' · answer yourself' + (Array.isArray(r.needsRihards) && r.needsRihards.length ? ' (' + String(r.needsRihards[0]).slice(0, 100) + ')' : '');
   if (out.after === 'qualified') msg += ' · make 2 concepts within 48 h';
   const hot = ['interested', 'qualified'].includes(out.after) || go;
   out.notify = ['reply', msg, hot ? '🔥 Swiftprime – hot reply' : '📩 Swiftprime – reply sorted'];
