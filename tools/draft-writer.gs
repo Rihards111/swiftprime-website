@@ -39,7 +39,7 @@ function writeDrafts() {
     queue.forEach(function (q) {
       if (written[q.qid]) { done.push({ type: 'draftDone', qid: q.qid, draftId: written[q.qid].d }); return; }
       try {
-        var msg = findLastFrom(q);
+        var msg = (q.kind === 'referral' || q.kind === 'test') ? null : findLastFrom(q);   // a referral is always a new email
         var imgs = examples_(q.body);   // 30 Dec: [[img:name]] lines become pictures inside the email
         var plain = q.body.replace(/\[\[img:[a-z0-9-]+\]\]\n?/g, '');
         var opts = { htmlBody: toHtml(q.body) };
