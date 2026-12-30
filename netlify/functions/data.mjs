@@ -29,7 +29,8 @@ import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
 import { pvdStatus, markTried, refreshPvd, savePvdZip, pvdSummary } from './lib/pvd.mjs';
-import { claimReply, releaseReply, applyReply, markDone } from './lib/doorbell.mjs';
+import { claimReply, releaseReply, applyReply, markDone, EXAMPLE_IMAGES } from './lib/doorbell.mjs';
+import { getStore } from '@netlify/blobs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays, addAlert } from './lib/warmerly.mjs';
 import { runDiagnosis } from './lib/diagnosis.mjs';
 
@@ -575,6 +576,14 @@ export default async (req) => {
         return json({ ok: true, push: out });
       } catch (e) { return json({ error: String(e.message || e) }, 400); }
     }
+    if (task && acts.length === 1 && acts[0].type === 'exampleImgSave') {   // 30 Dec: store an approved before/after image (key only)
+      const x = acts[0];
+      if (!EXAMPLE_IMAGES.includes(x.name)) return json({ error: 'not an approved image name' }, 400);
+      const buf = Buffer.from(String(x.b64 || ''), 'base64');
+      if (buf.length < 1000 || buf.length > 400000 || buf[0] !== 0xff || buf[1] !== 0xd8) return json({ error: 'needs a JPG under 400 KB' }, 400);
+      await getStore({ name: 'example-images', consistency: 'strong' }).set(x.name, buf);
+      return json({ ok: true, push: { saved: x.name, bytes: buf.length } });
+    }
     if (acts.length === 1 && acts[0].type === 'siteReadNow') {   // read the next waiting websites now (manual / test)
       try { return json({ ok: true, push: await siteReader({ force: true }) }); } catch (e) { return json({ error: String(e.message || e) }, 400); }
     }
@@ -635,9 +644,17 @@ export default async (req) => {
     return new Response(r.data, { headers: { 'Content-Type': (r.metadata && r.metadata.type) || 'image/jpeg', 'Cache-Control': 'no-store' } });
   }
 
+  if (task && url.searchParams.get('exampleImg')) {         // 30 Dec: before/after images for yes-reply drafts – private, key only
+    const name = String(url.searchParams.get('exampleImg'));
+    if (!EXAMPLE_IMAGES.includes(name)) return json({ error: 'unknown image' }, 404);
+    const r = await getStore({ name: 'example-images', consistency: 'strong' }).get(name, { type: 'arrayBuffer' });
+    if (!r) return json({ error: 'image not uploaded yet' }, 404);
+    return new Response(r, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
+  }
+
   if (task && url.searchParams.get('doorbell') === '1') {   // fast path for the Gmail reply doorbell
     const [lds, st] = await Promise.all([readJSON('leads', []), readJSON('settings', {})]);
-    const keep = ['id', 'email', 'company', 'firstName', 'campaign', 'country', 'status', 'reason', 'lastReplyId', 'repliedAfter', 'noQuestionAt', 'briefLinks', 'conceptLinks'];
+    const keep = ['id', 'email', 'company', 'firstName', 'campaign', 'country', 'status', 'reason', 'lastReplyId', 'repliedAfter', 'noQuestionAt', 'briefLinks', 'conceptLinks', 'lane'];
     const rr = st.replyRules || {};
     return json({ today: today(), leads: lds.filter((x) => x.email).map((x) => Object.fromEntries(keep.filter((k) => x[k] != null).map((k) => [k, Array.isArray(x[k]) ? x[k].length : x[k]]))),
       rules: { model: rr.model || 'claude-sonnet-5-5', classifier: rr.classifier || '', enabled: rr.enabled !== false } });

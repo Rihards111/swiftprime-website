@@ -60,6 +60,15 @@ ok('answers to our questions after a yes draft → qualified', l.status === 'qua
 l = lead({ status: 'interested' });
 run(l, { kind: 'brief', status: 'qualified' });
 ok('without a yes draft, interested stays interested (old rule)', l.status === 'interested');
+// 30 Dec: before/after images
+const baText = 'Hi Anna,\n\nHere are two of them – on the left each brand\'s current label, on the right a concept direction I made on my own initiative (not client projects). Same product, same photo – only the label changes:\n[[img:ba-dabas]]\n[[img:ba-bbfactory]]\nIf you\'d like the same for Brand, I can make 2 introductory label concepts within 48 hours, with no obligation. Four short questions so they fit your product:\n\n1. Which product is it?\n\nAs soon as I have your answers, you\'ll get the 2 concepts within 48 hours.\n\nRihards';
+ok('before/after lead with both images passes', checkYesDraft(baText, { lane: 3 }).ok);
+ok('before/after lead missing one image is refused', !checkYesDraft(baText.replace('[[img:ba-bbfactory]]\n', ''), { lane: 3 }).ok);
+ok('an image that is not approved is refused', !checkYesDraft(baText.replace('ba-bbfactory', 'ba-mill'), { lane: 3 }).ok);
+ok('a 2-concepts lead (no lane) may not get images', !checkYesDraft(baText, {}).ok);
+ok('a concept-piece lead (lane 4) may get the images', checkYesDraft(baText, { lane: 4 }).ok);
+l = lead({ lane: 3 }); r = run(l, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: baText });
+ok('before/after yes → draft queued with the image lines kept', r.dq.length === 1 && r.dq[0].body.includes('[[img:ba-dabas]]') && r.dq[0].body.includes('Best regards,'));
 const live = { replyRules: { ...rr, texts: { noq: rr.texts.noq } } };
 l = lead({ status: 'interested', yesDraftAt: '2026-12-28T10:00:00Z' }); const dq2 = [];
 let threw = false; try { applyReply(l, { reply: { messageId: 'mx', threadId: 't1', subject: 's' }, result: { kind: 'brief', status: 'qualified' } }, { setStatus, dq: dq2, settings: live }); } catch (e) { threw = true; }

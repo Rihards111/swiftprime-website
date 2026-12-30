@@ -38,9 +38,12 @@ function writeDrafts() {
       if (written[q.qid]) { done.push({ type: 'draftDone', qid: q.qid, draftId: written[q.qid].d }); return; }
       try {
         var msg = findLastFrom(q);
+        var imgs = examples_(q.body);   // 30 Dec: [[img:name]] lines become pictures inside the email
+        var plain = q.body.replace(/\[\[img:[a-z0-9-]+\]\]\n?/g, '');
         var opts = { htmlBody: toHtml(q.body) };
-        var d = msg ? msg.createDraftReply(q.body, opts)
-                    : GmailApp.createDraft(q.to, q.subject || 'Re:', q.body, opts);
+        if (Object.keys(imgs).length) opts.inlineImages = imgs;
+        var d = msg ? msg.createDraftReply(plain, opts)
+                    : GmailApp.createDraft(q.to, q.subject || 'Re:', plain, opts);
         written[q.qid] = { d: d.getId(), t: Date.now() };
         props.setProperty('WRITTEN', JSON.stringify(written));   // saved at once: never written twice
         done.push({ type: 'draftDone', qid: q.qid, draftId: d.getId() });
@@ -116,5 +119,18 @@ function findLastFrom(q) {
 function toHtml(text) {
   var esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   esc = esc.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
+  esc = esc.replace(/\[\[img:([a-z0-9-]+)\]\]\n?/g, '<img src="cid:$1" alt="" style="display:block;max-width:100%;width:600px;margin:8px 0 14px">');
   return '<div dir="auto">' + esc.replace(/\n/g, '<br>') + '</div>';
+}
+
+// 30 Dec: the approved before/after images, fetched from the panel with the key (they are not public)
+function examples_(body) {
+  var out = {};
+  String(body).replace(/\[\[img:([a-z0-9-]+)\]\]/g, function (m, name) {
+    var r = panel_('&exampleImg=' + encodeURIComponent(name), null);
+    if (r.getResponseCode() !== 200) throw new Error('example image ' + name + ' missing in the panel');
+    out[name] = r.getBlob().setName(name + '.jpg');
+    return m;
+  });
+  return out;
 }

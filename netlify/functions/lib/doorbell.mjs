@@ -107,7 +107,10 @@ export function buildDraft(rules, l, kind, vars = {}) {
 const PRICES = new Set([300, 450, 750, 425, 570, 870, 550, 690, 990, 610, 765, 1090, 670, 840, 1190, 730, 915, 1290, 790, 1390,
   200, 400, 500, 600, 135, 60]);                       // price list 18 Dec + style book + LIAA example + new product after the line
 const PCTS = new Set([50, 40, 30, 10, 70]);           // payment split, deadline guarantee, LIAA co-financing
-export function checkYesDraft(text) {
+// 30 Dec 2026: approved before/after images (stored privately in the panel; the draft writer puts them inside the email)
+export const EXAMPLE_IMAGES = ['ba-dabas', 'ba-bbfactory'];
+const IMG = /\[\[img:([a-z0-9-]+)\]\]/g;
+export function checkYesDraft(text, lead) {
   const s = String(text || '').replace(/\r/g, '').trim();
   if (s.length < 40) return { ok: false, why: 'empty or too short' };
   if (s.length > 1500) return { ok: false, why: 'too long' };
@@ -122,6 +125,12 @@ export function checkYesDraft(text) {
   for (const sent of s.split(/(?<=[.!?])\s+/)) if (/discount|atlaid/i.test(sent) && !/10\s*%/.test(sent)) return { ok: false, why: 'mentions a discount' };
   if (/\bfree\b|bez ?maksas/i.test(s)) return { ok: false, why: 'says "free"' };
   for (const m of s.matchAll(/https?:\/\/[^\s)]+/gi)) if (!/swiftprimedesign\.com/i.test(m[0])) return { ok: false, why: 'a link that is not ours' };
+  const imgs = [...s.matchAll(IMG)].map((m) => m[1]);
+  for (const n of imgs) if (!EXAMPLE_IMAGES.includes(n)) return { ok: false, why: 'image ' + n + ' is not approved' };
+  if (new Set(imgs).size !== imgs.length) return { ok: false, why: 'the same image twice' };
+  const ba = lead && Number(lead.lane) === 3;                  // the lead's first emails promised before/after examples
+  if (ba && imgs.length !== EXAMPLE_IMAGES.length) return { ok: false, why: 'before/after lead: both example images must be in the draft' };
+  if (!ba && lead && imgs.length && Number(lead.lane) !== 4) return { ok: false, why: 'images only for before/after or concept-piece leads' };
   const gaps = [...s.matchAll(/\[Rihards:\s*([^\]]+)\]/g)].map((m) => m[1].trim());
   return { ok: true, gaps };
 }
@@ -211,7 +220,7 @@ export function applyReply(l, a, ctx) {
   // ----- the answer to a first "yes" (28 Dec 2026): once per lead, never for an advanced lead -----
   let yesGaps = [];
   if (kind === 'yes' && out.after === 'interested' && !ADVANCED.includes(before) && before !== 'dnc' && !l.yesDraftAt) {
-    const chk = r.yesDraft ? checkYesDraft(r.yesDraft) : { ok: false, why: r.replyType === 'call' || r.replyType === 'unusual' ? r.replyType : 'no draft' };
+    const chk = r.yesDraft ? checkYesDraft(r.yesDraft, l) : { ok: false, why: r.replyType === 'call' || r.replyType === 'unusual' ? r.replyType : 'no draft' };
     const already = dq.some((x) => x.leadId === l.id && x.kind === 'yes_reply' && x.status !== 'failed');
     if (chk.ok && !already && rules.signoff && rules.footer) {
       const subj = String(rp.subject || '').replace(/^(re|atb|aw|sv):\s*/i, '');
