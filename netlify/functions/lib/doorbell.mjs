@@ -232,6 +232,29 @@ export function applyReply(l, a, ctx) {
     } else if (!chk.ok) out.notes.push('no yes draft: ' + chk.why);
   }
 
+  // ----- objections after the yes / concepts / offer (30 Dec 2026): log every one, draft the short answer -----
+  if (Array.isArray(l.objections) && l.objections.length && !l.objections[l.objections.length - 1].next && kind !== 'auto')
+    l.objections[l.objections.length - 1].next = kind;            // what happened after the last objection = the result we learn from
+  if (kind === 'objection' && before !== 'dnc') {
+    const ob = r.objection && typeof r.objection === 'object' ? r.objection : {};
+    const code = (x) => (x && /^(PRICE|SMALLER_START|CHEAPER|TASTE|THINK|TIMING|TRUST|HAVE_DESIGNER|NOT_DECIDER|MORE_INFO|UNCLEAR|NEW:[^\n]{1,40})$/.test(String(x)) ? String(x) : null);
+    const main = code(ob.main) || 'UNCLEAR', second = code(ob.second);
+    if (!Array.isArray(l.objections)) l.objections = [];
+    l.objections.push({ at: now, main, second, how: ob.how || '', step: before, quote: String(r.quote || '').slice(0, 300) });
+    l.objections = l.objections.slice(-20);
+    out.objection = main + (second ? ' + ' + second : '');
+    if (main !== 'UNCLEAR' && r.yesDraft) {
+      const c = checkYesDraft(r.yesDraft, l);
+      if (!c.ok) out.notes.push('no objection draft: ' + c.why);
+      else if (!dq.some((x) => x.replyId && x.replyId === rp.messageId)) {
+        const subj = String(rp.subject || '').replace(/^(re|atb|aw|sv):\s*/i, '');
+        dq.push({ qid: uid(), leadId: l.id, replyId: rp.messageId || '', to: String(l.email).toLowerCase(), threadId: rp.threadId || '', subject: subj ? 'Re: ' + subj : '',
+          body: bodyFromText(rules, l, r.yesDraft), kind: 'objection_reply', status: 'pending', at: now, by: 'doorbell' });
+        l.objections[l.objections.length - 1].drafted = true; out.draft = 'objection_reply'; yesGaps = yesGaps.concat(c.gaps);
+      }
+    }
+  }
+
   // ----- direct question (lane 5, agreed 29 Dec 2026): who handles their labels today -----
   if (kind === 'dq' && before !== 'dnc') {
     const owner = ['owner', 'nobody', 'inhouse', 'agency', 'referral', 'unclear'].includes(r.labelOwner) ? r.labelOwner : 'unclear';
@@ -270,10 +293,11 @@ export function applyReply(l, a, ctx) {
   else if (out.after !== before) msg += ' → ' + (LABEL[out.after] || out.after);
   if (out.recontactAt) msg += ' (check back ' + out.recontactAt + ')';
   if (reason) msg += ' · reason: ' + reason;
-  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply', dq_reply: 'reply', referral: 'referral', ask_email: '"could you share her email?"' }[out.draft] || '') + ' draft coming to Gmail Drafts';
+  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply', dq_reply: 'reply', objection_reply: 'objection reply', referral: 'referral', ask_email: '"could you share her email?"' }[out.draft] || '') + ' draft coming to Gmail Drafts';
+  if (out.objection) msg += ' · 💬 objection: ' + out.objection + (out.draft === 'objection_reply' ? '' : ' – answer yourself (playbook)');
   if (out.audit) msg += ' · 🔍 make the 3-point mini-audit (job description 10)';
   if (out.referral) msg += ' · new lead ' + out.referral + ' (referred by ' + (l.firstName || l.company || 'them') + ')';
-  if (['yes_reply', 'dq_reply', 'referral', 'ask_email'].includes(out.draft)) msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
+  if (['yes_reply', 'dq_reply', 'referral', 'ask_email', 'objection_reply'].includes(out.draft)) msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
   if (out.after === 'interested' && !go && out.draft !== 'yes_reply') msg += ' · answer yourself' + (Array.isArray(r.needsRihards) && r.needsRihards.length ? ' (' + String(r.needsRihards[0]).slice(0, 100) + ')' : '');
   if (out.after === 'qualified') msg += ' · make 2 concepts within 48 h';
   const hot = ['interested', 'qualified'].includes(out.after) || go;

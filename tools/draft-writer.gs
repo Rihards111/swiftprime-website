@@ -9,7 +9,8 @@ var KIND = { noq: '"Why no?" question', brief_r1: 'Brief reminder 1', brief_r2: 
              concept_fu2: 'Concept follow-up (day 5)', concept_fu3: 'Concept follow-up (day 10)', later: '"Later" check-in',
              thanks: 'Thank-you', later_ack: '"Talk later" reply', brief_ack: '"Brief received" reply',
              yes_reply: 'Reply to their yes', dq_reply: 'Reply to their answer', referral: 'Email to the referred colleague',
-             ask_email: '"Could you share her email?"', audit: '3-point mini-audit' };
+             ask_email: '"Could you share her email?"', audit: '3-point mini-audit',
+             objection_reply: 'Answer to their objection' };
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {

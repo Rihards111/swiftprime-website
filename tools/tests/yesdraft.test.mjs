@@ -92,6 +92,22 @@ l = lead({ lane: 5 }); r = runC(l, { kind: 'dq', status: 'replied', labelOwner: 
 ok('unclear who does it → no draft', r.dq.length === 0);
 l = lead({ lane: 2 }); r = runC(l, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: 'Hi Anna,\n\nGreat – which label should I look at? A photo of the front (straight on) or a link to the product is enough, and you\'ll have the 3-point mini-audit within 48 hours.' + sig });
 ok('lane 2 yes → draft + audit flag + push "make the mini-audit"', r.dq.length === 1 && l.auditRequestedAt && /make the 3-point mini-audit/.test(r.out.notify[1]));
+// 30 Dec: objections after concepts / offer
+const od = (w) => 'Labdien, Viola!\n\n' + w + '\n\nRihards';
+l = lead({ status: 'concept_sent', country: 'LV', campaign: 'LV producers – labels', firstName: 'Viola' }); r = runC(l, { kind: 'objection', status: null, objection: { main: 'PRICE', second: 'THINK', how: 'soft' }, quote: 'daudz izdevumu',
+  yesDraft: od('Saprotu. Ja neskaita cenu – vai virziens Jums der? Ja jā, varam sākt ar galveno etiķeti.') });
+ok('objection after concepts → status stays, one draft, logged', l.status === 'concept_sent' && r.dq.length === 1 && r.dq[0].kind === 'objection_reply' && l.objections.length === 1 && l.objections[0].main === 'PRICE' && l.objections[0].step === 'concept_sent');
+ok('objection push names the type', /objection: PRICE \+ THINK/.test(r.out.notify[1]) && /check it and press Send/.test(r.out.notify[1]));
+r = runC(l, { kind: 'go', status: null }, r.dq);
+ok('the next reply is saved as the result of the last objection', l.objections[0].next === 'go');
+l = lead({ status: 'concept_sent' }); r = runC(l, { kind: 'objection', objection: { main: 'UNCLEAR' }, needsRihards: ['maybe price?'], yesDraft: od('x y z') });
+ok('unclear objection → no draft, push says answer yourself', r.dq.length === 0 && /objection: UNCLEAR – answer yourself/.test(r.out.notify[1]));
+l = lead({ status: 'concept_sent' }); r = runC(l, { kind: 'objection', objection: { main: 'PRICE' }, yesDraft: od('Saprotu. Varu dot 20 % atlaidi, ja sākam.') });
+ok('a discount in an objection draft is refused', r.dq.length === 0);
+l = lead({ status: 'concept_sent' }); r = runC(l, { kind: 'objection', objection: { main: 'hack<script>' }, yesDraft: od('Saprotu. Vai sākam ar galveno etiķeti?') });
+ok('an unknown code is stored as UNCLEAR and gets no draft', l.objections[0].main === 'UNCLEAR' && r.dq.length === 0);
+l = lead({ status: 'concept_sent' }); r = runC(l, { kind: 'objection', objection: { main: 'NEW:bad experience', second: 'TRUST' }, yesDraft: od('Pilnībā saprotu. Vai Jums derētu darbs pa posmiem – maksājot tikai pēc katra posma?') });
+ok('a NEW objection is kept with its name and drafted', l.objections[0].main === 'NEW:bad experience' && r.dq.length === 1);
 const live = { replyRules: { ...rr, texts: { noq: rr.texts.noq } } };
 l = lead({ status: 'interested', yesDraftAt: '2026-12-28T10:00:00Z' }); const dq2 = [];
 let threw = false; try { applyReply(l, { reply: { messageId: 'mx', threadId: 't1', subject: 's' }, result: { kind: 'brief', status: 'qualified' } }, { setStatus, dq: dq2, settings: live }); } catch (e) { threw = true; }
