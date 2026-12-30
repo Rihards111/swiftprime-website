@@ -237,7 +237,7 @@ export function applyReply(l, a, ctx) {
     l.objections[l.objections.length - 1].next = kind;            // what happened after the last objection = the result we learn from
   if (kind === 'objection' && before !== 'dnc') {
     const ob = r.objection && typeof r.objection === 'object' ? r.objection : {};
-    const code = (x) => (x && /^(PRICE|SMALLER_START|CHEAPER|TASTE|THINK|TIMING|TRUST|HAVE_DESIGNER|NOT_DECIDER|MORE_INFO|UNCLEAR|NEW:[^\n]{1,40})$/.test(String(x)) ? String(x) : null);
+    const code = (x) => (x && /^(PRICE|CHEAPER|TASTE|THINK|TIMING|TRUST|HAVE_DESIGNER|NOT_DECIDER|MORE_INFO|UNCLEAR|NEW:[^\n]{1,40})$/.test(String(x)) ? String(x) : null);
     const main = code(ob.main) || 'UNCLEAR', second = code(ob.second);
     if (!Array.isArray(l.objections)) l.objections = [];
     l.objections.push({ at: now, main, second, how: ob.how || '', step: before, quote: String(r.quote || '').slice(0, 300) });
