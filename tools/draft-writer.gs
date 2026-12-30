@@ -1,4 +1,4 @@
-// Swiftprime – Gmail draft writer (4 Dec 2026, v2) – official copy; live copy runs in rihards@swiftprimedesign.com
+// Swiftprime – Gmail draft writer (30 Dec 2026, v3 – pictures inside the email) – official copy; live copy runs in rihards@swiftprimedesign.com
 // Writes the queued follow-up drafts straight in Gmail (clean links). Never sends anything – drafts only.
 // Script properties: PANEL_API_KEY, NTFY_TOPIC. Run setup() once.
 // v2: pushes "draft ready" to the ntfy app itself, right after the draft exists in Gmail.
@@ -7,7 +7,9 @@
 var PANELS = ['https://swiftprime-design.netlify.app/api/data?src=task', 'https://swiftprimedesign.com/api/data?src=task'];
 var KIND = { noq: '"Why no?" question', brief_r1: 'Brief reminder 1', brief_r2: 'Brief reminder 2', concept_fu1: 'Concept follow-up (day 2)',
              concept_fu2: 'Concept follow-up (day 5)', concept_fu3: 'Concept follow-up (day 10)', later: '"Later" check-in',
-             thanks: 'Thank-you', later_ack: '"Talk later" reply', brief_ack: '"Brief received" reply' };
+             thanks: 'Thank-you', later_ack: '"Talk later" reply', brief_ack: '"Brief received" reply',
+             yes_reply: 'Reply to their yes', dq_reply: 'Reply to their answer', referral: 'Email to the referred colleague',
+             ask_email: '"Could you share her email?"', audit: '3-point mini-audit' };
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
