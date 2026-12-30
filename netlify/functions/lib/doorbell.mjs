@@ -109,6 +109,7 @@ const PRICES = new Set([300, 450, 750, 425, 570, 870, 550, 690, 990, 610, 765, 1
 const PCTS = new Set([50, 40, 30, 10, 70]);           // payment split, deadline guarantee, LIAA co-financing
 // 30 Dec 2026: approved before/after images (stored privately in the panel; the draft writer puts them inside the email)
 export const EXAMPLE_IMAGES = ['ba-dabas', 'ba-bbfactory'];
+export const imageNameOk = (n) => EXAMPLE_IMAGES.includes(n) || /^audit-[a-z0-9]{4,40}$/.test(String(n));   // + one mini-audit picture per lead
 const IMG = /\[\[img:([a-z0-9-]+)\]\]/g;
 export function checkYesDraft(text, lead) {
   const s = String(text || '').replace(/\r/g, '').trim();
@@ -135,7 +136,7 @@ export function checkYesDraft(text, lead) {
   return { ok: true, gaps };
 }
 
-function bodyFromText(rules, l, text) {
+export function bodyFromText(rules, l, text) {
   const lv = isLV(l);
   const lines = String(text).replace(/\r/g, '').trim().split('\n');
   lines.pop();                                         // "Rihards" – replaced by the approved sign-off
@@ -203,7 +204,7 @@ export function applyReply(l, a, ctx) {
   const rules = settings.replyRules || {};
   const answeredQuestion = kind === 'reason' && (before === 'lost_no' || l.noQuestionAt || l.conceptFU10At);
   if (answeredQuestion && !l.thanksAt && l.status !== 'dnc' && queueApproved(dq, rules, l, 'thanks', rp)) { l.thanksAt = now; out.draft = 'thanks'; }
-  else if (ns === 'recontact' && before !== 'recontact' && l.recontactAt && queueApproved(dq, rules, l, 'later_ack', rp, { date: fmtDate(l.recontactAt, isLV(l)) })) { l.laterAckAt = now; out.draft = 'later_ack'; }
+  else if (ns === 'recontact' && before !== 'recontact' && l.recontactAt && kind !== 'dq' && queueApproved(dq, rules, l, 'later_ack', rp, { date: fmtDate(l.recontactAt, isLV(l)) })) { l.laterAckAt = now; out.draft = 'later_ack'; }
   if (ns === 'qualified' && !l.briefAckAt && queueApproved(dq, rules, l, 'brief_ack', rp)) { l.briefAckAt = now; out.draft = 'brief_ack'; }
 
   // ----- the "no" question: once, only for a plain no without a reason, never for dnc -----
@@ -227,7 +228,39 @@ export function applyReply(l, a, ctx) {
       dq.push({ qid: uid(), leadId: l.id, to: String(l.email).toLowerCase(), threadId: rp.threadId || '', subject: subj ? 'Re: ' + subj : '',
         body: bodyFromText(rules, l, r.yesDraft), kind: 'yes_reply', status: 'pending', at: now, by: 'doorbell' });
       l.yesDraftAt = now; out.draft = 'yes_reply'; yesGaps = chk.gaps;
+      if (Number(l.lane) === 2) { l.auditRequestedAt = now; out.audit = true; }   // 30 Dec: their yes = make the 3-point mini-audit
     } else if (!chk.ok) out.notes.push('no yes draft: ' + chk.why);
+  }
+
+  // ----- direct question (lane 5, agreed 29 Dec 2026): who handles their labels today -----
+  if (kind === 'dq' && before !== 'dnc') {
+    const owner = ['owner', 'nobody', 'inhouse', 'agency', 'referral', 'unclear'].includes(r.labelOwner) ? r.labelOwner : 'unclear';
+    l.labelOwner = owner; out.labelOwner = owner;
+    const subj = String(rp.subject || '').replace(/^(re|atb|aw|sv):\s*/i, '');
+    const queue = (to, threadId, subject, text, kindQ, leadId) => {
+      const c = checkYesDraft(text, l);
+      if (!c.ok) { out.notes.push('no ' + kindQ + ' draft: ' + c.why); return false; }
+      if (dq.some((x) => x.leadId === leadId && x.kind === kindQ && x.status !== 'failed')) return false;
+      dq.push({ qid: uid(), leadId, to: String(to).toLowerCase(), threadId: threadId || '', subject, body: bodyFromText(rules, l, text),
+        kind: kindQ, status: 'pending', at: now, by: 'doorbell' });
+      yesGaps = yesGaps.concat(c.gaps); return true;
+    };
+    const ref = r.referral && typeof r.referral === 'object' ? r.referral : null;
+    const email = ref && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(ref.email || '')) ? String(ref.email).trim().toLowerCase() : '';
+    if (owner === 'referral' && ref && ref.name) {
+      l.referralName = String(ref.name).slice(0, 80);
+      if (email && ctx.addLead) {
+        const nl = ctx.addLead({ email, firstName: String(ref.name).split(' ')[0], company: l.company, website: l.website, country: l.country,
+          campaign: l.campaign, lane: l.lane, niche: l.niche, source: 'referral', referredBy: l.id, referredByName: l.firstName || '' });
+        if (nl && nl.created && r.referralDraft) {
+          if (queue(email, '', String(r.referralSubject || ('Labels for ' + (l.company || ''))).slice(0, 120), r.referralDraft, 'referral', nl.id)) { out.draft = 'referral'; out.referral = email; }
+        } else if (nl && !nl.created) out.notes.push(email + ' is already a lead – no new draft');
+      } else if (!email && r.yesDraft && !l.referralAskAt) {     // a name without an email: ask for it (the leads worker also checks their website)
+        if (queue(l.email, rp.threadId, subj ? 'Re: ' + subj : '', r.yesDraft, 'ask_email', l.id)) { l.referralAskAt = now; l.referralNeedsEmail = true; out.draft = 'ask_email'; }
+      }
+    } else if (owner !== 'unclear' && r.yesDraft && !l.dqDraftAt) {
+      if (queue(l.email, rp.threadId, subj ? 'Re: ' + subj : '', r.yesDraft, 'dq_reply', l.id)) { l.dqDraftAt = now; out.draft = 'dq_reply'; }
+    }
   }
 
   // ----- ntfy -----
@@ -237,8 +270,10 @@ export function applyReply(l, a, ctx) {
   else if (out.after !== before) msg += ' → ' + (LABEL[out.after] || out.after);
   if (out.recontactAt) msg += ' (check back ' + out.recontactAt + ')';
   if (reason) msg += ' · reason: ' + reason;
-  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply' }[out.draft] || '') + ' draft coming to Gmail Drafts';
-  if (out.draft === 'yes_reply') msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
+  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply', dq_reply: 'reply', referral: 'referral', ask_email: '"could you share her email?"' }[out.draft] || '') + ' draft coming to Gmail Drafts';
+  if (out.audit) msg += ' · 🔍 make the 3-point mini-audit (job description 10)';
+  if (out.referral) msg += ' · new lead ' + out.referral + ' (referred by ' + (l.firstName || l.company || 'them') + ')';
+  if (['yes_reply', 'dq_reply', 'referral', 'ask_email'].includes(out.draft)) msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
   if (out.after === 'interested' && !go && out.draft !== 'yes_reply') msg += ' · answer yourself' + (Array.isArray(r.needsRihards) && r.needsRihards.length ? ' (' + String(r.needsRihards[0]).slice(0, 100) + ')' : '');
   if (out.after === 'qualified') msg += ' · make 2 concepts within 48 h';
   const hot = ['interested', 'qualified'].includes(out.after) || go;

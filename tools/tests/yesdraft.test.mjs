@@ -69,6 +69,29 @@ ok('a 2-concepts lead (no lane) may not get images', !checkYesDraft(baText, {}).
 ok('a concept-piece lead (lane 4) may get the images', checkYesDraft(baText, { lane: 4 }).ok);
 l = lead({ lane: 3 }); r = run(l, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: baText });
 ok('before/after yes → draft queued with the image lines kept', r.dq.length === 1 && r.dq[0].body.includes('[[img:ba-dabas]]') && r.dq[0].body.includes('Best regards,'));
+// 30 Dec: direct question (lane 5) + mini-audit (lane 2)
+const leadsAdded = [];
+const addLead = (f) => { if (f.email === 'dup@brand.com') return { id: 'X', created: false }; leadsAdded.push(f); return { id: 'N' + leadsAdded.length, created: true }; };
+const runC = (l, result, dq = []) => ({ out: applyReply(l, { reply: { messageId: 'm' + Math.random(), threadId: 't1', subject: 'Labels for Brand', coldIndex: 1 }, result }, { setStatus, dq, settings, addLead }), dq });
+const sig = '\n\nRihards';
+l = lead({ lane: 5 }); r = runC(l, { kind: 'dq', status: 'interested', labelOwner: 'owner', yesDraft: 'Hi Anna,\n\nThanks – good to know you do it yourself. I can make 2 introductory label concepts for Brand within 48 hours, with no obligation.' + sig });
+ok('lane 5 owner → interested + one reply draft', l.status === 'interested' && r.dq.length === 1 && r.dq[0].kind === 'dq_reply' && l.labelOwner === 'owner');
+r = runC(l, { kind: 'dq', status: 'interested', labelOwner: 'owner', yesDraft: 'Hi Anna,\n\nAgain.' + sig }, r.dq);
+ok('lane 5: a second answer → no second draft', r.dq.length === 1);
+l = lead({ lane: 5 }); r = runC(l, { kind: 'dq', status: 'recontact', recontactAt: '2027-04-01', labelOwner: 'agency', yesDraft: 'Hi Anna,\n\nThanks! If you ever want a second option, I can make 2 introductory label concepts within 48 hours.' + sig });
+ok('lane 5 agency with timing → recontact + only our reply (no "talk later" double)', l.status === 'recontact' && r.dq.length === 1 && r.dq[0].kind === 'dq_reply');
+l = lead({ lane: 5, firstName: 'Tom' }); r = runC(l, { kind: 'dq', status: 'replied', reason: 'notdecider', labelOwner: 'referral', referral: { name: 'Anna Berzina', email: 'Anna@Brand.com' },
+  referralDraft: 'Hi Anna,\n\nYour colleague Tom mentioned you handle label and packaging design at Brand. I can make 2 introductory label concepts within 48 hours – just reply and I\'ll send 4 short questions.' + sig, referralSubject: 'Labels for Brand' });
+ok('referral with email → new lead + draft to her in a new thread', leadsAdded.length === 1 && leadsAdded[0].email === 'anna@brand.com' && leadsAdded[0].referredBy === 'L1' && r.dq.length === 1 && r.dq[0].to === 'anna@brand.com' && r.dq[0].threadId === '' && r.dq[0].kind === 'referral');
+ok('referral push names the new lead', /new lead anna@brand.com/.test(r.out.notify[1]));
+l = lead({ lane: 5, firstName: 'Tom' }); r = runC(l, { kind: 'dq', status: 'replied', labelOwner: 'referral', referral: { name: 'Anna', email: 'dup@brand.com' }, referralDraft: 'Hi Anna,\n\nHello.' + sig });
+ok('referral to someone already in the leads → no new lead, no draft', r.dq.length === 0);
+l = lead({ lane: 5, firstName: 'Tom' }); r = runC(l, { kind: 'dq', status: 'replied', labelOwner: 'referral', referral: { name: 'Anna', email: null }, yesDraft: 'Hi Tom,\n\nThanks, Tom! Could you share Anna\'s email, so I can write to her directly?' + sig });
+ok('name without email → one "could you share her email" draft to the referrer', r.dq.length === 1 && r.dq[0].kind === 'ask_email' && r.dq[0].to === 'anna@brand.com' && l.referralNeedsEmail === true);
+l = lead({ lane: 5 }); r = runC(l, { kind: 'dq', status: 'replied', labelOwner: 'unclear', yesDraft: 'Hi Anna,\n\nHm.' + sig });
+ok('unclear who does it → no draft', r.dq.length === 0);
+l = lead({ lane: 2 }); r = runC(l, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: 'Hi Anna,\n\nGreat – which label should I look at? A photo of the front (straight on) or a link to the product is enough, and you\'ll have the 3-point mini-audit within 48 hours.' + sig });
+ok('lane 2 yes → draft + audit flag + push "make the mini-audit"', r.dq.length === 1 && l.auditRequestedAt && /make the 3-point mini-audit/.test(r.out.notify[1]));
 const live = { replyRules: { ...rr, texts: { noq: rr.texts.noq } } };
 l = lead({ status: 'interested', yesDraftAt: '2026-12-28T10:00:00Z' }); const dq2 = [];
 let threw = false; try { applyReply(l, { reply: { messageId: 'mx', threadId: 't1', subject: 's' }, result: { kind: 'brief', status: 'qualified' } }, { setStatus, dq: dq2, settings: live }); } catch (e) { threw = true; }

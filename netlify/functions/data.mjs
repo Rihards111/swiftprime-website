@@ -29,7 +29,7 @@ import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
 import { pvdStatus, markTried, refreshPvd, savePvdZip, pvdSummary } from './lib/pvd.mjs';
-import { claimReply, releaseReply, applyReply, markDone, EXAMPLE_IMAGES } from './lib/doorbell.mjs';
+import { claimReply, releaseReply, applyReply, markDone, imageNameOk, bodyFromText } from './lib/doorbell.mjs';
 import { getStore } from '@netlify/blobs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays, addAlert } from './lib/warmerly.mjs';
 import { runDiagnosis } from './lib/diagnosis.mjs';
@@ -454,7 +454,14 @@ async function applyActions(actions, who) {
         const dup = d.leadId && kindD && dq.some((x) => x.leadId === d.leadId && x.kind === kindD && (x.status === 'pending' || (kindD === 'noq' && x.status !== 'failed')));
         if (dup) { pushResult = { skipped: 'duplicate draft (' + kindD + ') for this lead' }; break; }
         const qid = uid();
-        dq.push({ qid, leadId: d.leadId || '', to: String(d.to).toLowerCase(), threadId: d.threadId || '', subject: d.subject || '', body: String(d.body), kind: d.kind || '', status: 'pending', at: new Date().toISOString() });
+        let body = String(d.body);
+        if (d.kind === 'audit') {                // 30 Dec: mini-audit delivery – text ends with "Rihards"; approved sign-off + stop footer added here
+          const rrA = (await readJSON('settings', {})).replyRules || {};
+          const la = byId[d.leadId] || { campaign: '', country: '' };
+          if (!/\nRihards\s*$/.test(body) || !rrA.signoff || !rrA.footer) { pushResult = { error: 'audit draft must end with "Rihards"' }; break; }
+          body = bodyFromText(rrA, la, body);
+        }
+        dq.push({ qid, leadId: d.leadId || '', to: String(d.to).toLowerCase(), threadId: d.threadId || '', subject: d.subject || '', body, kind: d.kind || '', status: 'pending', at: new Date().toISOString() });
         pushResult = { qid }; break;
       }
       case 'draftDone': {                         // gmail script: draft written (or failed)
@@ -468,7 +475,13 @@ async function applyActions(actions, who) {
         if (!l) { pushResult = { error: 'lead not found' }; break; }
         dq = dq || await readJSON('draft-queue', []);
         const stR = await readJSON('settings', {});      // read only – never write settings back from here
-        const r = applyReply(l, a, { setStatus, dq, settings: stR });
+        const addLead = (f) => {                   // 30 Dec: a referred colleague becomes a new lead (never a duplicate)
+          const ex = leads.find((x) => x.email && x.email.toLowerCase() === f.email);
+          if (ex) return { id: ex.id, created: false };
+          const nl = { id: uid(), createdAt: new Date().toISOString(), status: 'found', history: [{ s: 'found', at: new Date().toISOString(), by: 'doorbell', note: 'referred' }], ...f };
+          leads.push(nl); byId[nl.id] = nl; return { id: nl.id, created: true };
+        };
+        const r = applyReply(l, a, { setStatus, dq, settings: stR, addLead });
         if (r.notify) notifyQueue.push(r.notify);
         if (!r.skipped) doneClaims.push([a.reply.messageId, l.id]);
         pushResult = r; break;
@@ -578,7 +591,7 @@ export default async (req) => {
     }
     if (task && acts.length === 1 && acts[0].type === 'exampleImgSave') {   // 30 Dec: store an approved before/after image (key only)
       const x = acts[0];
-      if (!EXAMPLE_IMAGES.includes(x.name)) return json({ error: 'not an approved image name' }, 400);
+      if (!imageNameOk(x.name)) return json({ error: 'not an approved image name' }, 400);
       const buf = Buffer.from(String(x.b64 || ''), 'base64');
       if (buf.length < 1000 || buf.length > 400000 || buf[0] !== 0xff || buf[1] !== 0xd8) return json({ error: 'needs a JPG under 400 KB' }, 400);
       await getStore({ name: 'example-images', consistency: 'strong' }).set(x.name, buf);
@@ -646,7 +659,7 @@ export default async (req) => {
 
   if (task && url.searchParams.get('exampleImg')) {         // 30 Dec: before/after images for yes-reply drafts – private, key only
     const name = String(url.searchParams.get('exampleImg'));
-    if (!EXAMPLE_IMAGES.includes(name)) return json({ error: 'unknown image' }, 404);
+    if (!imageNameOk(name)) return json({ error: 'unknown image' }, 404);
     const r = await getStore({ name: 'example-images', consistency: 'strong' }).get(name, { type: 'arrayBuffer' });
     if (!r) return json({ error: 'image not uploaded yet' }, 404);
     return new Response(r, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
