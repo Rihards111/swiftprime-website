@@ -255,6 +255,28 @@ export function applyReply(l, a, ctx) {
     }
   }
 
+  // ----- decider email (31 Dec 2026): the lead gives the email of who decides → a summary draft to them + a short thanks to the lead -----
+  const dec = r.decider && typeof r.decider === 'object' ? r.decider : null;
+  const decEmail = dec && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(dec.email || '')) ? String(dec.email).trim().toLowerCase() : '';
+  if (decEmail && decEmail !== String(l.email).toLowerCase() && ['interested', 'qualified', 'concept_sent', 'revision'].includes(before) && r.deciderDraft) {
+    l.decider = { name: String(dec.name || '').slice(0, 80), email: decEmail, relation: String(dec.relation || '').slice(0, 40), at: now };
+    const lastC = Array.isArray(l.conceptLinks) && l.conceptLinks.length ? l.conceptLinks[l.conceptLinks.length - 1] : null;
+    const text = String(r.deciderDraft).replace(/\[\[concept-link\]\]/g, lastC && lastC.code ? 'https://swiftprimedesign.com/b/' + lastC.code : '[Rihards: link to the concepts]');
+    const c = checkYesDraft(text, l);
+    if (!c.ok) out.notes.push('no decider draft: ' + c.why);
+    else if (!dq.some((x) => x.leadId === l.id && x.kind === 'decider' && x.to === decEmail && x.status !== 'failed')) {
+      dq.push({ qid: uid(), leadId: l.id, to: decEmail, threadId: '', subject: String(r.deciderSubject || ('Labels for ' + (l.company || ''))).slice(0, 120),
+        body: bodyFromText(rules, l, text), kind: 'decider', status: 'pending', at: now, by: 'doorbell' });
+      out.draft = 'decider'; out.decider = decEmail; yesGaps = yesGaps.concat(c.gaps);
+      if (r.yesDraft) {
+        const c2 = checkYesDraft(r.yesDraft, l);
+        const subj = String(rp.subject || '').replace(/^(re|atb|aw|sv):\s*/i, '');
+        if (c2.ok) dq.push({ qid: uid(), leadId: l.id, replyId: rp.messageId || '', to: String(l.email).toLowerCase(), threadId: rp.threadId || '', subject: subj ? 'Re: ' + subj : '',
+          body: bodyFromText(rules, l, r.yesDraft), kind: 'decider_thanks', status: 'pending', at: now, by: 'doorbell' });
+      }
+    }
+  }
+
   // ----- direct question (lane 5, agreed 29 Dec 2026): who handles their labels today -----
   if (kind === 'dq' && before !== 'dnc') {
     const owner = ['owner', 'nobody', 'inhouse', 'agency', 'referral', 'unclear'].includes(r.labelOwner) ? r.labelOwner : 'unclear';
@@ -293,11 +315,12 @@ export function applyReply(l, a, ctx) {
   else if (out.after !== before) msg += ' → ' + (LABEL[out.after] || out.after);
   if (out.recontactAt) msg += ' (check back ' + out.recontactAt + ')';
   if (reason) msg += ' · reason: ' + reason;
-  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply', dq_reply: 'reply', objection_reply: 'objection reply', referral: 'referral', ask_email: '"could you share her email?"' }[out.draft] || '') + ' draft coming to Gmail Drafts';
+  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply', dq_reply: 'reply', objection_reply: 'objection reply', referral: 'referral', ask_email: '"could you share her email?"', decider: 'summary to the decider' }[out.draft] || '') + ' draft coming to Gmail Drafts';
   if (out.objection) msg += ' · 💬 objection: ' + out.objection + (out.draft === 'objection_reply' ? '' : ' – answer yourself (playbook)');
   if (out.audit) msg += ' · 🔍 make the 3-point mini-audit (job description 10)';
+  if (out.decider) msg += ' · summary goes to ' + out.decider + ' (the one who decides)';
   if (out.referral) msg += ' · new lead ' + out.referral + ' (referred by ' + (l.firstName || l.company || 'them') + ')';
-  if (['yes_reply', 'dq_reply', 'referral', 'ask_email', 'objection_reply'].includes(out.draft)) msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
+  if (['yes_reply', 'dq_reply', 'referral', 'ask_email', 'objection_reply', 'decider'].includes(out.draft)) msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
   if (out.after === 'interested' && !go && out.draft !== 'yes_reply') msg += ' · answer yourself' + (Array.isArray(r.needsRihards) && r.needsRihards.length ? ' (' + String(r.needsRihards[0]).slice(0, 100) + ')' : '');
   if (out.after === 'qualified') msg += ' · make 2 concepts within 48 h';
   const hot = ['interested', 'qualified'].includes(out.after) || go;

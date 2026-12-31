@@ -123,3 +123,17 @@ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 
   console.assert(chk(txt, lead, { firstYes: true }).ok === false, 'first yes for lane 3 without images must fail');
   console.log('lane 3 objection images: ' + (chk(txt, lead).ok && !chk(txt, lead, { firstYes: true }).ok ? 'PASS' : 'FAIL'));
 }
+
+// 31 Dec: the lead gives the decider's email → summary draft to the decider (new email, concept link filled) + thanks to the lead
+{
+  const l2 = lead({ status: 'concept_sent', country: 'LV', campaign: 'LV teas', firstName: 'Sandra', conceptLinks: [{ code: 'abc123', url: 'https://x.y', at: 'z' }] });
+  const r2 = runC(l2, { kind: 'objection', objection: { main: 'NOT_DECIDER' }, decider: { name: 'Jānis', email: 'janis@teas.lv', relation: 'husband' },
+    deciderDraft: 'Labdien, Jāni!\n\nSandra lūdza nosūtīt kopsavilkumu.\n[[concept-link]]\n[Rihards: price for how many products?]\nVai sākam ar galveno etiķeti?\n\nRihards', deciderSubject: 'Etiķetes – Brand',
+    yesDraft: 'Labdien, Sandra!\n\nPaldies – kopsavilkums jau ceļā pie Jāņa.\n\nRihards' });
+  const d1 = r2.dq.find((x) => x.kind === 'decider'), d2 = r2.dq.find((x) => x.kind === 'decider_thanks');
+  ok('decider: summary draft to the decider as a new email, with the tracked concept link', d1 && d1.to === 'janis@teas.lv' && d1.threadId === '' && /swiftprimedesign\.com\/b\/abc123/.test(d1.body) && !/\[\[concept-link\]\]/.test(d1.body));
+  ok('decider: thanks draft to the lead in the same thread', d2 && d2.to === 'anna@brand.com' && d2.threadId === 't1');
+  ok('decider: saved on the lead, push names it', l2.decider && l2.decider.email === 'janis@teas.lv' && /summary goes to janis@teas\.lv/.test(r2.out.notify[1]));
+  const r3 = runC(lead({ status: 'contacted' }), { kind: 'yes', decider: { email: 'boss@brand.com' }, deciderDraft: 'Hi,\n\nx\n\nRihards' });
+  ok('decider: ignored before a yes (status contacted)', !r3.dq.some((x) => x.kind === 'decider'));
+}

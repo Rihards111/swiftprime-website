@@ -298,5 +298,20 @@
   },
   "subject": "Re: Re: who designs your labels?",
   "reply": "STOP EMAILING ME. This is the third one. I never signed up for this crap, take me off your list or I'm reporting you as spam"
+ },
+ {
+  "name": "LV gives the husband's email (follow-up to case 11)",
+  "lead": {
+   "company": "Mežmalas Tējas",
+   "firstName": "Sandra",
+   "campaign": "LV tējas",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Tēju etiķešu varianti",
+  "reply": "Labi, lūk viņa e-pasts: janis.mezmala@inbox.lv\nViņš lasa vakaros.\n\nSandra"
  }
 ]
