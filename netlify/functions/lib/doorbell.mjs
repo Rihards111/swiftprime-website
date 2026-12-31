@@ -111,7 +111,7 @@ const PCTS = new Set([50, 40, 30, 10, 70]);           // payment split, deadline
 export const EXAMPLE_IMAGES = ['ba-dabas', 'ba-bbfactory'];
 export const imageNameOk = (n) => EXAMPLE_IMAGES.includes(n) || /^audit-[a-z0-9]{4,40}$/.test(String(n));   // + one mini-audit picture per lead
 const IMG = /\[\[img:([a-z0-9-]+)\]\]/g;
-export function checkYesDraft(text, lead) {
+export function checkYesDraft(text, lead, opts = {}) {   // opts.firstYes: the answer to their first yes (31 Dec: only then are both before/after images required)
   const s = String(text || '').replace(/\r/g, '').trim();
   if (s.length < 40) return { ok: false, why: 'empty or too short' };
   if (s.length > 1500) return { ok: false, why: 'too long' };
@@ -130,7 +130,7 @@ export function checkYesDraft(text, lead) {
   for (const n of imgs) if (!EXAMPLE_IMAGES.includes(n)) return { ok: false, why: 'image ' + n + ' is not approved' };
   if (new Set(imgs).size !== imgs.length) return { ok: false, why: 'the same image twice' };
   const ba = lead && Number(lead.lane) === 3;                  // the lead's first emails promised before/after examples
-  if (ba && imgs.length !== EXAMPLE_IMAGES.length) return { ok: false, why: 'before/after lead: both example images must be in the draft' };
+  if (ba && (opts.firstYes || imgs.length) && imgs.length !== EXAMPLE_IMAGES.length) return { ok: false, why: 'before/after lead: both example images must be in the draft' };
   if (!ba && lead && imgs.length && Number(lead.lane) !== 4) return { ok: false, why: 'images only for before/after or concept-piece leads' };
   const gaps = [...s.matchAll(/\[Rihards:\s*([^\]]+)\]/g)].map((m) => m[1].trim());
   return { ok: true, gaps };
@@ -221,7 +221,7 @@ export function applyReply(l, a, ctx) {
   // ----- the answer to a first "yes" (28 Dec 2026): once per lead, never for an advanced lead -----
   let yesGaps = [];
   if (kind === 'yes' && out.after === 'interested' && !ADVANCED.includes(before) && before !== 'dnc' && !l.yesDraftAt) {
-    const chk = r.yesDraft ? checkYesDraft(r.yesDraft, l) : { ok: false, why: r.replyType === 'call' || r.replyType === 'unusual' ? r.replyType : 'no draft' };
+    const chk = r.yesDraft ? checkYesDraft(r.yesDraft, l, { firstYes: true }) : { ok: false, why: r.replyType === 'call' || r.replyType === 'unusual' ? r.replyType : 'no draft' };
     const already = dq.some((x) => x.leadId === l.id && x.kind === 'yes_reply' && x.status !== 'failed');
     if (chk.ok && !already && rules.signoff && rules.footer) {
       const subj = String(rp.subject || '').replace(/^(re|atb|aw|sv):\s*/i, '');

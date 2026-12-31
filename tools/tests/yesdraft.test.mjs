@@ -113,3 +113,13 @@ l = lead({ status: 'interested', yesDraftAt: '2026-12-28T10:00:00Z' }); const dq
 let threw = false; try { applyReply(l, { reply: { messageId: 'mx', threadId: 't1', subject: 's' }, result: { kind: 'brief', status: 'qualified' } }, { setStatus, dq: dq2, settings: live }); } catch (e) { threw = true; }
 ok('answers arrive while "brief received" text is not live → no crash, still qualified', !threw && l.status === 'qualified' && dq2.length === 0);
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 1 : 0;
+
+// 31 Dec: an objection answer to a before/after (lane 3) lead needs no images; the first yes still needs both
+{
+  const { checkYesDraft: chk } = await import('../../netlify/functions/lib/doorbell.mjs');
+  const lead = { lane: 3, status: 'concept_sent' };
+  const txt = 'Hi Tanya,\n\nThat makes sense. What does it include?\n\nRihards';
+  console.assert(chk(txt, lead).ok === true, 'objection draft for lane 3 without images must pass');
+  console.assert(chk(txt, lead, { firstYes: true }).ok === false, 'first yes for lane 3 without images must fail');
+  console.log('lane 3 objection images: ' + (chk(txt, lead).ok && !chk(txt, lead, { firstYes: true }).ok ? 'PASS' : 'FAIL'));
+}
