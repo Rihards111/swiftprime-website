@@ -1,0 +1,46 @@
+[
+ {
+  "name": "pipe check 1 – yes, before/after",
+  "lead": {
+   "company": "Test Honey",
+   "firstName": "Anna",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "contacted",
+   "lane": 3,
+   "angle": 1
+  },
+  "subject": "Re: labels",
+  "reply": "Sure, show me!"
+ },
+ {
+  "name": "pipe check 2 – price worry after concepts",
+  "lead": {
+   "company": "Test Ziepes",
+   "firstName": "Ilze",
+   "campaign": "LV Cosmetics",
+   "country": "LV",
+   "status": "concept_sent",
+   "conceptLinks": 1,
+   "lane": 1,
+   "angle": 2
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Paldies, ļoti skaisti, bet mums šobrīd daudz izdevumu. Vai var kaut kā lētāk?"
+ },
+ {
+  "name": "pipe check 3 – vague",
+  "lead": {
+   "company": "Test Tea",
+   "firstName": "Mark",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "conceptLinks": 1,
+   "lane": 3,
+   "angle": 3
+  },
+  "subject": "Re: concepts",
+  "reply": "Hmm, we will see."
+ }
+]
