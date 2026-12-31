@@ -155,3 +155,13 @@ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 
   ok('"free" in the lead text still blocks', checkYesDraft('Hi Anna,\n\nThe concepts are free of charge, of course.\n\nRihards', lead()).ok === false);
   ok('a 2 000-character Step 4 draft passes the length check', checkYesDraft('Labdien, Mārtiņ!\n\n' + 'Etiķetes pabeigšana ir vairāk nekā vizuālais koncepts. '.repeat(34) + '\n\nRihards', lv).ok === true);
 }
+
+// 31 Dec: a no after a yes closes the lead; the closing-line typo is corrected
+{
+  const l6 = lead({ status: 'brief_sent' });
+  run(l6, { kind: 'no', status: 'lost_no', summary: 'not interested' });
+  ok('no after a yes → lost_no (reminders stop)', l6.status === 'lost_no');
+  const l7 = lead({ status: 'contacted', country: 'LV', campaign: 'LV x' });
+  const r7 = run(l7, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: 'Labdien, Anna!\n\n1. Kurš produkts tas ir?\n\nTiklīz saņemšu atbildes, 48 stundu laikā nosūtīšu 2 koncepcijas.\n\nRihards' });
+  ok('„Tiklīz” is corrected to „Tiklīdz” in the draft', r7.dq.length === 1 && /Tiklīdz saņemšu/.test(r7.dq[0].body) && !/Tiklīz /.test(r7.dq[0].body));
+}

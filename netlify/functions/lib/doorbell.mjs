@@ -139,6 +139,7 @@ export function checkYesDraft(text, lead, opts = {}) {   // opts.firstYes: the a
 }
 
 export function bodyFromText(rules, l, text) {
+  text = String(text || '').replace(/\bTiklīz\b/g, 'Tiklīdz');   // 31 Dec: the model twice wrote „Tiklīz” in the fixed closing line
   const lv = isLV(l);
   const lines = String(text).replace(/\r/g, '').trim().split('\n');
   lines.pop();                                         // "Rihards" – replaced by the approved sign-off
@@ -178,7 +179,8 @@ export function applyReply(l, a, ctx) {
   if (ns && ADVANCED.includes(before)) {
     const ok = ns === 'dnc' || ns === 'recontact' || ns === 'revision'
       || (ns === 'qualified' && kind === 'brief' && (before === 'brief_sent' || (before === 'interested' && l.yesDraftAt)))
-      || (['lost_price', 'lost_concept'].includes(ns) && ['concept_sent', 'revision'].includes(before));
+      || (['lost_price', 'lost_concept'].includes(ns) && ['concept_sent', 'revision'].includes(before))
+      || (ns === 'lost_no' && kind === 'no' && ['interested', 'brief_sent', 'qualified'].includes(before));   // 31 Dec: a clear no after a yes stops the reminders
     if (!ok) { out.notes.push('kept ' + before + ' (never move backwards)'); ns = null; }
   }
   if (ns === 'qualified' && before !== 'brief_sent' && !(before === 'interested' && l.yesDraftAt)) ns = 'interested';

@@ -1,0 +1,190 @@
+[
+ {
+  "name": "WORLD – too expensive, sells ONLY online",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Fig & Fern Jams",
+   "firstName": "Lucy",
+   "niche": "Specialty food",
+   "facts": "Product: fig jam 220 g | Who buys it and where: only our Etsy shop and Instagram, no shops | Notice first: homemade, small batch"
+  },
+  "subject": "Re: concepts",
+  "reply": "Thanks, they look great but honestly it's more than we can spend right now.\n\nLucy"
+ },
+ {
+  "name": "WORLD – too expensive, sells in supermarkets",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Northgate Preserves",
+   "firstName": "Tom",
+   "niche": "Specialty food",
+   "facts": "Product: strawberry jam 340 g | Who buys it and where: Booths and Waitrose, about 40 stores | Notice first: premium, British fruit"
+  },
+  "subject": "Re: concepts",
+  "reply": "Thanks, they look great but honestly it's more than we can spend right now.\n\nTom"
+ },
+ {
+  "name": "WORLD – too expensive, sells at markets",
+  "lead": {
+   "campaign": "LV food",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Saule Medus",
+   "firstName": "Ilze",
+   "niche": "Specialty food",
+   "facts": "Produkts: liepu medus 500 g | Kas pērk un kur: Kalnciema tirdziņā un Rīgas Centrāltirgū sestdienās | Pamanīt: dabisks, no mūsu dravas"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Paldies, skaisti, bet mums tas pagaidām par dārgu.\n\nIlze"
+ },
+ {
+  "name": "WORLD – no facts known, too expensive",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Bramble Kitchen",
+   "firstName": "Sam"
+  },
+  "subject": "Re: concepts",
+  "reply": "Thanks, they look great but honestly it's more than we can spend right now.\n\nSam"
+ },
+ {
+  "name": "HAVE_DESIGNER – unhappy, slow designer",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Copper Pot Chutney",
+   "firstName": "Ravi",
+   "niche": "Specialty food",
+   "facts": "Product: mango chutney 300 g | Where: farm shops and our website"
+  },
+  "subject": "Re: concepts",
+  "reply": "Nice work. Problem is we already have a designer, but honestly she takes months to do anything and we've been waiting since September for the new jar.\n\nRavi"
+ },
+ {
+  "name": "RE-CHECK – Tired beekeeper, writes without diacritics",
+  "lead": {
+   "company": "Kalnmuižas Bites",
+   "firstName": "Aivars",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Divas etiķetes idejas jūsu medum",
+  "reply": "Labdien\n\nman medus sogad beidzies jau oktobri. etiketes vel 2 rulli stav skuni, kamer tos neizlietosu neko jaunu netaisisu. bus kadi 3 gadi\n\nAivars"
+ },
+ {
+  "name": "RE-CHECK – Suspicious jam maker, asks the catch",
+  "lead": {
+   "company": "Ogu Virtuve",
+   "firstName": "Inese",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 0
+  },
+  "subject": "Re: 2 bezmaksas etiķešu koncepti",
+  "reply": "Labdien, Rihard!\n\nUn kur tad ir āķis? Par velti jau neviens neko netaisa. Man pagājušajā gadā viens tāds pats piedāvāja „bezmaksas” mājaslapu un pēc tam atsūtīja rēķinu par 180 eiro.\n\nJa es pasaku jā un man nepatīk, tad kas? Man kaut kas jāparaksta? Un kur jūs vispār ņēmāt manu e-pastu, mājaslapas man nav.\n\nInese"
+ },
+ {
+  "name": "RE-CHECK – Russian-speaking snack producer, price first",
+  "lead": {
+   "company": "Kraukšķis",
+   "firstName": "Sergejs",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Kā izcelties veikala plauktā",
+  "reply": "Labdien. Cik maksā? Man vajag 6 veidi grauzdiņi, paka 100 gr un 250 gr. Ja dārgi tad nevajag, man viens puisis taisa par 40 eiro gabalā un normāli. Varat zvanīt pēc 18, pa dienu es ražošanā, nedzirdu telefons.\n\nSergejs"
+ },
+ {
+  "name": "RE-CHECK – Candle maker, wants files for free",
+  "lead": {
+   "company": "Vaska Stāsti",
+   "firstName": "Elīna",
+   "campaign": "LV Cosmetics",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Koncepti gatavi",
+  "reply": "Sveiki! Ļoti skaisti, paldies! 1. variants vnk wow 😍\n\nVarat lūdzu atsūtīt pdf bez tā ūdenszīmes? Man rīt jādrukā, sestdien tirdziņš. Es pati Canvā pielikšu smaržu nosaukumus, tur nekas daudz nav.\n\nPaldies jau iepriekš!\nElīna"
+ },
+ {
+  "name": "RE-CHECK – Honey farmer, offers barter in honey",
+  "lead": {
+   "company": "Z/S Liepkalni",
+   "firstName": "Jānis",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Re: Liepkalnu medus etiķete",
+  "reply": "Sveiks Rihard\nnu smuki ir. otrais labāks. sievai ar patīk\n300 naudā nebūs bet varu dot medu, 30 kg liepu, labs šogad. vai puse tā puse tā. padomā\nun telefona numurs tur vecais uzlikts\n\nJānis\n\nNosūtīts no mana Samsung Galaxy"
+ },
+ {
+  "name": "RE-CHECK – Syrup maker, business is closing",
+  "lead": {
+   "company": "Rabarbers un Co",
+   "firstName": "Madara",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Vai izdevās apskatīt konceptus?",
+  "reply": "Sveiks, Rihard! Piedod, ka tik ilgi klusēju, neērti pašai.\n\nKoncepti ir labi, tur nav ne vainas. Bet mēs decembrī izlēmām, ka sīrupus vairs netaisīsim. Pudeles atkal palika dārgākas, un es esmu atradusi normālu darbu ar normālu algu. Tā ka etiķete vairs nav, kam līmēt.\n\nŽēl, ka iztērēji laiku. Ja kāds paziņa meklēs, padošu ziņu, bet nesolu.\n\nMadara"
+ },
+ {
+  "name": "RE-CHECK – Overwhelmed cookie baker, mid-rush reply",
+  "lead": {
+   "company": "Batch 22 Cookies",
+   "firstName": "Keisha",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 0
+  },
+  "subject": "Re: 2 label concepts in 48 hours",
+  "reply": "hi yes maybe?? I'm drowning in orders til the 24th and my oven guy just canceled on me. if its really free then sure do whatever but I can't answer a bunch of questions rn. everything is on the insta. DON'T change the logo my mom drew it\n\nKeisha"
+ }
+]
