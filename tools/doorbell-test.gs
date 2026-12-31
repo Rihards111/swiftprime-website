@@ -19,7 +19,7 @@ function runTest() {
               status: l.status || 'contacted', reason: l.reason || null, noQuestionAt: !!l.noQuestionAt,
               briefLinks: l.briefLinks || 0, conceptLinks: l.conceptLinks || 0, lane: l.lane || null, angle: l.angle || null },
       subject: t.subject || 'Re:', reply: String(t.reply || '') };
-    var res = null, raw = '', tries = 0;
+    var res = null, raw = '', tries = 0, stop = '', outTok = 0;
     while (!res && tries < 2) {   // like the live doorbell will: one retry if the answer is not valid JSON
       tries++;
       try {
@@ -28,13 +28,14 @@ function runTest() {
           headers: { 'x-api-key': key_('CLAUDE_API_KEY'), 'anthropic-version': '2023-06-01' },
           payload: JSON.stringify({ model: model, max_tokens: 1000, system: rules.classifier, messages: [{ role: 'user', content: JSON.stringify(input) }] }) });
         if (a.getResponseCode() !== 200) { raw = 'API ' + a.getResponseCode() + ': ' + a.getContentText().slice(0, 200); continue; }
-        raw = (JSON.parse(a.getContentText()).content || []).map(function (c) { return c.text || ''; }).join('');
+        var api = JSON.parse(a.getContentText()); stop = api.stop_reason || ''; outTok = (api.usage || {}).output_tokens || 0;
+        raw = (api.content || []).map(function (c) { return c.text || ''; }).join('');
         var i = raw.indexOf('{'), j = raw.lastIndexOf('}');
         res = JSON.parse(raw.slice(i, j + 1));
       } catch (e) { res = null; }
       Utilities.sleep(1500);
     }
-    out.push({ name: t.name, input: input, tries: tries, result: res || { error: 'no valid JSON', raw: raw.slice(0, 1500) } });
+    out.push({ name: t.name, input: input, tries: tries, stop: stop, outputTokens: outTok, result: res || { error: 'no valid JSON', rawLength: raw.length, raw: raw.slice(0, 4000) } });
   });
   GmailApp.createDraft(Session.getActiveUser().getEmail(), 'DOORBELL TEST ' + today + ' (' + out.length + ' cases)', JSON.stringify(out, null, 1));
   console.log('Done: ' + out.length + ' cases – see the Gmail draft "DOORBELL TEST".');
