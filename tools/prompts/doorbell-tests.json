@@ -78,5 +78,37 @@
   },
   "subject": "Re: concepts",
   "reply": "I like A. But our last designer delivered files the printer couldn't use and we lost the spa order. How do I know that won't happen again?\n\nNina"
+ },
+ {
+  "name": "KEEP CURRENT – happy with label, but going into a new chain",
+  "lead": {
+   "company": "Bērzu Sula",
+   "firstName": "Ilona",
+   "campaign": "LV dzērieni",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: bērzu sula 1 l | Kas pērk un kur: tirdziņos, no aprīļa arī Rimi | Pamanīt: tīrs, dabisks, premium"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Paldies, bet mums patīk mūsu pašreizējā etiķete, pircēji to atpazīst. Laikam paliksim pie vecās.\n\nIlona"
+ },
+ {
+  "name": "KEEP CURRENT – friend made it, no other facts",
+  "lead": {
+   "company": "Cosy Crumb Bakery",
+   "firstName": "Ellie",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: concepts",
+  "reply": "These are lovely but my friend designed our label and I'd feel bad changing it. Thanks though!\n\nEllie"
  }
 ]
