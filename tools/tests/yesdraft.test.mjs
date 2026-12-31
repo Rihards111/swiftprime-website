@@ -137,3 +137,13 @@ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 
   const r3 = runC(lead({ status: 'contacted' }), { kind: 'yes', decider: { email: 'boss@brand.com' }, deciderDraft: 'Hi,\n\nx\n\nRihards' });
   ok('decider: ignored before a yes (status contacted)', !r3.dq.some((x) => x.kind === 'decider'));
 }
+
+// 31 Dec: a pick → Step 4 draft, status stays, not GO
+{
+  const l4 = lead({ status: 'concept_sent' });
+  const s4 = 'Hi Anna,\n\nGlad you like direction B! We haven\'t talked about price yet, so here\'s how it works.\nFixed price, no hourly billing: from €300 for a single label.\n2. Range: €300–450, €450–750, €750+, or not sure yet?\nI\'ll send the exact quote the same day you reply. If I don\'t hear from you, I\'ll check in on Tuesday, 5 January.\n\nRihards';
+  const r4 = run(l4, { kind: 'pick', status: null, direction: 'B', yesDraft: s4, summary: 'picked B' });
+  ok('pick: step 4 draft queued, status stays concept_sent, no GO', r4.dq.length === 1 && r4.dq[0].kind === 'step4' && l4.status === 'concept_sent' && l4.pickedDirection === 'B' && !/said GO/.test(r4.out.notify[1]) && /picked B/.test(r4.out.notify[1]));
+  const r5 = run(lead({ status: 'contacted' }), { kind: 'pick', yesDraft: s4 });
+  ok('pick: ignored before concepts', !r5.dq.some((x) => x.kind === 'step4'));
+}

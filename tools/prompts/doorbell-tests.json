@@ -313,5 +313,20 @@
   },
   "subject": "Re: Tēju etiķešu varianti",
   "reply": "Labi, lūk viņa e-pasts: janis.mezmala@inbox.lv\nViņš lasa vakaros.\n\nSandra"
+ },
+ {
+  "name": "UK picks the first, asks what next",
+  "lead": {
+   "company": "Hollow Oak Candles",
+   "firstName": "Beth",
+   "campaign": "Cosmetics",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 3,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: 2 label concepts",
+  "reply": "Morning! Love the first one, the sage green. What happens next?\n\nBeth"
  }
 ]

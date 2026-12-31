@@ -255,6 +255,19 @@ export function applyReply(l, a, ctx) {
     }
   }
 
+  // ----- pick (31 Dec 2026): they chose a concept → the Step 4 "before the offer" draft (Rihards' template) -----
+  if (kind === 'pick' && ['concept_sent', 'revision'].includes(before) && r.yesDraft) {
+    l.pickedAt = now; l.pickedDirection = String(r.direction || '').slice(0, 60); out.pick = l.pickedDirection || 'a direction';
+    const c = checkYesDraft(r.yesDraft, l);
+    if (!c.ok) out.notes.push('no step 4 draft: ' + c.why);
+    else if (!dq.some((x) => x.replyId && x.replyId === rp.messageId)) {
+      const subj = String(rp.subject || '').replace(/^(re|atb|aw|sv):\s*/i, '');
+      dq.push({ qid: uid(), leadId: l.id, replyId: rp.messageId || '', to: String(l.email).toLowerCase(), threadId: rp.threadId || '', subject: subj ? 'Re: ' + subj : '',
+        body: bodyFromText(rules, l, r.yesDraft), kind: 'step4', status: 'pending', at: now, by: 'doorbell' });
+      out.draft = 'step4'; yesGaps = yesGaps.concat(c.gaps);
+    }
+  }
+
   // ----- decider email (31 Dec 2026): the lead gives the email of who decides → a summary draft to them + a short thanks to the lead -----
   const dec = r.decider && typeof r.decider === 'object' ? r.decider : null;
   const decEmail = dec && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(dec.email || '')) ? String(dec.email).trim().toLowerCase() : '';
@@ -315,12 +328,13 @@ export function applyReply(l, a, ctx) {
   else if (out.after !== before) msg += ' → ' + (LABEL[out.after] || out.after);
   if (out.recontactAt) msg += ' (check back ' + out.recontactAt + ')';
   if (reason) msg += ' · reason: ' + reason;
-  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply', dq_reply: 'reply', objection_reply: 'objection reply', referral: 'referral', ask_email: '"could you share her email?"', decider: 'summary to the decider' }[out.draft] || '') + ' draft coming to Gmail Drafts';
+  if (out.draft) msg += ' · ' + ({ noq: '"why no?"', thanks: 'thank-you', later_ack: '"talk later"', brief_ack: '"brief received"', yes_reply: 'reply', dq_reply: 'reply', objection_reply: 'objection reply', referral: 'referral', ask_email: '"could you share her email?"', decider: 'summary to the decider', step4: 'step 4 (price + 4 questions)' }[out.draft] || '') + ' draft coming to Gmail Drafts';
   if (out.objection) msg += ' · 💬 objection: ' + out.objection + (out.draft === 'objection_reply' ? '' : ' – answer yourself (playbook)');
   if (out.audit) msg += ' · 🔍 make the 3-point mini-audit (job description 10)';
+  if (out.pick) msg += ' · 🎯 picked ' + out.pick;
   if (out.decider) msg += ' · summary goes to ' + out.decider + ' (the one who decides)';
   if (out.referral) msg += ' · new lead ' + out.referral + ' (referred by ' + (l.firstName || l.company || 'them') + ')';
-  if (['yes_reply', 'dq_reply', 'referral', 'ask_email', 'objection_reply', 'decider'].includes(out.draft)) msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
+  if (['yes_reply', 'dq_reply', 'referral', 'ask_email', 'objection_reply', 'decider', 'step4'].includes(out.draft)) msg += yesGaps.length ? ' – ⚠️ needs ' + yesGaps.length + ' answer(s) from you: ' + yesGaps.join(' · ').slice(0, 160) : ' – check it and press Send';
   if (out.after === 'interested' && !go && out.draft !== 'yes_reply') msg += ' · answer yourself' + (Array.isArray(r.needsRihards) && r.needsRihards.length ? ' (' + String(r.needsRihards[0]).slice(0, 100) + ')' : '');
   if (out.after === 'qualified') msg += ' · make 2 concepts within 48 h';
   const hot = ['interested', 'qualified'].includes(out.after) || go;
