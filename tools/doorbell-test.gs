@@ -1,5 +1,5 @@
 /**
- * Swiftprime – doorbell TEST v2 (31 Dec 2026). A separate file; it never touches the panel or a lead.
+ * Swiftprime – doorbell TEST v4 (31 Dec 2026). A separate file; it never touches the panel or a lead.
  * It reads the NEW rules AND the fake prospects from the `waiting` branch, asks Claude about each one,
  * and puts all results in ONE Gmail draft to you ("DOORBELL TEST"). Nothing is sent.
  * You never need to paste this again: new test cases come from GitHub. Just press Run on runTest.
@@ -17,7 +17,7 @@ function runTest() {
     var input = { today: today,
       lead: { company: l.company || '', firstName: l.firstName || '', campaign: l.campaign || '', country: l.country || '',
               status: l.status || 'contacted', reason: l.reason || null, noQuestionAt: !!l.noQuestionAt,
-              briefLinks: l.briefLinks || 0, conceptLinks: l.conceptLinks || 0, lane: l.lane || null, angle: l.angle || null },
+              briefLinks: l.briefLinks || 0, conceptLinks: l.conceptLinks || 0, lane: l.lane || null, angle: l.angle || null, niche: l.niche || null, facts: l.facts || null },
       subject: t.subject || 'Re:', reply: String(t.reply || '') };
     var res = null, raw = '', tries = 0, stop = '', outTok = 0;
     while (!res && tries < 2) {   // like the live doorbell will: one retry if the answer is not valid JSON
@@ -26,7 +26,7 @@ function runTest() {
         var a = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
           method: 'post', contentType: 'application/json', muteHttpExceptions: true,
           headers: { 'x-api-key': key_('CLAUDE_API_KEY'), 'anthropic-version': '2023-06-01' },
-          payload: JSON.stringify({ model: model, max_tokens: 1000, system: rules.classifier, messages: [{ role: 'user', content: JSON.stringify(input) }] }) });
+          payload: JSON.stringify({ model: model, max_tokens: 4000, system: rules.classifier, messages: [{ role: 'user', content: JSON.stringify(input) }] }) });
         if (a.getResponseCode() !== 200) { raw = 'API ' + a.getResponseCode() + ': ' + a.getContentText().slice(0, 200); continue; }
         var api = JSON.parse(a.getContentText()); stop = api.stop_reason || ''; outTok = (api.usage || {}).output_tokens || 0;
         raw = (api.content || []).map(function (c) { return c.text || ''; }).join('');

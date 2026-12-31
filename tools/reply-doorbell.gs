@@ -99,7 +99,7 @@ function classify_(data, lead, msg) {
     lead: { company: lead.company || '', firstName: lead.firstName || '', campaign: lead.campaign || '', country: lead.country || '',
             status: lead.status, reason: lead.reason || null, noQuestionAt: !!lead.noQuestionAt,
             briefLinks: lead.briefLinks || 0, conceptLinks: lead.conceptLinks || 0,
-            lane: lead.lane || null, angle: lead.angle || null },   // 31 Dec: the offer and the angle the lead's emails used
+            lane: lead.lane || null, angle: lead.angle || null, niche: lead.niche || null, facts: lead.facts || null },   // 31 Dec: the offer and the angle the lead's emails used
     subject: msg.getSubject(),
     reply: String(msg.getPlainBody() || '').slice(0, 6000)
   };
