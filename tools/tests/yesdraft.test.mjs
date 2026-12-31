@@ -165,3 +165,12 @@ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 
   const r7 = run(l7, { kind: 'yes', status: 'interested', replyType: 'plain', yesDraft: 'Labdien, Anna!\n\n1. Kurš produkts tas ir?\n\nTiklīz saņemšu atbildes, 48 stundu laikā nosūtīšu 2 koncepcijas.\n\nRihards' });
   ok('„Tiklīz” is corrected to „Tiklīdz” in the draft', r7.dq.length === 1 && /Tiklīdz saņemšu/.test(r7.dq[0].body) && !/Tiklīz /.test(r7.dq[0].body));
 }
+
+// 31 Dec: timing objection after concepts with its own draft → recontact date set, no second "talk later" draft
+{
+  const l8 = lead({ status: 'concept_sent', country: 'LV', campaign: 'LV x', firstName: 'Edgars' });
+  const r8 = run(l8, { kind: 'objection', status: 'recontact', recontactAt: '2027-04-01', objection: { main: 'TIMING' }, yesDraft: 'Labdien, Edgar!\n\nSaprotu. Ja etiķetes ir gatavas pirms maija, jaunās pudeles izskatīsies vienoti. Vai sākam aprīļa sākumā?\n\nRihards' });
+  ok('timing objection after concepts: recontact set, only the objection draft', l8.status === 'recontact' && l8.recontactAt === '2027-04-01' && r8.dq.length === 1 && r8.dq[0].kind === 'objection_reply');
+  const r9 = run(lead({ status: 'concept_sent' }), { kind: 'objection', objection: { main: 'KEEP_CURRENT' }, yesDraft: 'Hi Anna,\n\nThat makes sense. Will it stand out as well in the new shop?\n\nRihards' });
+  ok('KEEP_CURRENT is a known objection code', r9.dq.length === 1 && /KEEP_CURRENT/.test(r9.out.notify[1]));
+}

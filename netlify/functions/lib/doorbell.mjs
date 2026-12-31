@@ -208,7 +208,7 @@ export function applyReply(l, a, ctx) {
   const rules = settings.replyRules || {};
   const answeredQuestion = kind === 'reason' && (before === 'lost_no' || l.noQuestionAt || l.conceptFU10At);
   if (answeredQuestion && !l.thanksAt && l.status !== 'dnc' && queueApproved(dq, rules, l, 'thanks', rp)) { l.thanksAt = now; out.draft = 'thanks'; }
-  else if (ns === 'recontact' && before !== 'recontact' && l.recontactAt && kind !== 'dq' && queueApproved(dq, rules, l, 'later_ack', rp, { date: fmtDate(l.recontactAt, isLV(l)) })) { l.laterAckAt = now; out.draft = 'later_ack'; }
+  else if (ns === 'recontact' && before !== 'recontact' && l.recontactAt && kind !== 'dq' && !(kind === 'objection' && r.yesDraft) && queueApproved(dq, rules, l, 'later_ack', rp, { date: fmtDate(l.recontactAt, isLV(l)) })) { l.laterAckAt = now; out.draft = 'later_ack'; }
   if (ns === 'qualified' && !l.briefAckAt && queueApproved(dq, rules, l, 'brief_ack', rp)) { l.briefAckAt = now; out.draft = 'brief_ack'; }
 
   // ----- the "no" question: once, only for a plain no without a reason, never for dnc -----
@@ -241,7 +241,7 @@ export function applyReply(l, a, ctx) {
     l.objections[l.objections.length - 1].next = kind;            // what happened after the last objection = the result we learn from
   if (kind === 'objection' && before !== 'dnc') {
     const ob = r.objection && typeof r.objection === 'object' ? r.objection : {};
-    const code = (x) => (x && /^(PRICE|CHEAPER|TASTE|THINK|TIMING|TRUST|HAVE_DESIGNER|NOT_DECIDER|MORE_INFO|UNCLEAR|NEW:[^\n]{1,40})$/.test(String(x)) ? String(x) : null);
+    const code = (x) => (x && /^(PRICE|CHEAPER|TASTE|THINK|TIMING|TRUST|HAVE_DESIGNER|KEEP_CURRENT|NOT_DECIDER|MORE_INFO|UNCLEAR|NEW:[^\n]{1,40})$/.test(String(x)) ? String(x) : null);
     const main = code(ob.main) || 'UNCLEAR', second = code(ob.second);
     if (!Array.isArray(l.objections)) l.objections = [];
     l.objections.push({ at: now, main, second, how: ob.how || '', step: before, quote: String(r.quote || '').slice(0, 300) });

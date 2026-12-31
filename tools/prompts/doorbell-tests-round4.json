@@ -1,0 +1,114 @@
+[
+ {
+  "name": "RE-CHECK – Tired beekeeper, writes without diacritics",
+  "lead": {
+   "company": "Kalnmuižas Bites",
+   "firstName": "Aivars",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Divas etiķetes idejas jūsu medum",
+  "reply": "Labdien\n\nman medus sogad beidzies jau oktobri. etiketes vel 2 rulli stav skuni, kamer tos neizlietosu neko jaunu netaisisu. bus kadi 3 gadi\n\nAivars"
+ },
+ {
+  "name": "RE-CHECK – yes, no facts known (no shelf words)",
+  "lead": {
+   "company": "Dzirnavu Maize",
+   "firstName": "Māris",
+   "campaign": "LV food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: etiķetes",
+  "reply": "Labdien! Jā, interesē. Ko jums vajag no manis?\n\nMāris"
+ },
+ {
+  "name": "RE-CHECK – no after a yes",
+  "lead": {
+   "company": "Northfield Honey",
+   "firstName": "Jo",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "brief_sent",
+   "lane": 1,
+   "angle": 1,
+   "briefLinks": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: labels",
+  "reply": "Thanks but not interested after all.\n\nJo"
+ },
+ {
+  "name": "GENERIC CHECK – timing with their event",
+  "lead": {
+   "company": "Kalna Sidrs",
+   "firstName": "Edgars",
+   "campaign": "LV dzērieni",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: ābolu sidrs 330 ml un 750 ml | Kas pērk un kur: savā sidra darītavā un Līgo tirgū | Pamanīt: vietējs, no Kalna dārza"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Otrais labs. Bet tagad ziema, sidru sākam pildīt tikai maijā, tad arī domāsim.\n\nEdgars"
+ },
+ {
+  "name": "GENERIC CHECK – trust with their own story",
+  "lead": {
+   "company": "Wildmoor Skincare",
+   "firstName": "Nina",
+   "campaign": "Cosmetics",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1,
+   "niche": "Cosmetics",
+   "facts": "Product: rosehip face oil 30 ml | Where: our website and two spas in Bath | Notice first: calm, clinical, trustworthy"
+  },
+  "subject": "Re: concepts",
+  "reply": "I like A. But our last designer delivered files the printer couldn't use and we lost the spa order. How do I know that won't happen again?\n\nNina"
+ },
+ {
+  "name": "KEEP CURRENT – happy with label, but going into a new chain",
+  "lead": {
+   "company": "Bērzu Sula",
+   "firstName": "Ilona",
+   "campaign": "LV dzērieni",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: bērzu sula 1 l | Kas pērk un kur: tirdziņos, no aprīļa arī Rimi | Pamanīt: tīrs, dabisks, premium"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Paldies, bet mums patīk mūsu pašreizējā etiķete, pircēji to atpazīst. Laikam paliksim pie vecās.\n\nIlona"
+ },
+ {
+  "name": "KEEP CURRENT – friend made it, no other facts",
+  "lead": {
+   "company": "Cosy Crumb Bakery",
+   "firstName": "Ellie",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: concepts",
+  "reply": "These are lovely but my friend designed our label and I'd feel bad changing it. Thanks though!\n\nEllie"
+ }
+]
