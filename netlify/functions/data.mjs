@@ -669,7 +669,10 @@ export default async (req) => {
     const [lds, st] = await Promise.all([readJSON('leads', []), readJSON('settings', {})]);
     const keep = ['id', 'email', 'company', 'firstName', 'campaign', 'country', 'status', 'reason', 'lastReplyId', 'repliedAfter', 'noQuestionAt', 'briefLinks', 'conceptLinks', 'lane'];
     const rr = st.replyRules || {};
-    return json({ today: today(), leads: lds.filter((x) => x.email).map((x) => Object.fromEntries(keep.filter((k) => x[k] != null).map((k) => [k, Array.isArray(x[k]) ? x[k].length : x[k]]))),
+    // 31 Dec: the angle the lead's emails used (same rule as the panel: batch angle, else the batch half's angle, else the top angle)
+    const angOf = (k) => { const n = +k; return n > 4 ? n % 10 : n; };
+    const angleOf = (x) => { const a = Number(x.batchAngle) || angOf(x.batchHalf) || Number(x.angle) || 0; return a >= 1 && a <= 4 ? a : null; };
+    return json({ today: today(), leads: lds.filter((x) => x.email).map((x) => { const o = Object.fromEntries(keep.filter((k) => x[k] != null).map((k) => [k, Array.isArray(x[k]) ? x[k].length : x[k]])); const a = angleOf(x); if (a) o.angle = a; return o; }),
       rules: { model: rr.model || 'claude-sonnet-5-5', classifier: rr.classifier || '', enabled: rr.enabled !== false } });
   }
 
