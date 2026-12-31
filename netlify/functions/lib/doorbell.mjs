@@ -120,9 +120,11 @@ export function checkYesDraft(text, lead, opts = {}) {   // opts.firstYes: the a
   const gapsText = s;   // the [Rihards: …] notes are questions for Rihards, not text for the lead – the word and price checks skip them
   const body = s.replace(/\[Rihards:[^\]]*\]/g, ' ');
   if (/best regards|ar cieņu|reply ["“„]?stop|atbildiet ["“„]?stop/i.test(body)) return { ok: false, why: 'wrote its own sign-off or footer' };
-  for (const m of body.matchAll(/(?:€|eur)\s*(\d[\d\s.,]{0,6}\d|\d)|(\d[\d\s.,]{0,6}\d|\d)\s*(?:€|eur)/gi)) {
-    const n = Number(String(m[1] || m[2]).replace(/[\s.,]/g, ''));
-    if (!PRICES.has(n)) return { ok: false, why: 'price ' + n + ' € is not in the price list' };
+  // 31 Dec: a number is digits with optional thousand groups („1 090”) – „€300, 1 direction” is 300, not 3001
+  const okPrice = (n) => PRICES.has(n) || [300, 450, 750].some((b) => n > b && (n - b) % 60 === 0 && (n - b) / 60 <= 40);   // + a smaller start's total: one label + later products at 60 €
+  for (const m of body.matchAll(/(?:€|eur)\s*(\d{1,3}(?:[ \u00a0.]\d{3})+|\d+)|(\d{1,3}(?:[ \u00a0.]\d{3})+|\d+)\s*(?:€|eur)/gi)) {
+    const n = Number(String(m[1] || m[2]).replace(/[\s.]/g, ''));
+    if (!okPrice(n)) return { ok: false, why: 'price ' + n + ' € is not in the price list' };
   }
   for (const m of body.matchAll(/(\d+)\s*%/g)) if (!PCTS.has(Number(m[1]))) return { ok: false, why: m[1] + ' % is not an approved number' };
   for (const sent of body.split(/(?<=[.!?])\s+/)) if (/discount|atlaid/i.test(sent) && !/10\s*%/.test(sent)) return { ok: false, why: 'mentions a discount' };

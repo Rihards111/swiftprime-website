@@ -174,3 +174,11 @@ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 
   const r9 = run(lead({ status: 'concept_sent' }), { kind: 'objection', objection: { main: 'KEEP_CURRENT' }, yesDraft: 'Hi Anna,\n\nThat makes sense. Will it stand out as well in the new shop?\n\nRihards' });
   ok('KEEP_CURRENT is a known objection code', r9.dq.length === 1 && /KEEP_CURRENT/.test(r9.out.notify[1]));
 }
+
+// 31 Dec: price check reads „€300, 1 direction” as 300 and allows a smaller start's total (450 + 8 × 60 = 930)
+{
+  ok('„€300, 1 direction” is read as 300', checkYesDraft('Hi Ashley,\n\nStarts, €300, 1 direction and 1 revision round.\n\nRihards', lead()).ok === true);
+  ok('a smaller-start total (€930) passes', checkYesDraft('Hi Gwen,\n\nStandarts for one plus 8 more comes to €930, while all 9 as one line is €690.\n\nRihards', lead()).ok === true);
+  ok('a made-up price (€333) is still refused', checkYesDraft('Hi Gwen,\n\nIt would be €333 for you.\n\nRihards', lead()).ok === false);
+  ok('„1 090 €” still reads as 1090', checkYesDraft('Labdien, Anna!\n\nPremium 1 090 €.\n\nRihards', lead()).ok === true);
+}
