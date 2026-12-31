@@ -114,25 +114,27 @@ const IMG = /\[\[img:([a-z0-9-]+)\]\]/g;
 export function checkYesDraft(text, lead, opts = {}) {   // opts.firstYes: the answer to their first yes (31 Dec: only then are both before/after images required)
   const s = String(text || '').replace(/\r/g, '').trim();
   if (s.length < 40) return { ok: false, why: 'empty or too short' };
-  if (s.length > 1500) return { ok: false, why: 'too long' };
+  if (s.length > 2200) return { ok: false, why: 'too long' };   // 31 Dec: the Step 4 template alone is ~1 450 characters in Latvian
   const lines = s.split('\n');
   if (lines[lines.length - 1].trim() !== 'Rihards') return { ok: false, why: 'does not end with "Rihards"' };
-  if (/best regards|ar cieņu|reply ["“„]?stop|atbildiet ["“„]?stop/i.test(s)) return { ok: false, why: 'wrote its own sign-off or footer' };
-  for (const m of s.matchAll(/(?:€|eur)\s*(\d[\d\s.,]{0,6}\d|\d)|(\d[\d\s.,]{0,6}\d|\d)\s*(?:€|eur)/gi)) {
+  const gapsText = s;   // the [Rihards: …] notes are questions for Rihards, not text for the lead – the word and price checks skip them
+  const body = s.replace(/\[Rihards:[^\]]*\]/g, ' ');
+  if (/best regards|ar cieņu|reply ["“„]?stop|atbildiet ["“„]?stop/i.test(body)) return { ok: false, why: 'wrote its own sign-off or footer' };
+  for (const m of body.matchAll(/(?:€|eur)\s*(\d[\d\s.,]{0,6}\d|\d)|(\d[\d\s.,]{0,6}\d|\d)\s*(?:€|eur)/gi)) {
     const n = Number(String(m[1] || m[2]).replace(/[\s.,]/g, ''));
     if (!PRICES.has(n)) return { ok: false, why: 'price ' + n + ' € is not in the price list' };
   }
-  for (const m of s.matchAll(/(\d+)\s*%/g)) if (!PCTS.has(Number(m[1]))) return { ok: false, why: m[1] + ' % is not an approved number' };
-  for (const sent of s.split(/(?<=[.!?])\s+/)) if (/discount|atlaid/i.test(sent) && !/10\s*%/.test(sent)) return { ok: false, why: 'mentions a discount' };
-  if (/\bfree\b|bez ?maksas/i.test(s)) return { ok: false, why: 'says "free"' };
-  for (const m of s.matchAll(/https?:\/\/[^\s)]+/gi)) if (!/swiftprimedesign\.com/i.test(m[0])) return { ok: false, why: 'a link that is not ours' };
+  for (const m of body.matchAll(/(\d+)\s*%/g)) if (!PCTS.has(Number(m[1]))) return { ok: false, why: m[1] + ' % is not an approved number' };
+  for (const sent of body.split(/(?<=[.!?])\s+/)) if (/discount|atlaid/i.test(sent) && !/10\s*%/.test(sent)) return { ok: false, why: 'mentions a discount' };
+  if (/\bfree\b|bez ?maksas/i.test(body)) return { ok: false, why: 'says "free"' };
+  for (const m of body.matchAll(/https?:\/\/[^\s)]+/gi)) if (!/swiftprimedesign\.com/i.test(m[0])) return { ok: false, why: 'a link that is not ours' };
   const imgs = [...s.matchAll(IMG)].map((m) => m[1]);
   for (const n of imgs) if (!EXAMPLE_IMAGES.includes(n)) return { ok: false, why: 'image ' + n + ' is not approved' };
   if (new Set(imgs).size !== imgs.length) return { ok: false, why: 'the same image twice' };
   const ba = lead && Number(lead.lane) === 3;                  // the lead's first emails promised before/after examples
   if (ba && (opts.firstYes || imgs.length) && imgs.length !== EXAMPLE_IMAGES.length) return { ok: false, why: 'before/after lead: both example images must be in the draft' };
   if (!ba && lead && imgs.length && Number(lead.lane) !== 4) return { ok: false, why: 'images only for before/after or concept-piece leads' };
-  const gaps = [...s.matchAll(/\[Rihards:\s*([^\]]+)\]/g)].map((m) => m[1].trim());
+  const gaps = [...gapsText.matchAll(/\[Rihards:\s*([^\]]+)\]/g)].map((m) => m[1].trim());
   return { ok: true, gaps };
 }
 

@@ -147,3 +147,11 @@ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 
   const r5 = run(lead({ status: 'contacted' }), { kind: 'pick', yesDraft: s4 });
   ok('pick: ignored before concepts', !r5.dq.some((x) => x.kind === 'step4'));
 }
+
+// 31 Dec: [Rihards: …] gaps are skipped by the word checks; long Step 4 drafts pass
+{
+  const lv = lead({ status: 'concept_sent', country: 'LV' });
+  ok('gap text with "free" does not block the draft', checkYesDraft('Labdien, Elīna!\n\nPrieks, ka patīk 1. variants! [Rihards: can a watermark-free PDF go out before payment?]\n\nRihards', lv).ok === true);
+  ok('"free" in the lead text still blocks', checkYesDraft('Hi Anna,\n\nThe concepts are free of charge, of course.\n\nRihards', lead()).ok === false);
+  ok('a 2 000-character Step 4 draft passes the length check', checkYesDraft('Labdien, Mārtiņ!\n\n' + 'Etiķetes pabeigšana ir vairāk nekā vizuālais koncepts. '.repeat(34) + '\n\nRihards', lv).ok === true);
+}
