@@ -44,5 +44,39 @@
   },
   "subject": "Re: labels",
   "reply": "Thanks but not interested after all.\n\nJo"
+ },
+ {
+  "name": "GENERIC CHECK – timing with their event",
+  "lead": {
+   "company": "Kalna Sidrs",
+   "firstName": "Edgars",
+   "campaign": "LV dzērieni",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: ābolu sidrs 330 ml un 750 ml | Kas pērk un kur: savā sidra darītavā un Līgo tirgū | Pamanīt: vietējs, no Kalna dārza"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Otrais labs. Bet tagad ziema, sidru sākam pildīt tikai maijā, tad arī domāsim.\n\nEdgars"
+ },
+ {
+  "name": "GENERIC CHECK – trust with their own story",
+  "lead": {
+   "company": "Wildmoor Skincare",
+   "firstName": "Nina",
+   "campaign": "Cosmetics",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1,
+   "niche": "Cosmetics",
+   "facts": "Product: rosehip face oil 30 ml | Where: our website and two spas in Bath | Notice first: calm, clinical, trustworthy"
+  },
+  "subject": "Re: concepts",
+  "reply": "I like A. But our last designer delivered files the printer couldn't use and we lost the spa order. How do I know that won't happen again?\n\nNina"
  }
 ]
