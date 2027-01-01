@@ -82,5 +82,35 @@
   },
   "subject": "Re: who designs your labels?",
   "reply": "No thanks.\n\nMegan"
+ },
+ {
+  "name": "PRICE – yes + how much (first email)",
+  "lead": {
+   "company": "Marsh & Ember Hot Sauce",
+   "firstName": "Callum",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1
+  },
+  "subject": "Re: your sauce labels",
+  "reply": "Hi mate, yeah go on then. How much do you charge tho? Ballpark is fine\n\nCal"
+ },
+ {
+  "name": "PRICE – asks per flavour after concepts",
+  "lead": {
+   "company": "Oat Mischief",
+   "firstName": "Hattie",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 2,
+   "angle": 1,
+   "conceptLinks": 1,
+   "facts": "Product: granola bags 400 g, 5 flavours, same bag | Where: farm shops, listing meeting with a farm shop chain end of January"
+  },
+  "subject": "Re: Your two concepts",
+  "reply": "Like B. Is the €300 per flavour or per design? We have five flavours but it's basically the same bag.\n\nHx"
  }
 ]
