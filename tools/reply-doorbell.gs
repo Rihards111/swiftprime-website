@@ -92,38 +92,44 @@ function coldIndex_(email, replyThreadId) {
   return 0;   // unknown → the panel uses the lead's status
 }
 
-function classify_(data, lead, msg) {
+function classify_(data, lead, msg) {   // updated 1 Jan 2027: offer, angle, facts; room to think (4000); one retry on a broken answer
   var model = key_('MODEL') || data.rules.model || 'claude-sonnet-5-5';
   var input = {
     today: data.today,
     lead: { company: lead.company || '', firstName: lead.firstName || '', campaign: lead.campaign || '', country: lead.country || '',
             status: lead.status, reason: lead.reason || null, noQuestionAt: !!lead.noQuestionAt,
             briefLinks: lead.briefLinks || 0, conceptLinks: lead.conceptLinks || 0,
-            lane: lead.lane || null, angle: lead.angle || null, niche: lead.niche || null, facts: lead.facts || null },   // 31 Dec: the offer and the angle the lead's emails used
+            lane: lead.lane || null, angle: lead.angle || null, niche: lead.niche || null, facts: lead.facts || null },
     subject: msg.getSubject(),
     reply: String(msg.getPlainBody() || '').slice(0, 6000)
   };
-  var body = { model: model, max_tokens: 1000, system: data.rules.classifier,
+  var body = { model: model, max_tokens: 4000, system: data.rules.classifier,
                messages: [{ role: 'user', content: JSON.stringify(input) }] };
-  var r, code;
-  for (var attempt = 0; attempt < 3; attempt++) {
-    r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { 'x-api-key': key_('CLAUDE_API_KEY'), 'anthropic-version': '2023-06-01' },
-      payload: JSON.stringify(body)
-    });
-    code = r.getResponseCode();
-    if (code === 200) break;
-    if (code !== 429 && code !== 529 && code < 500) break;
-    Utilities.sleep(4000 * (attempt + 1));
+  var lastErr = '';
+  for (var round = 0; round < 2; round++) {   // a second try if Claude's answer is cut off or not valid JSON
+    var r, code;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-api-key': key_('CLAUDE_API_KEY'), 'anthropic-version': '2023-06-01' },
+        payload: JSON.stringify(body)
+      });
+      code = r.getResponseCode();
+      if (code === 200) break;
+      if (code !== 429 && code !== 529 && code < 500) break;
+      Utilities.sleep(4000 * (attempt + 1));
+    }
+    if (code !== 200) throw new Error('Claude API ' + code + ': ' + r.getContentText().slice(0, 150));
+    var text = (JSON.parse(r.getContentText()).content || []).map(function (c) { return c.text || ''; }).join('');
+    var a = text.indexOf('{'), b = text.lastIndexOf('}');
+    try {
+      if (a < 0 || b < a) throw new Error('Claude gave no JSON');
+      var out = JSON.parse(text.slice(a, b + 1));
+      if (!out.kind) throw new Error('Claude JSON without kind');
+      return out;
+    } catch (e) { lastErr = e.message; Utilities.sleep(2000); }
   }
-  if (code !== 200) throw new Error('Claude API ' + code + ': ' + r.getContentText().slice(0, 150));
-  var text = (JSON.parse(r.getContentText()).content || []).map(function (c) { return c.text || ''; }).join('');
-  var a = text.indexOf('{'), b = text.lastIndexOf('}');
-  if (a < 0 || b < a) throw new Error('Claude gave no JSON');
-  var out = JSON.parse(text.slice(a, b + 1));
-  if (!out.kind) throw new Error('Claude JSON without kind');
-  return out;
+  throw new Error(lastErr || 'Claude gave no JSON');
 }
 
 // The main address first; if Google can't reach it, the backup Netlify address (same panel).
