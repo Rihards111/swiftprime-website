@@ -1,37 +1,48 @@
 [
  {
-  "name": "GAP – lane 4 concept piece, plain yes",
+  "name": "EARLY – what's the catch, free website story",
   "lead": {
-   "company": "Hillside Salsa Co",
-   "firstName": "Dana",
+   "company": "Ogu Virtuve",
+   "firstName": "Inese",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 2
+  },
+  "subject": "Re: 2 bezmaksas etiķešu koncepti",
+  "reply": "Labdien, Rihard!\n\nUn kur tad ir āķis? Par velti jau neviens neko netaisa. Man pagājušajā gadā viens tāds pats piedāvāja „bezmaksas” mājaslapu un pēc tam atsūtīja rēķinu par 180 eiro.\n\nJa es pasaku jā un man nepatīk, tad kas? Man kaut kas jāparaksta? Un kur jūs vispār ņēmāt manu e-pastu, mājaslapas man nav.\n\nInese"
+ },
+ {
+  "name": "EARLY – who is this, are you in the US",
+  "lead": {
+   "company": "Copper Creek Pickle Co.",
+   "firstName": "Dale",
    "campaign": "Specialty food",
    "country": "US",
    "status": "contacted",
-   "lane": 4,
+   "lane": 3,
    "angle": 1
   },
-  "subject": "Re: a label idea for your salsa",
-  "reply": "Sure, I'd like to see it.\n\nDana"
+  "subject": "Re: before / after for your jars",
+  "reply": "Who is this? How did you get my email. Are you in the US?\n\nDale"
  },
  {
-  "name": "GAP – asks 'why should we choose you?' after concepts",
+  "name": "EARLY – template / AI callout",
   "lead": {
-   "company": "North Fen Teas",
-   "firstName": "Hannah",
+   "company": "Gob Fire Sauce Co",
+   "firstName": "Dan",
    "campaign": "Specialty food",
    "country": "UK",
-   "status": "concept_sent",
-   "lane": 1,
-   "angle": 2,
-   "conceptLinks": 1,
-   "niche": "Specialty food",
-   "facts": "Product: loose-leaf tea tins 100 g | Where: our web shop and 3 delis in Norwich | Notice first: calm, premium, English countryside"
+   "status": "contacted",
+   "lane": 3,
+   "angle": 1
   },
-  "subject": "Re: concepts",
-  "reply": "They're nice. But honestly, there are hundreds of designers out there – why should we choose you?\n\nHannah"
+  "subject": "Re: before and after",
+  "reply": "Mate this is the fourth one of these this week. Same email, different name at the bottom. “I came across your brand and loved it” did you though? Which sauce is your favourite?\n\nTo be fair the after on the coffee bag is decent. Did you actually do that or is it AI?\n\nDan"
  },
  {
-  "name": "GAP – asks 'why you?' at the first email",
+  "name": "EARLY – why you (LV)",
   "lead": {
    "company": "Rīgas Garšvielas",
    "firstName": "Oskars",
@@ -43,5 +54,33 @@
   },
   "subject": "Re: etiķetes",
   "reply": "Labdien. Kāpēc man vajadzētu strādāt tieši ar Jums, nevis ar kādu citu dizaineri?\n\nOskars"
+ },
+ {
+  "name": "EARLY – price first, no yes",
+  "lead": {
+   "company": "Kraukšķis",
+   "firstName": "Sergejs",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1
+  },
+  "subject": "Re: Kā izcelties veikala plauktā",
+  "reply": "Labdien. Cik maksā? Man vajag 6 veidi grauzdiņi, paka 100 gr un 250 gr. Ja dārgi tad nevajag, man viens puisis taisa par 40 eiro gabalā un normāli.\n\nSergejs"
+ },
+ {
+  "name": "EARLY – plain no stays a no",
+  "lead": {
+   "company": "Prairie Thistle Skincare",
+   "firstName": "Megan",
+   "campaign": "Cosmetics",
+   "country": "US",
+   "status": "contacted",
+   "lane": 5,
+   "angle": 2
+  },
+  "subject": "Re: who designs your labels?",
+  "reply": "No thanks.\n\nMegan"
  }
 ]
