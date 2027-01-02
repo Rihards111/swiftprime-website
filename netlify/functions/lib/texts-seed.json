@@ -82,5 +82,11 @@
   "en": "Hi {{firstName}},\n\nThank you – I've got your brief. You'll have 2 concepts within 48 hours.",
   "lv": "Labdien, {{firstName}}!\n\nPaldies – brīfu saņēmu. 48 stundu laikā saņemsiet 2 koncepcijas.",
   "note": "Used by the reply doorbell."
+ },
+ "offer_question": {
+  "label": "Offer: the closing question (invites a doubt)",
+  "en": "Is there anything in this offer that doesn't fit you yet?",
+  "lv": "Vai šajā piedāvājumā ir kas, kas Jums vēl neder?",
+  "note": "Approved by Rihards 2 Jan 2027. The only question in the offer email."
  }
 }
