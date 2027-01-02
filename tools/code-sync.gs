@@ -23,18 +23,26 @@ function syncNow() {
   while (it.hasNext()) {
     var f = it.next();
     if (!/^swiftprime/i.test(f.getName())) continue;
+    var files = null, why = '';
+    // 1) Apps Script API (needs the "Google Apps Script API" user setting)
     var r = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + f.getId() + '/content', {
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
     });
-    if (r.getResponseCode() !== 200) {
-      var msg = r.getContentText().slice(0, 200);
-      if (/has not been used|is disabled|SERVICE_DISABLED|User has not enabled/i.test(msg)) throw new Error('Turn on "Google Apps Script API" at https://script.google.com/home/usersettings, wait 2 minutes, then Run again.');
-      projects.push({ name: f.getName(), id: f.getId(), error: r.getResponseCode() + ' ' + msg });
-      continue;
+    if (r.getResponseCode() === 200) {
+      files = (JSON.parse(r.getContentText()).files || []).map(function (x) { return { name: x.name, type: x.type, source: String(x.source || '').slice(0, 200000) }; });
+    } else {
+      why = 'script API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 160);
+      // 2) fallback: Drive export of the script project (works without that setting)
+      var d = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + f.getId() + '/export?mimeType=' + encodeURIComponent('application/vnd.google-apps.script+json'), {
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+      });
+      if (d.getResponseCode() === 200) {
+        files = (JSON.parse(d.getContentText()).files || []).map(function (x) { return { name: x.name, type: x.type, source: String(x.source || '').slice(0, 200000) }; });
+      } else {
+        why += ' | drive export ' + d.getResponseCode() + ': ' + d.getContentText().slice(0, 160);
+      }
     }
-    var files = (JSON.parse(r.getContentText()).files || []).map(function (x) {
-      return { name: x.name, type: x.type, source: String(x.source || '').slice(0, 200000) };
-    });
+    if (!files) { console.log(f.getName() + ' could not be read – ' + why); projects.push({ name: f.getName(), id: f.getId(), error: why }); continue; }
     projects.push({ name: f.getName(), id: f.getId(), updated: f.getLastUpdated().toISOString(), files: files });
   }
   var res = panelPost_([
