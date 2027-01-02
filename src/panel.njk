@@ -94,6 +94,16 @@ permalink: /panel/index.html
       <div class="head"><h2>Texts &amp; prices</h2><span class="mono muted">The one copy – every worker and the doorbell read it</span></div>
       <p class="s muted">Change a text here and every worker uses it from its next run. {% raw %}{{firstName}}, {{briefLink}}, {{conceptLink}}, {{firstOffer}}{% endraw %} are filled in per lead – keep them.</p>
       <div id="texts-list" class="list"></div>
+      <details style="margin-top:10px"><summary><b>+ Add a new text or price</b> <span class="s muted">(private – stays in the panel, never on the public website or GitHub)</span></summary>
+        <form id="text-add" autocomplete="off">
+          <label class="s">Key (a–z, 0–9, _), e.g. packages<input name="key" required pattern="[a-z0-9_]{2,40}" style="width:100%"></label>
+          <label class="s">Name<input name="label" required maxlength="120" style="width:100%"></label>
+          <label class="s">EN<textarea name="en" rows="5" style="width:100%"></textarea></label>
+          <label class="s">LV<textarea name="lv" rows="5" style="width:100%"></textarea></label>
+          <label class="s">Note<input name="note" maxlength="500" style="width:100%"></label>
+          <button class="btn small" type="submit" style="margin-top:8px">Add</button>
+        </form>
+      </details>
     </section>
 
     <section id="batches" class="card">

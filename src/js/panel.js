@@ -894,6 +894,14 @@
     act([{ type: 'textSave', key: k, en: en ? en.value : undefined, lv: lv ? lv.value : undefined }], 'Saved – every worker uses it from its next run');
   });
 
+  $('#text-add').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    if (!f.en.value.trim() && !f.lv.value.trim()) { toast('Write the EN or LV text first'); return; }
+    act([{ type: 'textSave', key: f.key.value.trim(), label: f.label.value.trim(), en: f.en.value, lv: f.lv.value, note: f.note.value }], 'Added – every worker can read it now');
+    f.reset();
+  });
+
   // ---------- export to Warmerly ----------
   function exportGroup(l) {
     var c = String(l.campaign || 'Other').replace(/\s*\(not in Warmerly yet\)\s*/i, '').trim();
