@@ -37,3 +37,20 @@ test('Rihards approves / rejects his cards; summary lists waiting', () => {
   assert.equal(c.status, 'rejected'); assert.equal(boardSummary(b).waiting.length, 0);
   assert.ok(boardSummary(b).workers.find((w) => w.name === 'Website worker').lastActivity);
 });
+import { workerRun, workerStats, costOf } from '../../netlify/functions/lib/board.mjs';
+test('doorbell cost from real token counts; stats per worker', () => {
+  assert.equal(costOf({ input_tokens: 10000, output_tokens: 2000 }), 0.04);
+  const runs = []; const now = new Date().toISOString();
+  workerRun(runs, { name: 'Reply worker', usage: { input_tokens: 10000, output_tokens: 2000 } }, now);
+  workerRun(runs, { name: 'Image worker', costUsd: 0.12, ok: false }, now);
+  workerRun(runs, { name: 'Lead worker', ms: 60000 }, now);
+  assert.throws(() => workerRun(runs, { name: 'Nobody' }, now));
+  const st = workerStats(runs);
+  assert.equal(st['Reply worker'].usdMonth, 0.04); assert.equal(st['Image worker'].lastOk, false); assert.equal(st['Lead worker'].runs30, 1);
+});
+test('switched-off worker sees off on its board read', () => {
+  assert.equal(boardFor([], 'Lead worker', { 'Lead worker': 't' }).off, true);
+  assert.equal(boardFor([], 'Lead worker', {}).off, false);
+  const s = boardSummary([], [], { 'Stats worker': 't' });
+  assert.equal(s.workers.find((w) => w.name === 'Stats worker').off, true);
+});

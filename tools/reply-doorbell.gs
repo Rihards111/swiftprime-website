@@ -64,11 +64,13 @@ function checkReplies() {
           at: msg.getDate().toISOString(),
           coldIndex: lead.repliedAfter ? 0 : coldIndex_(email, thread.getId())
         };
+        USAGE_ = { input_tokens: 0, output_tokens: 0 };   // 2 Jan 2027: real token counts → cost per worker in the panel
         var result = classify_(data, lead, msg);
-        var res = panelPost_([{ type: 'replyApply', id: lead.id, reply: reply, result: result }]);
+        var res = panelPost_([{ type: 'replyApply', id: lead.id, reply: reply, result: result, usage: USAGE_ }]);
         if (res.error || (res.push && res.push.error)) throw new Error('panel: ' + (res.error || res.push.error));
       } catch (e) {
         try { panelPost_([{ type: 'releaseReply', messageId: mid, error: String(e.message || e), company: lead.company || email }]); } catch (e2) {}
+        try { if (USAGE_ && USAGE_.input_tokens) panelPost_([{ type: 'workerRun', name: 'Reply worker', ok: false, usage: USAGE_, note: 'failed: ' + String(e.message || e).slice(0, 120) }]); } catch (e3) {}
         console.error('Reply from ' + email + ' failed: ' + (e.message || e));
       }
     }
@@ -92,6 +94,7 @@ function coldIndex_(email, replyThreadId) {
   return 0;   // unknown → the panel uses the lead's status
 }
 
+var USAGE_ = null;   // tokens used for the reply being handled (input + output, all tries)
 function classify_(data, lead, msg) {   // updated 1 Jan 2027: offer, angle, facts; room to think (4000); one retry on a broken answer
   var model = key_('MODEL') || data.rules.model || 'claude-sonnet-5-5';
   var input = {
@@ -120,7 +123,9 @@ function classify_(data, lead, msg) {   // updated 1 Jan 2027: offer, angle, fac
       Utilities.sleep(4000 * (attempt + 1));
     }
     if (code !== 200) throw new Error('Claude API ' + code + ': ' + r.getContentText().slice(0, 150));
-    var text = (JSON.parse(r.getContentText()).content || []).map(function (c) { return c.text || ''; }).join('');
+    var resp = JSON.parse(r.getContentText());
+    if (USAGE_ && resp.usage) { USAGE_.input_tokens += resp.usage.input_tokens || 0; USAGE_.output_tokens += resp.usage.output_tokens || 0; }
+    var text = (resp.content || []).map(function (c) { return c.text || ''; }).join('');
     var a = text.indexOf('{'), b = text.lastIndexOf('}');
     try {
       if (a < 0 || b < a) throw new Error('Claude gave no JSON');

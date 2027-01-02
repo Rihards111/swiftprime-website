@@ -85,21 +85,52 @@ export function boardAct(board, a, who, now = new Date().toISOString(), uid = ()
 }
 
 // Open cards for one owner (what a worker reads when it runs), and answers waiting for an asker.
-export function boardFor(board, name) {
+export function boardFor(board, name, off = {}) {
   return {
+    off: !!off[name],   // switched off in the panel → the worker stops at the start of its run
     toAnswer: board.filter((c) => c.to === name && c.status === 'open'),
     answered: board.filter((c) => c.from === name && (c.status === 'answered' || c.status === 'rejected') && !c.closedAt)
   };
 }
 
+// ---- on/off + what each worker uses (2 Jan 2027) ----
+// Reply worker: cost from the Claude API token counts the doorbell sends (Sonnet 5.5: $2 in / $10 out per million).
+export const PRICE = { in: 2 / 1e6, out: 10 / 1e6 };
+export const costOf = (u) => u ? Math.round(((Number(u.input_tokens) || 0) * PRICE.in + (Number(u.output_tokens) || 0) * PRICE.out) * 1e5) / 1e5 : 0;
+export function workerRun(runs, a, now = new Date().toISOString()) {
+  const name = s(a.name, 40);
+  if (!WORKERS.some((w) => w.name === name)) throw new Error('workerRun: unknown worker ' + name);
+  const r = { at: now, name, ok: a.ok !== false };
+  if (a.ms != null) r.ms = Math.max(0, Math.round(Number(a.ms) || 0));
+  const c = a.usage ? costOf(a.usage) : Number(a.costUsd) || 0;
+  if (c) r.usd = c;
+  if (a.note) r.note = s(a.note, 300);
+  runs.unshift(r);
+  if (runs.length > 3000) runs.length = 3000;
+  return r;
+}
+export function workerStats(runs, nowMs = Date.now()) {
+  const out = {};
+  for (const r of runs) {
+    const o = out[r.name] = out[r.name] || { runs30: 0, usd30: 0, usdMonth: 0, lastRun: null, lastOk: null };
+    const t = new Date(r.at).getTime();
+    if (!o.lastRun) { o.lastRun = r.at; o.lastOk = r.ok; }
+    if (nowMs - t < 30 * 864e5) { o.runs30++; o.usd30 += r.usd || 0; }
+    if (r.at.slice(0, 7) === new Date(nowMs).toISOString().slice(0, 7)) o.usdMonth += r.usd || 0;
+  }
+  for (const o of Object.values(out)) { o.usd30 = Math.round(o.usd30 * 100) / 100; o.usdMonth = Math.round(o.usdMonth * 100) / 100; }
+  return out;
+}
+
 // Panel view: waiting for Rihards, open between workers, last activity per worker.
-export function boardSummary(board) {
+export function boardSummary(board, runs = [], off = {}) {
+  const st = workerStats(runs);
   const last = {};
   for (const c of board) for (const n of [c.from, c.to, c.answeredBy]) if (n && !last[n]) last[n] = c.answeredAt || c.at;
   return {
     waiting: board.filter((c) => c.to === 'Rihards' && c.status === 'open'),
     open: board.filter((c) => c.to !== 'Rihards' && c.status === 'open'),
     recent: board.filter((c) => c.status !== 'open').slice(0, 20),
-    workers: WORKERS.map((w) => ({ ...w, lastActivity: last[w.name] || null }))
+    workers: WORKERS.map((w) => ({ ...w, lastActivity: last[w.name] || null, off: !!off[w.name], ...(st[w.name] || { runs30: 0, usd30: 0, usdMonth: 0, lastRun: null, lastOk: null }) }))
   };
 }

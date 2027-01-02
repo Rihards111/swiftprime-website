@@ -29,7 +29,7 @@ import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
 import { pvdStatus, markTried, refreshPvd, savePvdZip, pvdSummary } from './lib/pvd.mjs';
-import { boardAct, boardFor, boardSummary } from './lib/board.mjs';
+import { boardAct, boardFor, boardSummary, workerRun, WORKERS } from './lib/board.mjs';
 import { claimReply, releaseReply, applyReply, markDone, imageNameOk, bodyFromText } from './lib/doorbell.mjs';
 import { getStore } from '@netlify/blobs';
 import { hourly, emergencyPause, emergencyResume, snapshot, problems, pipeline, wm as wmApi, CAMPAIGNS as WM_CAMPS, ntfy, handleBounce, holidays, addAlert } from './lib/warmerly.mjs';
@@ -176,7 +176,7 @@ async function applyActions(actions, who) {
   const leadsBefore = snapshotLeads(leads);          // 7 Dec: save only this request's changes (lost-update fix)
   const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
   let pvdTried = null;
-  let board = null; boardCards = [];
+  let board = null, wruns = null; boardCards = [];
   let fi = null, changelog = null, settings = null, health = null, warmerly = null, ig = null, runs = null, links = null, dq = null; pushResult = null; notifyQueue = []; const doneClaims = [];
   for (const a of actions) {
     const l = a.id ? byId[a.id] : null;
@@ -486,6 +486,7 @@ async function applyActions(actions, who) {
         };
         const r = applyReply(l, a, { setStatus, dq, settings: stR, addLead });
         if (r.notify) notifyQueue.push(r.notify);
+        if (a.usage) { wruns = wruns || await readJSON('worker-runs', []); workerRun(wruns, { name: 'Reply worker', usage: a.usage, ok: !r.error, note: 'doorbell reply' }); }   // 2 Jan 2027: real token counts → cost
         if (!r.skipped) doneClaims.push([a.reply.messageId, l.id]);
         pushResult = r; break;
       }
@@ -512,6 +513,23 @@ async function applyActions(actions, who) {
         if (r.push) notifyQueue.push(r.push);
         break;
       }
+      case 'workerRun': {                           // 2 Jan 2027: a worker logs its run (ok, time, cost) → Workers tab
+        if (who !== 'task') throw new Error('workerRun is for the workers');
+        wruns = wruns || await readJSON('worker-runs', []);
+        workerRun(wruns, a);
+        break;
+      }
+      case 'workerSwitch': {                        // 2 Jan 2027: Rihards switches a worker on/off (it stops at the start of its next run)
+        if (who !== 'you') throw new Error('only Rihards switches workers');
+        if (!WORKERS.some((w) => w.name === a.name)) throw new Error('unknown worker');
+        settings = settings || await readJSON('settings', {});
+        settings.workersOff = { ...(settings.workersOff || {}) };
+        if (a.on) delete settings.workersOff[a.name]; else settings.workersOff[a.name] = new Date().toISOString();
+        if (a.name === 'Reply worker') settings.replyRules = { ...(settings.replyRules || {}), enabled: !!a.on };   // the doorbell already obeys this
+        changelog = changelog || await readJSON('changelog', []);
+        changelog.unshift({ id: uid(), at: new Date().toISOString(), step: 'Workers', text: a.name + ' switched ' + (a.on ? 'ON' : 'OFF') + ' by Rihards' });
+        break;
+      }
       case 'ig': ig = ig || await readJSON('ig', {}); ig[today()] = { ...(ig[today()] || {}), ...(a.counts || {}) }; break;
     }
   }
@@ -529,6 +547,7 @@ async function applyActions(actions, who) {
   if (warmerly) await writeJSON('warmerly', warmerly);
   if (ig) await writeJSON('ig', ig);
   if (board) await writeJSON('board', board);
+  if (wruns) await writeJSON('worker-runs', wruns);
   if (runs) await writeJSON('runs', runs);
   if (links) await writeJSON('brief-links', links);
   if (fi) await writeJSON('finder-inbox', fi);
@@ -677,7 +696,8 @@ export default async (req) => {
   }
 
   if (task && url.searchParams.get('board')) {              // 2 Jan 2027: a worker reads its open cards (?board=<worker name>)
-    return json(boardFor(await readJSON('board', []), String(url.searchParams.get('board'))));
+    const st0 = await readJSON('settings', {});
+    return json(boardFor(await readJSON('board', []), String(url.searchParams.get('board')), st0.workersOff || {}));
   }
   if (task && url.searchParams.get('doorbell') === '1') {   // fast path for the Gmail reply doorbell
     const [lds, st] = await Promise.all([readJSON('leads', []), readJSON('settings', {})]);
@@ -711,7 +731,7 @@ export default async (req) => {
   const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), pvd: await pvdSummary(leadsNow).catch(() => null), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), ready: readyGroups(leadsNow, settings || {}), rows: rowsOf(settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), board: boardSummary(await readJSON('board', [])), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), pvd: await pvdSummary(leadsNow).catch(() => null), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), ready: readyGroups(leadsNow, settings || {}), rows: rowsOf(settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), board: boardSummary(await readJSON('board', []), await readJSON('worker-runs', []), (settings || {}).workersOff || {}), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };

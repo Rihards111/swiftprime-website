@@ -842,9 +842,17 @@
     $('#workers-open').innerHTML = B.open.length ? B.open.map(function (c) {
       return '<div class="item"><span class="mono muted">' + esc(c.kind) + '</span><div class="grow"><div class="t">' + esc(c.what) + '</div><div class="s">' + esc(c.from) + ' → ' + esc(c.to) + ' · ' + esc(c.at.slice(0, 16).replace('T', ' ')) + '</div></div></div>';
     }).join('') : '<p class="empty">No open requests.</p>';
+    var money = function (v) { return '$' + (Math.round((v || 0) * 100) / 100).toFixed(2); };
     $('#workers-list').innerHTML = B.workers.map(function (w) {
-      return '<div class="item"><span class="mono muted">' + esc(lbl[w.status] || w.status) + '</span><div class="grow"><div class="t">' + esc(w.name) + ' – ' + esc(w.job) + '</div><div class="s">' + esc(w.runs) + (w.lastActivity ? ' · last on the board ' + esc(w.lastActivity.slice(0, 16).replace('T', ' ')) : '') + '</div></div></div>';
+      var use = [];
+      if (w.runs30) use.push(w.runs30 + ' runs in 30 days');
+      if (w.usdMonth || w.usd30) use.push(money(w.usdMonth) + ' this month');
+      if (w.lastRun) use.push('last run ' + w.lastRun.slice(0, 16).replace('T', ' ') + (w.lastOk === false ? ' (failed)' : ''));
+      var sw = w.status === 'exists' ? '' : '<button type="button" class="btn ' + (w.off ? '' : 'ghost ') + 'small" data-worker-switch="' + esc(w.name) + '" data-on="' + (w.off ? '1' : '') + '" aria-pressed="' + (!w.off) + '">' + (w.off ? 'Switch on' : 'Switch off') + '</button>';
+      return '<div class="item"><span class="mono ' + (w.off ? 'v-bad' : 'muted') + '">' + (w.off ? 'OFF' : esc(lbl[w.status] || w.status)) + '</span><div class="grow"><div class="t">' + esc(w.name) + ' – ' + esc(w.job) + '</div><div class="s">' + esc(w.runs) + (use.length ? ' · ' + esc(use.join(' · ')) : '') + (w.lastActivity ? ' · last on the board ' + esc(w.lastActivity.slice(0, 16).replace('T', ' ')) : '') + '</div></div>' + sw + '</div>';
     }).join('');
+    var cost = B.workers.reduce(function (t, w) { return t + (w.usdMonth || 0); }, 0);
+    $('#workers-cost').textContent = 'API spend this month (doorbell + images): ' + money(cost) + '. Scheduled workers run on your Claude plan – their runs are counted, they have no separate bill.';
   }
   document.addEventListener('click', function (e) {
     var t = e.target, id = t.dataset && (t.dataset.boardOk || t.dataset.boardNo);
@@ -853,6 +861,12 @@
     var ans = inp ? inp.value.trim() : '';
     var no = !!t.dataset.boardNo;
     act([{ type: 'boardAnswer', cardId: id, answer: ans || (no ? 'Rejected' : 'Approved'), reject: no }], no ? 'Rejected – the worker will not go ahead' : 'Approved – the worker continues');
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target, n = t.dataset && t.dataset.workerSwitch;
+    if (!n) return;
+    var on = !!t.dataset.on;
+    act([{ type: 'workerSwitch', name: n, on: on }], n + (on ? ' switched on' : ' switched off – it stops at the start of its next run'));
   });
   $('#task-form').addEventListener('submit', function (e) {
     e.preventDefault();
