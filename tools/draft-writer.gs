@@ -1,6 +1,6 @@
-// Swiftprime – Gmail draft writer (30 Dec 2026, v3 – pictures inside the email) – official copy; live copy runs in rihards@swiftprimedesign.com
+// Swiftprime – Gmail draft writer (1 Jan 2027, v3 – pictures inside the email) – official copy; live copy runs in rihards@swiftprimedesign.com
 // Writes the queued follow-up drafts straight in Gmail (clean links). Never sends anything – drafts only.
-// Script properties: PANEL_API_KEY, NTFY_TOPIC. Run setup() once.
+// Script properties: PANEL_API_KEY (required), NTFY_TOPIC (optional – "draft ready" push). Run setup() once.
 // v2: pushes "draft ready" to the ntfy app itself, right after the draft exists in Gmail.
 //     Backup address first, never writes the same draft twice, retries the "done" report.
 
@@ -66,7 +66,7 @@ function writeDrafts() {
   }
 }
 
-// push to the ntfy app (3 tries)
+// push to the ntfy app (3 tries) – only if NTFY_TOPIC is set in Script properties
 function push_(text, title, priority) {
   var topic = key_('NTFY_TOPIC');
   if (!topic) return false;
