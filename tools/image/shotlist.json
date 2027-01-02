@@ -1,0 +1,48 @@
+{
+ "_rule": "Rihards 2 Jan 2027: remake every image the site shows now ONE-TO-ONE – same shot, same angle, same products, same composition, same label – only more realistic (real materials, real light, real surface). Keep the file name and the size of the original. Label artwork always comes from the project's FLAT image (crop it) or from tools/image/labels/<project>/ – never redrawn, never from Gemini. 'keep' = a design file (logo, brand board, flat graphic) that stays as it is unless the note says otherwise.",
+ "dabas": [
+  {"file": "dabas-1.jpg", "kind": "product", "shot": "one purple-lavender scrub jar with black lid, front label 'Miers & Harmonija', 3/4 front, plain warm background", "label_from": "dabas-2.jpg (left label = front)"},
+  {"file": "dabas-2.jpg", "kind": "flat", "shot": "front + back label side by side, lying flat, seen from above – remake as real printed labels on paper lying on a surface, soft shadow", "label_from": "dabas-2.jpg itself"},
+  {"file": "dabas-3.jpg", "kind": "product", "shot": "two jars side by side: black lid and white lid, both with the front label", "label_from": "dabas-2.jpg (front)"},
+  {"file": "dabas-4.jpg", "kind": "closeup", "shot": "very close crop of the front label on the jar (title, line, lavender sprig), lid at the top edge", "label_from": "dabas-2.jpg (front)"},
+  {"file": "dabas-5.jpg", "kind": "shelf", "shot": "the two jars (black + white lid) on a wooden shelf, front view", "label_from": "dabas-2.jpg (front)"}
+ ],
+ "medus-darzs": [
+  {"file": "medus-darzs-1.jpg", "kind": "product", "shot": "honey jar (amber honey, navy lid) with the 'Ziedu medus' label, front, plain warm background", "label_from": "medus-darzs-flat.jpg"},
+  {"file": "medus-darzs-hero.jpg", "kind": "product", "shot": "same jar, smaller in a wide landscape frame, plain warm background", "label_from": "medus-darzs-flat.jpg"},
+  {"file": "medus-darzs-flat.jpg", "kind": "flat", "shot": "the flat label – remake as the real printed label lying on a surface", "label_from": "medus-darzs-flat.jpg itself"},
+  {"file": "medus-darzs-scene.jpg", "kind": "scene", "shot": "gift scene: the jar with a red ribbon bow and a small tag on a wooden table, flowers and a honey dipper in front", "label_from": "medus-darzs-flat.jpg"},
+  {"file": "medus-darzs-shelf-after.jpg", "kind": "shelf", "shot": "a shelf with 7 honey jars in a row; ours stands out in the middle (after)", "label_from": "medus-darzs-flat.jpg", "note": "the other jars get invented labels with NO real brands"},
+  {"file": "medus-darzs-shelf-before.jpg", "kind": "shelf", "shot": "the same shelf BEFORE: the jar with the old/plain label blending in", "label_from": "keep the 'before' label as on the original", "note": "must match shelf-after exactly (same jars, same place) except our jar's label"},
+  {"file": "medus-darzs-dir-a.jpg", "kind": "product", "shot": "concept direction A: jar with a clean white-panel label", "label_from": "ASK Rihards – no flat file for direction A"},
+  {"file": "medus-darzs-dir-b.jpg", "kind": "product", "shot": "concept direction B: jar with a colourful patterned label, brown lid", "label_from": "ASK Rihards – no flat file for direction B"}
+ ],
+ "brengulu": [
+  {"file": "brengulu-1.jpg", "kind": "product", "shot": "two brown beer bottles: light (Gaišais) and dark (Tumšais), front", "label_from": "brengulu-2.jpg (left = Gaišais, right = Tumšais)"},
+  {"file": "brengulu-2.jpg", "kind": "flat", "shot": "the two labels side by side flat – remake as real printed labels on a surface", "label_from": "brengulu-2.jpg itself"},
+  {"file": "brengulu-3.jpg", "kind": "product", "shot": "four bottles in a row, alternating Gaišais / Tumšais", "label_from": "brengulu-2.jpg"},
+  {"file": "brengulu-4.jpg", "kind": "closeup", "shot": "very close crop of the Gaišais label on the bottle (KOPŠ 1969, BRENGUĻU ALUS)", "label_from": "brengulu-2.jpg (left)"},
+  {"file": "brengulu-5.jpg", "kind": "shelf", "shot": "three bottles on a wooden shelf", "label_from": "brengulu-2.jpg"}
+ ],
+ "rainoncedar": [
+  {"file": "rainoncedar-1.jpg", "kind": "product", "shot": "two amber glass candle jars with black lids: one showing the back label, one the front", "label_from": "rainoncedar-2.jpg (front), rainoncedar-3.jpg (back)"},
+  {"file": "rainoncedar-2.jpg", "kind": "flat", "shot": "front label flat – remake as the real printed label on a surface", "label_from": "rainoncedar-2.jpg itself"},
+  {"file": "rainoncedar-3.jpg", "kind": "flat", "shot": "back label flat – remake the same way", "label_from": "rainoncedar-3.jpg itself"},
+  {"file": "rainoncedar-4.jpg", "kind": "flat", "shot": "front + back labels side by side flat – remake the same way", "label_from": "rainoncedar-2.jpg + rainoncedar-3.jpg"},
+  {"file": "rainoncedar-5.jpg", "kind": "closeup", "shot": "very close crop of the front label on the amber jar", "label_from": "rainoncedar-2.jpg"}
+ ],
+ "bbfactory": [
+  {"file": "bbfactory-1.jpg", "kind": "product", "shot": "two amber dropper bottles + one cream jar with dark green lid, BB Factory labels", "label_from": "tools/image/labels/bbfactory/ (4 label PNGs)"},
+  {"file": "bbfactory-2.jpg", "kind": "keep", "shot": "logo mark on dark green"},
+  {"file": "bbfactory-3.jpg", "kind": "keep", "shot": "brand board (logo versions, colours, fonts)"},
+  {"file": "bbfactory-4.jpg", "kind": "mockup", "shot": "round dark green sign / sticker with the logo on a light wall", "label_from": "bbfactory-2.jpg / bbfactory-3.jpg (logo)"},
+  {"file": "bbfactory-5.jpg", "kind": "mockup", "shot": "two phones showing the online shop pages", "label_from": "ASK Rihards – the screen designs", "note": "screens must stay exactly the same"}
+ ],
+ "mill": [
+  {"file": "mill-1.jpg", "kind": "mockup", "shot": "black coffee bag with the MILL logo and 'KOLUMBIJA' label, front", "label_from": "mill-3.jpg (logo) + ASK Rihards for the bag label file"},
+  {"file": "mill-2.jpg", "kind": "keep", "shot": "logo mark"},
+  {"file": "mill-3.jpg", "kind": "keep", "shot": "brand board"},
+  {"file": "mill-4.jpg", "kind": "mockup", "shot": "black thermos bottle with the MILL logo, front", "label_from": "mill-3.jpg (logo)"},
+  {"file": "mill-5.jpg", "kind": "mockup", "shot": "black sign with the MILL horizontal logo on a light wall", "label_from": "mill-3.jpg (logo)"}
+ ]
+}
