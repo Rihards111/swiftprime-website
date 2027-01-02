@@ -1,10 +1,7 @@
 // Texts & prices – the ONE copy (Rihards 2 Jan 2027, option A). Owner: Rules keeper. Stored in settings.texts.
 // texts-seed.json = the first version (copied once from the approved texts); after a save in the panel the panel version wins.
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-let SEED = {};
-try { SEED = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'texts-seed.json'), 'utf8')); } catch (e) { SEED = {}; }
+import SEED_JSON from './texts-seed.json' with { type: 'json' };   // static import: bundled into the Netlify function (2 Jan fix – fs read found no file there)
+const SEED = SEED_JSON || {};
 export const seedTexts = () => SEED;
 
 export function allTexts(settings) {
