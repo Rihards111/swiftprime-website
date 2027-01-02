@@ -22,3 +22,9 @@ Every project gets exactly these 5 images, 1800×1350 px (4:3), JPG quality 90, 
 "Photorealistic product photo. <SHOT from the table>. <PRODUCT: container type, size, material, lid>, with a completely blank plain <paper colour> label wrapped around it, no text, no logo, no marks on the label. <SCENE from the table, props>. Soft daylight from the left through one window, gentle shadow to the right, light natural oak surface, warm off-white blurred wall. Natural colours, real materials, sharp focus on the product, 4:3. No text, no brands, no hands." + the reference photo of the house look (the approved pilot image) attached every time.
 
 **Checks before Rihards sees it:** size and name right · the whole label visible and straight · every letter on the final file matches the flat label (zoom the close-up) · no text or brand Gemini added · same look as the reference.
+
+## Rihards' notes
+
+Every reason Rihards gives when he rejects an image becomes one line here, and every future set is checked against it.
+
+- (none yet)
