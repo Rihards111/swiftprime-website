@@ -28,6 +28,7 @@ permalink: /panel/index.html
     <a href="#funnel">Funnel</a>
     <a href="#followups">Follow-ups</a>
     <a href="#today">Today</a>
+    <a href="#workers">Workers</a>
     <a href="#approve">Leads to approve</a>
     <a href="#export">Export to Warmerly</a>
     <a href="#briefs">Briefs</a>
@@ -70,6 +71,21 @@ permalink: /panel/index.html
     <section id="today" class="card">
       <div class="head"><h2>Today</h2><span class="mono muted" id="today-count"></span></div>
       <div id="today-list" class="list"></div>
+    </section>
+
+    <section id="workers" class="card">
+      <div class="head"><h2>Workers</h2><span class="mono muted" id="workers-count"></span></div>
+      <h3 style="font-size:15px">Waiting for you</h3>
+      <div id="workers-waiting" class="list"></div>
+      <h3 style="font-size:15px">Give a task</h3>
+      <form id="task-form" class="row" autocomplete="off">
+        <input name="what" class="grow" style="flex:1" maxlength="1000" placeholder="e.g. Redo the portfolio images in the house look" aria-label="Task for the workers" required>
+        <button class="btn" type="submit">Send to workers</button>
+      </form>
+      <h3 style="font-size:15px">Open requests between workers</h3>
+      <div id="workers-open" class="list"></div>
+      <h3 style="font-size:15px">All workers</h3>
+      <div id="workers-list" class="list"></div>
     </section>
 
     <section id="batches" class="card">

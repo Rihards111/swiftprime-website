@@ -84,7 +84,7 @@
     var now = new Date();
     $('#today-date').textContent = 'swiftprimedesign.com/panel · ' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = now.getHours(); $('#daypart').textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-    renderFunnel(); renderStages(); renderFollowups(); renderToday(); renderBatches(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges();
+    renderFunnel(); renderStages(); renderFollowups(); renderToday(); renderBatches(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges(); renderWorkers();
   }
 
   function funnelFor(leads) {
@@ -826,6 +826,41 @@
   }
 
 
+
+
+  // ---------- workers + request board (2 Jan 2027) ----------
+  function renderWorkers() {
+    var B = D.board || { waiting: [], open: [], workers: [] };
+    var lbl = { running: 'running', exists: 'exists', 'new': 'not built yet' };
+    $('#workers-count').textContent = B.waiting.length ? B.waiting.length + ' waiting for you' : 'nothing waiting';
+    $('#workers-waiting').innerHTML = B.waiting.length ? B.waiting.map(function (c) {
+      return '<div class="item"><span class="mono muted">' + esc(c.at.slice(5, 16).replace('T', ' ')) + '</span><div class="grow"><div class="t">' + esc(c.what) + '</div>' +
+        '<div class="s">from ' + esc(c.from) + (c.note ? ' · ' + esc(c.note) : '') + (c.by ? ' · needed by ' + esc(c.by) : '') + '</div>' +
+        '<div class="row" style="margin-top:6px"><input class="grow" data-board-answer="' + esc(c.id) + '" maxlength="2000" placeholder="Your answer (optional)" aria-label="Your answer">' +
+        '<button type="button" class="btn small" data-board-ok="' + esc(c.id) + '">Approve</button><button type="button" class="btn ghost small" data-board-no="' + esc(c.id) + '">Reject</button></div></div></div>';
+    }).join('') : '<p class="empty">Nothing waiting for you.</p>';
+    $('#workers-open').innerHTML = B.open.length ? B.open.map(function (c) {
+      return '<div class="item"><span class="mono muted">' + esc(c.kind) + '</span><div class="grow"><div class="t">' + esc(c.what) + '</div><div class="s">' + esc(c.from) + ' → ' + esc(c.to) + ' · ' + esc(c.at.slice(0, 16).replace('T', ' ')) + '</div></div></div>';
+    }).join('') : '<p class="empty">No open requests.</p>';
+    $('#workers-list').innerHTML = B.workers.map(function (w) {
+      return '<div class="item"><span class="mono muted">' + esc(lbl[w.status] || w.status) + '</span><div class="grow"><div class="t">' + esc(w.name) + ' – ' + esc(w.job) + '</div><div class="s">' + esc(w.runs) + (w.lastActivity ? ' · last on the board ' + esc(w.lastActivity.slice(0, 16).replace('T', ' ')) : '') + '</div></div></div>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target, id = t.dataset && (t.dataset.boardOk || t.dataset.boardNo);
+    if (!id) return;
+    var inp = document.querySelector('[data-board-answer="' + id + '"]');
+    var ans = inp ? inp.value.trim() : '';
+    var no = !!t.dataset.boardNo;
+    act([{ type: 'boardAnswer', cardId: id, answer: ans || (no ? 'Rejected' : 'Approved'), reject: no }], no ? 'Rejected – the worker will not go ahead' : 'Approved – the worker continues');
+  });
+  $('#task-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, what = f.what.value.trim();
+    if (!what) return;
+    act([{ type: 'boardTask', what: what }], 'Task sent – the Dispatcher picks it up');
+    f.reset();
+  });
 
   // ---------- export to Warmerly ----------
   function exportGroup(l) {
