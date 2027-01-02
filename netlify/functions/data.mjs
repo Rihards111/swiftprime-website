@@ -29,6 +29,7 @@ import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
 import { pvdStatus, markTried, refreshPvd, savePvdZip, pvdSummary } from './lib/pvd.mjs';
+import { allTexts, textSave, fillTexts } from './lib/texts.mjs';
 import { codeSyncSave, codeSyncRead } from './lib/codesync.mjs';
 import { boardAct, boardFor, boardSummary, workerRun, WORKERS } from './lib/board.mjs';
 import { claimReply, releaseReply, applyReply, markDone, imageNameOk, bodyFromText } from './lib/doorbell.mjs';
@@ -514,6 +515,14 @@ async function applyActions(actions, who) {
         if (r.push) notifyQueue.push(r.push);
         break;
       }
+      case 'textSave': {                            // 2 Jan 2027: Rihards edits a text or price line (the one copy; workers propose changes on the board)
+        if (who !== 'you') throw new Error('only Rihards saves texts – workers ask on the board');
+        settings = settings || await readJSON('settings', {});
+        settings.texts = textSave(settings.texts, a);
+        changelog = changelog || await readJSON('changelog', []);
+        changelog.unshift({ id: uid(), at: new Date().toISOString(), step: 'Texts', text: 'Text "' + a.key + '" changed by Rihards' });
+        break;
+      }
       case 'codeSync': {                            // 2 Jan 2027: the live Apps Script code (tools/code-sync.gs)
         if (who !== 'task') throw new Error('codeSync is for the code sync script');
         await writeJSON('code-sync', codeSyncSave(await readJSON('code-sync', null), a.projects));
@@ -701,6 +710,10 @@ export default async (req) => {
     return new Response(r, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
   }
 
+  if (task && url.searchParams.get('texts')) {              // 2 Jan 2027: every worker reads texts & prices from here (?texts=1 all, ?texts=<key> one)
+    const all = allTexts(await readJSON('settings', {})); const q = String(url.searchParams.get('texts'));
+    return json(q === '1' ? all : (all[q] || { error: 'no text ' + q, keys: Object.keys(all) }));
+  }
   if (task && url.searchParams.get('code')) {               // 2 Jan 2027: a worker reads the live Apps Script code (?code=1 list, ?code=<project name> files)
     return json(codeSyncRead(await readJSON('code-sync', null), String(url.searchParams.get('code'))));
   }
@@ -718,7 +731,7 @@ export default async (req) => {
     const angOf = (k) => { const n = +k; return n > 4 ? n % 10 : n; };
     const angleOf = (x) => { const a = Number(x.batchAngle) || angOf(x.batchHalf) || Number(x.angle) || 0; return a >= 1 && a <= 4 ? a : null; };
     return json({ today: today(), leads: lds.filter((x) => x.email).map((x) => { const o = Object.fromEntries(keep.filter((k) => x[k] != null).map((k) => [k, Array.isArray(x[k]) ? x[k].length : x[k]])); const a = angleOf(x); if (a) o.angle = a; const f = factsOf(x); if (f) o.facts = f; return o; }),
-      rules: { model: rr.model || 'claude-sonnet-5-5', classifier: rr.classifier || '', enabled: rr.enabled !== false } });
+      rules: { model: rr.model || 'claude-sonnet-5-5', classifier: fillTexts(rr.classifier || '', allTexts(st)), enabled: rr.enabled !== false } });
   }
 
   if (task && url.searchParams.get('health') === '1') {   // morning check: fresh look at mailbox / DNS / website / bounces
@@ -740,7 +753,7 @@ export default async (req) => {
   const [wmSnapshot, alerts] = await Promise.all([readJSON('wm-snapshot', null), readJSON('alerts', [])]);
   const wmData = await cached('cache-warmerly-stats', 3600e3, warmerlyStats);
   const leadsNow = leads;
-  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), pvd: await pvdSummary(leadsNow).catch(() => null), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), ready: readyGroups(leadsNow, settings || {}), rows: rowsOf(settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), board: boardSummary(await readJSON('board', []), await readJSON('worker-runs', []), (settings || {}).workersOff || {}), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
+  return json({ now: new Date().toISOString(), leads: leadsNow, lineExamples: lineExamples(leadsNow), supply: supplyBySource(leadsNow, runs), pvd: await pvdSummary(leadsNow).catch(() => null), niches: byNiche(leadsNow), morning: morningList(leadsNow, settings || {}), ready: readyGroups(leadsNow, settings || {}), rows: rowsOf(settings || {}), slices: bySlice(leadsNow, (url.searchParams.get('dims') || 'niche,cohort,angle,framework').split(',')), challenge: challengeFor(leadsNow, settings, wmSnapshot), changelog, settings, health, warmerly: wmData || warmerly, ig, clicks: { ...c1, ...c2 }, cloudflare: cf, clarity: cl, statuses: STATUSES, runs, briefsUnmatched, finderInbox, wmSnapshot, alerts: alerts.slice(0, 30), texts: allTexts(settings || {}), board: boardSummary(await readJSON('board', []), await readJSON('worker-runs', []), (settings || {}).workersOff || {}), backupUrl: env('SITE_NAME') ? 'https://' + env('SITE_NAME') + '.netlify.app' : null, canStartRun: !!(env('ROUTINE_FIRE_URL') && env('ROUTINE_TOKEN')) });
 };
 
 export const config = { path: '/api/data' };

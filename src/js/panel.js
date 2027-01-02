@@ -84,7 +84,7 @@
     var now = new Date();
     $('#today-date').textContent = 'swiftprimedesign.com/panel · ' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = now.getHours(); $('#daypart').textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-    renderFunnel(); renderStages(); renderFollowups(); renderToday(); renderBatches(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges(); renderWorkers();
+    renderFunnel(); renderStages(); renderFollowups(); renderToday(); renderBatches(); renderApprove(); renderExport(); renderBriefs(); renderPipe(); renderRuns(); renderDays(); renderWeb(); renderMoney(); renderHealth(); renderChanges(); renderWorkers(); renderTexts();
   }
 
   function funnelFor(leads) {
@@ -874,6 +874,24 @@
     if (!what) return;
     act([{ type: 'boardTask', what: what }], 'Task sent – the Dispatcher picks it up');
     f.reset();
+  });
+
+  // ---------- texts & prices: the one copy (2 Jan 2027) ----------
+  function renderTexts() {
+    var T = D.texts || {};
+    $('#texts-list').innerHTML = Object.keys(T).map(function (k) {
+      var t = T[k];
+      var ta = function (lang) { return '<label class="s" style="display:block;margin-top:6px">' + lang.toUpperCase() + '<textarea rows="4" style="width:100%" data-text-' + lang + '="' + esc(k) + '">' + esc(t[lang] || '') + '</textarea></label>'; };
+      return '<details class="item" style="display:block"><summary><b>' + esc(t.label || k) + '</b> <span class="s muted">' + esc(k) + ' · ' + esc(t.source || '') + (t.updatedAt ? ' · changed ' + esc(t.updatedAt.slice(0, 10)) : '') + '</span></summary>' +
+        (t.note ? '<p class="s muted">' + esc(t.note) + '</p>' : '') + ta('en') + ta('lv') +
+        '<button type="button" class="btn small" style="margin-top:8px" data-text-save="' + esc(k) + '">Save</button></details>';
+    }).join('') || '<p class="empty">No texts yet.</p>';
+  }
+  document.addEventListener('click', function (e) {
+    var k = e.target.dataset && e.target.dataset.textSave;
+    if (!k) return;
+    var en = document.querySelector('[data-text-en="' + k + '"]'), lv = document.querySelector('[data-text-lv="' + k + '"]');
+    act([{ type: 'textSave', key: k, en: en ? en.value : undefined, lv: lv ? lv.value : undefined }], 'Saved – every worker uses it from its next run');
   });
 
   // ---------- export to Warmerly ----------

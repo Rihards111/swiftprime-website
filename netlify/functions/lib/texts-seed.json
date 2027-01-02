@@ -1,0 +1,68 @@
+{
+ "noq": {
+  "label": "\"No\" question (after a plain no)",
+  "en": "No problem at all, thanks for letting me know. One quick question so I can improve – what fits best?\n\n1) we already have a designer\n2) our current design works for us\n3) not the right time\n4) no budget for this\n5) not sure who you are\n\nJust a number is enough.",
+  "lv": "Nekādu problēmu, paldies, ka atbildējāt. Viens īss jautājums, lai varu uzlaboties – kas vislabāk atbilst?\n\n1) mums jau ir dizainers\n2) mūsu pašreizējais dizains mums der\n3) nav īstais laiks\n4) šim nav budžeta\n5) neesmu pārliecināts, kas Jūs esat\n\nPietiek ar vienu ciparu.",
+  "note": "No greeting line."
+ },
+ "brief_r1": {
+  "label": "Brief reminder 1 (2 days)",
+  "en": "Hi {{firstName}},\n\nJust checking you got the brief: {{briefLink}}\n\nIt takes about 6 minutes, and once it's in, you'll have 2 introductory concepts within 48 hours. If anything is unclear, just reply here.",
+  "lv": "Labdien, {{firstName}}!\n\nGribēju pārliecināties, ka saņēmāt brīfu: {{briefLink}}\n\nTas aizņem apmēram 6 minūtes, un, tiklīdz tas būs aizpildīts, 48 stundu laikā saņemsiet 2 iepazīšanās koncepcijas. Ja kaut kas nav skaidrs, vienkārši atbildiet šeit.",
+  "note": ""
+ },
+ "brief_r2": {
+  "label": "Brief reminder 2 (3 days later)",
+  "en": "Hi {{firstName}},\n\nLast nudge from me on the brief: {{briefLink}}\n\nIf a form isn't your thing, just answer 4 short questions right here:\n1. What's the product and its exact name? (e.g. \"Gusto – linden face cream, 50 ml\")\n2. Who is it for? (e.g. \"women 30+ who buy natural cosmetics\", \"young people who drink craft beer\")\n3. What style do you like? (3 words or a link to a label/brand you like – e.g. \"simple, light, natural\")\n4. Anything you definitely don't want? (a colour, a style – skip if nothing)",
+  "lv": "Labdien, {{firstName}}!\n\nPēdējais atgādinājums par brīfu: {{briefLink}}\n\nJa anketa nešķiet ērta, pietiek atbildēt uz 4 īsiem jautājumiem tepat e-pastā:\n1. Kas ir produkts un kā tas saucas? (precīzs nosaukums, piem. \"Gusto — liepziedu sejas krēms, 50 ml\")\n2. Kam tas paredzēts? (piem. \"sievietēm 30+, kas pērk dabīgo kosmētiku\", \"jauniešiem, kas dzer craft alu\")\n3. Kāds stils jums patīk? (3 vārdi vai saite uz etiķeti/zīmolu, kas patīk — piem. \"vienkāršs, gaišs, dabīgs\")\n4. Vai ir kas, ko noteikti negribat? (krāsa, stils — ja nav, var izlaist)",
+  "note": ""
+ },
+ "concept_fu1": {
+  "label": "Concept follow-up day 2",
+  "en": "Hi {{firstName}},\n\nDid you get a chance to look at the concept? {{conceptLink}}\n\nEven a quick \"like it\" or \"not quite\" helps.",
+  "lv": "Labdien, {{firstName}}!\n\nVai paspējāt apskatīt koncepcijas? {{conceptLink}}\n\nPat īss „patīk“ vai „ne gluži“ palīdzēs.",
+  "note": ""
+ },
+ "concept_fu2": {
+  "label": "Concept follow-up day 5",
+  "en": "Hi {{firstName}},\n\nWould you like me to change anything in the concepts?",
+  "lv": "Labdien, {{firstName}}!\n\nVai vēlaties, lai kaut ko koncepcijās mainu?",
+  "note": ""
+ },
+ "concept_fu3": {
+  "label": "Concept follow-up day 10 (last)",
+  "en": "Hi {{firstName}},\n\nI don't want to be pushy – this is my last email about the concepts. One last question, so I know what to improve: what fits best?\n\n1) not the right time\n2) price\n3) the design wasn't right\n4) we went another way\n\nJust a number is enough. The concept link stays open if you want to come back to it.",
+  "lv": "Labdien, {{firstName}}!\n\nNebūšu uzbāzīgs – šī ir mana pēdējā vēstule par koncepcijām. Pēdējais jautājums, lai zinu, ko uzlabot – kas vislabāk atbilst?\n\n1) nav īstais laiks\n2) cena\n3) dizains nebija īstais\n4) izvēlējāmies citu risinājumu\n\nPietiek ar vienu ciparu. Koncepciju saite paliek atvērta, ja vēlaties pie tās atgriezties.",
+  "note": ""
+ },
+ "later": {
+  "label": "\"Later\" check-in",
+  "en": "Hi {{firstName}},\n\nYou mentioned this might fit better a bit later – is now a good time?\n\nThe offer still stands: {{firstOffer}}.",
+  "lv": "Labdien, {{firstName}}!\n\nJūs minējāt, ka šis varētu būt aktuāls nedaudz vēlāk – vai tagad ir piemērotāks brīdis?\n\nPiedāvājums joprojām ir spēkā: {{firstOffer}}.",
+  "note": ""
+ },
+ "offer_default": {
+  "label": "\"Later\" offer when the first email is unknown",
+  "en": "2 introductory concepts for your next product within 48 hours",
+  "lv": "2 iepazīšanās koncepcijas Jūsu nākamajam produktam 48 stundu laikā",
+  "note": ""
+ },
+ "signoff": {
+  "label": "Sign-off (every draft)",
+  "en": "Best regards,\nRihards\nLabel & packaging design",
+  "lv": "Ar cieņu,\nRihards\nEtiķešu un iepakojuma dizains",
+  "note": ""
+ },
+ "footer": {
+  "label": "Footer (every draft, last thing)",
+  "en": "Swiftprime Design (Rihards Grundejs) · Zemgales iela 60A, Jūrmala, LV-2008, Latvia\nReply \"stop\" and I won't write again.",
+  "lv": "Swiftprime Design (Rihards Grundejs) · Zemgales iela 60A, Jūrmala, LV-2008\nAtbildiet „stop“, un es vairs nerakstīšu.",
+  "note": ""
+ },
+ "price_line": {
+  "label": "Price line before the concepts (approved wording)",
+  "en": "A finished label starts from €300, and a product line has one fixed price for the whole line, so it depends on how many products and sizes you have. The 2 introductory concepts are there so you can see a direction before you decide anything – if you like one, I finish it into print-ready files. Answer these questions and you'll get an exact offer that fits your products:",
+  "lv": "Gatava etiķete – no 300 €, un produktu līnijai ir viena fiksēta cena visai līnijai, atkarībā no produktu un izmēru skaita. 2 ievada koncepcijas ir, lai Jūs redzētu virzienu, pirms kaut ko izlemjat – ja kāda patīk, es to pabeidzu līdz drukai gataviem failiem. Atbildiet uz šiem jautājumiem, un nosūtīšu precīzu piedāvājumu, kas der Jūsu produktiem:",
+  "note": "Then the questions. Never a menu of three prices."
+ }
+}

@@ -29,6 +29,7 @@ permalink: /panel/index.html
     <a href="#followups">Follow-ups</a>
     <a href="#today">Today</a>
     <a href="#workers">Workers</a>
+    <a href="#texts">Texts &amp; prices</a>
     <a href="#approve">Leads to approve</a>
     <a href="#export">Export to Warmerly</a>
     <a href="#briefs">Briefs</a>
@@ -87,6 +88,12 @@ permalink: /panel/index.html
       <h3 style="font-size:15px">All workers</h3>
       <p class="s muted" id="workers-cost"></p>
       <div id="workers-list" class="list"></div>
+    </section>
+
+    <section id="texts" class="card">
+      <div class="head"><h2>Texts &amp; prices</h2><span class="mono muted">The one copy – every worker and the doorbell read it</span></div>
+      <p class="s muted">Change a text here and every worker uses it from its next run. {% raw %}{{firstName}}, {{briefLink}}, {{conceptLink}}, {{firstOffer}}{% endraw %} are filled in per lead – keep them.</p>
+      <div id="texts-list" class="list"></div>
     </section>
 
     <section id="batches" class="card">
