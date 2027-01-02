@@ -847,6 +847,8 @@
       return '<div class="item"><span class="mono muted">' + esc(c.kind) + '</span><div class="grow"><div class="t">' + esc(c.what) + '</div><div class="s">' + esc(c.from) + ' → ' + esc(c.to) + ' · ' + esc(c.at.slice(0, 16).replace('T', ' ')) + '</div></div></div>';
     }).join('') : '<p class="empty">No open requests.</p>';
     var money = function (v) { return '$' + (Math.round((v || 0) * 100) / 100).toFixed(2); };
+    var sel = document.querySelector('#task-form select[name="to"]');   // 2 Jan 2027: send a task straight to one worker
+    if (sel && sel.options.length < 2) B.workers.forEach(function (w) { if (w.name !== 'Dispatcher') { var o = document.createElement('option'); o.value = w.name; o.textContent = w.name; sel.appendChild(o); } });
     $('#workers-list').innerHTML = B.workers.map(function (w) {
       var use = [];
       if (w.runs30) use.push(w.runs30 + ' runs in 30 days');
@@ -876,7 +878,8 @@
     e.preventDefault();
     var f = e.target, what = f.what.value.trim();
     if (!what) return;
-    act([{ type: 'boardTask', what: what }], 'Task sent – the Dispatcher picks it up');
+    var to = f.to ? f.to.value : '';
+    act([to ? { type: 'boardTask', what: what, to: to } : { type: 'boardTask', what: what }], to ? 'Task sent straight to ' + to + ' – it picks it up on its next run' : 'Task sent – the Dispatcher picks it up');
     f.reset();
   });
 

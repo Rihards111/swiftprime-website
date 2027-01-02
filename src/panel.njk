@@ -80,6 +80,7 @@ permalink: /panel/index.html
       <div id="workers-waiting" class="list"></div>
       <h3 style="font-size:15px">Give a task</h3>
       <form id="task-form" class="row" autocomplete="off">
+        <select name="to" aria-label="Send to"><option value="">Dispatcher picks (auto)</option></select>
         <input name="what" class="grow" style="flex:1" maxlength="1000" placeholder="e.g. Redo the portfolio images in the house look" aria-label="Task for the workers" required>
         <button class="btn" type="submit">Send to workers</button>
       </form>
