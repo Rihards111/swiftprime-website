@@ -839,6 +839,10 @@
         '<div class="row" style="margin-top:6px"><input class="grow" data-board-answer="' + esc(c.id) + '" maxlength="2000" placeholder="Your answer (optional)" aria-label="Your answer">' +
         '<button type="button" class="btn small" data-board-ok="' + esc(c.id) + '">Approve</button><button type="button" class="btn ghost small" data-board-no="' + esc(c.id) + '">Reject</button></div></div></div>';
     }).join('') : '<p class="empty">Nothing waiting for you.</p>';
+    var R = (B.recent || []).filter(function (c) { return c.answer; });
+    $('#workers-recent').innerHTML = R.length ? R.map(function (c) {
+      return '<div class="item"><span class="mono muted">' + esc((c.answeredAt || c.at).slice(5, 16).replace('T', ' ')) + '</span><div class="grow"><div class="s">' + esc(c.from) + ' asked ' + esc(c.to) + ': ' + esc(c.what.slice(0, 160)) + '</div><div class="t">' + esc(c.answeredBy || c.to) + ': ' + esc(c.answer) + '</div></div>' + (c.status === 'rejected' ? '<span class="mono v-bad">rejected</span>' : '') + '</div>';
+    }).join('') : '<p class="empty">No answers yet.</p>';
     $('#workers-open').innerHTML = B.open.length ? B.open.map(function (c) {
       return '<div class="item"><span class="mono muted">' + esc(c.kind) + '</span><div class="grow"><div class="t">' + esc(c.what) + '</div><div class="s">' + esc(c.from) + ' → ' + esc(c.to) + ' · ' + esc(c.at.slice(0, 16).replace('T', ' ')) + '</div></div></div>';
     }).join('') : '<p class="empty">No open requests.</p>';
