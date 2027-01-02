@@ -30,6 +30,7 @@ import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereade
 import { stageCheck } from './lib/stagecheck.mjs';
 import { pvdStatus, markTried, refreshPvd, savePvdZip, pvdSummary } from './lib/pvd.mjs';
 import { allTexts, textSave, fillTexts, rulesWithTexts } from './lib/texts.mjs';
+import { imageJob, imageDone } from './lib/imagejobs.mjs';
 import { codeSyncSave, codeSyncRead } from './lib/codesync.mjs';
 import { boardAct, boardFor, boardSummary, workerRun, WORKERS } from './lib/board.mjs';
 import { claimReply, releaseReply, applyReply, markDone, imageNameOk, bodyFromText } from './lib/doorbell.mjs';
@@ -523,6 +524,15 @@ async function applyActions(actions, who) {
         changelog.unshift({ id: uid(), at: new Date().toISOString(), step: 'Texts', text: 'Text "' + a.key + '" changed by Rihards' });
         break;
       }
+      case 'imageJob': case 'imageDone': {          // 2 Jan 2027: Gemini jobs – queued by the Image worker, run by the image maker script
+        if (who !== 'task') throw new Error('image jobs are for the workers');
+        const ij = await readJSON('image-jobs', []);
+        const j = a.type === 'imageJob' ? imageJob(ij, a, uid) : imageDone(ij, a);
+        await writeJSON('image-jobs', ij);
+        pushResult = { job: j };
+        if (a.type === 'imageDone') { wruns = wruns || await readJSON('worker-runs', []); workerRun(wruns, { name: 'Image worker', ok: !a.error, costUsd: a.usd, note: (j.project || '') + ' ' + (j.shot || '') + (a.error ? ' failed' : '') }); }
+        break;
+      }
       case 'codeSync': {                            // 2 Jan 2027: the live Apps Script code (tools/code-sync.gs)
         if (who !== 'task') throw new Error('codeSync is for the code sync script');
         await writeJSON('code-sync', codeSyncSave(await readJSON('code-sync', null), a.projects));
@@ -713,6 +723,10 @@ export default async (req) => {
   if (task && url.searchParams.get('texts')) {              // 2 Jan 2027: every worker reads texts & prices from here (?texts=1 all, ?texts=<key> one)
     const all = allTexts(await readJSON('settings', {})); const q = String(url.searchParams.get('texts'));
     return json(q === '1' ? all : (all[q] || { error: 'no text ' + q, keys: Object.keys(all) }));
+  }
+  if (task && url.searchParams.get('images')) {             // 2 Jan 2027: ?images=pending (image maker) or ?images=all (Image worker)
+    const ij = await readJSON('image-jobs', []);
+    return json({ jobs: url.searchParams.get('images') === 'pending' ? ij.filter((j) => j.status === 'pending').slice(0, 5) : ij.slice(0, 100) });
   }
   if (task && url.searchParams.get('code')) {               // 2 Jan 2027: a worker reads the live Apps Script code (?code=1 list, ?code=<project name> files)
     return json(codeSyncRead(await readJSON('code-sync', null), String(url.searchParams.get('code'))));
