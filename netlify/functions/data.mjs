@@ -29,6 +29,7 @@ import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
 import { pvdStatus, markTried, refreshPvd, savePvdZip, pvdSummary } from './lib/pvd.mjs';
+import { codeSyncSave, codeSyncRead } from './lib/codesync.mjs';
 import { boardAct, boardFor, boardSummary, workerRun, WORKERS } from './lib/board.mjs';
 import { claimReply, releaseReply, applyReply, markDone, imageNameOk, bodyFromText } from './lib/doorbell.mjs';
 import { getStore } from '@netlify/blobs';
@@ -513,6 +514,11 @@ async function applyActions(actions, who) {
         if (r.push) notifyQueue.push(r.push);
         break;
       }
+      case 'codeSync': {                            // 2 Jan 2027: the live Apps Script code (tools/code-sync.gs)
+        if (who !== 'task') throw new Error('codeSync is for the code sync script');
+        await writeJSON('code-sync', codeSyncSave(await readJSON('code-sync', null), a.projects));
+        break;
+      }
       case 'workerRun': {                           // 2 Jan 2027: a worker logs its run (ok, time, cost) → Workers tab
         if (who !== 'task') throw new Error('workerRun is for the workers');
         wruns = wruns || await readJSON('worker-runs', []);
@@ -695,6 +701,9 @@ export default async (req) => {
     return new Response(r, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
   }
 
+  if (task && url.searchParams.get('code')) {               // 2 Jan 2027: a worker reads the live Apps Script code (?code=1 list, ?code=<project name> files)
+    return json(codeSyncRead(await readJSON('code-sync', null), String(url.searchParams.get('code'))));
+  }
   if (task && url.searchParams.get('board')) {              // 2 Jan 2027: a worker reads its open cards (?board=<worker name>)
     const st0 = await readJSON('settings', {});
     return json(boardFor(await readJSON('board', []), String(url.searchParams.get('board')), st0.workersOff || {}));
