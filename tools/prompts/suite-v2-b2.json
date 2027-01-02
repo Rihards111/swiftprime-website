@@ -1,0 +1,227 @@
+[
+ {
+  "name": "UK hidden doubt said very politely",
+  "lead": {
+   "company": "Hartley Moor Preserves",
+   "firstName": "Rosemary",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 3,
+   "angle": 2,
+   "conceptLinks": 1
+  },
+  "subject": "Re: two concepts for your marmalade",
+  "reply": "Dear Rihards,\n\nThank you so much for these, they really are lovely and it was very kind of you to go to the trouble. They're certainly very modern! Our customers have been with us a long while and are rather fond of the old label, so I do just wonder a little how they'd take to it. But I'm sure you know best about these things.\n\nWarm regards,\nRosemary"
+ },
+ {
+  "name": "US two worries in one reply",
+  "lead": {
+   "company": "Blue Heron Beard Oil",
+   "firstName": "Marcus",
+   "campaign": "Cosmetics",
+   "country": "US",
+   "status": "concept_sent",
+   "lane": 2,
+   "angle": 4,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Blue Heron label concepts",
+  "reply": "Rihards - like #2 a lot. Couple things. One, our bottles get oily and last printer's labels smeared and peeled, cost me 600 bucks, so not doing that again. Two, I need these on bottles by Feb 20 for a trade show and youre in Europe?? how does that work with timing\n\nMarcus"
+ },
+ {
+  "name": "LV vague hmm",
+  "lead": {
+   "company": "Dzintarjūras Krēmi",
+   "firstName": "Elīna",
+   "campaign": "LV kosmētika",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Krēmu etiķešu varianti",
+  "reply": "Hmm, nu nezinu... kaut kas tur ir, bet īsti nevaru pateikt.\n\nE."
+ },
+ {
+  "name": "UK out-of-office auto-reply",
+  "lead": {
+   "company": "Saltmarsh Fudge Kitchen",
+   "firstName": "Oliver",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Automatic reply: your fudge labels",
+  "reply": "Thank you for your email. The kitchen is now closed and I am out of the office until Monday 11 January with limited access to email.\n\nFor existing orders please contact orders@saltmarshfudge.co.uk. Everything else I will get back to on my return.\n\nKind regards,\nOliver\nSaltmarsh Fudge Kitchen"
+ },
+ {
+  "name": "US angry stop emailing me",
+  "lead": {
+   "company": "Big Pine Jerky",
+   "firstName": "Rick",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "contacted",
+   "lane": 5,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Re: who designs your labels?",
+  "reply": "STOP EMAILING ME. This is the third one. I never signed up for this crap, take me off your list or I'm reporting you as spam"
+ },
+ {
+  "name": "LV gives the husband's email (follow-up to case 11)",
+  "lead": {
+   "company": "Mežmalas Tējas",
+   "firstName": "Sandra",
+   "campaign": "LV tējas",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Tēju etiķešu varianti",
+  "reply": "Labi, lūk viņa e-pasts: janis.mezmala@inbox.lv\nViņš lasa vakaros.\n\nSandra"
+ },
+ {
+  "name": "UK picks the first, asks what next",
+  "lead": {
+   "company": "Hollow Oak Candles",
+   "firstName": "Beth",
+   "campaign": "Cosmetics",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 3,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: 2 label concepts",
+  "reply": "Morning! Love the first one, the sage green. What happens next?\n\nBeth"
+ },
+ {
+  "name": "BLIND – Tired beekeeper, writes without diacritics",
+  "lead": {
+   "company": "Kalnmuižas Bites",
+   "firstName": "Aivars",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Divas etiķetes idejas jūsu medum",
+  "reply": "Labdien\n\nman medus sogad beidzies jau oktobri. etiketes vel 2 rulli stav skuni, kamer tos neizlietosu neko jaunu netaisisu. bus kadi 3 gadi\n\nAivars"
+ },
+ {
+  "name": "BLIND – Suspicious jam maker, asks the catch",
+  "lead": {
+   "company": "Ogu Virtuve",
+   "firstName": "Inese",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 0
+  },
+  "subject": "Re: 2 bezmaksas etiķešu koncepti",
+  "reply": "Labdien, Rihard!\n\nUn kur tad ir āķis? Par velti jau neviens neko netaisa. Man pagājušajā gadā viens tāds pats piedāvāja „bezmaksas” mājaslapu un pēc tam atsūtīja rēķinu par 180 eiro.\n\nJa es pasaku jā un man nepatīk, tad kas? Man kaut kas jāparaksta? Un kur jūs vispār ņēmāt manu e-pastu, mājaslapas man nav.\n\nInese"
+ },
+ {
+  "name": "BLIND – Soap maker, enthusiastic but chaotic",
+  "lead": {
+   "company": "Putu Māja",
+   "firstName": "Laura",
+   "campaign": "LV Cosmetics",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Jūsu ziepju etiķetes",
+  "reply": "Čau! Ojj cik forši, tieši vakar ar draudzeni runājām ka vajag kko mainīt 🙈 Jā jā gribu!! Tikai man ir 14 ziepes un vēl vannas bumbas un es nezinu vai to nosaukumu vispār atstāšu, varbūt būs cits. Un etiķešu man īsti nav, es apsienu ar aukliņu un tur ir tāda kartiņa. To arī var?\n\nLabāk raksti instagramā, epastu es skatos reizi nedēļā\n\nLaura"
+ },
+ {
+  "name": "BLIND – Chain supplier manager, GDPR complaint",
+  "lead": {
+   "company": "SIA Zemgales Mērces",
+   "firstName": "Kristaps",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 4,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Etiķetes bez drukas kļūdām",
+  "reply": "Labdien!\n\nLūdzu informēt, uz kāda pamata apstrādājat manus datus un no kāda avota iegūta šī e-pasta adrese. Piekrišanu komerciālu paziņojumu saņemšanai neesmu devis.\n\nLūdzu dzēst manu adresi un to rakstiski apstiprināt.\n\nPar drukas kļūdām – mums ir savs maketētājs un tipogrāfija, ar ko strādājam 9 gadus. Nav aktuāli.\n\nKristaps\nSIA Zemgales Mērces"
+ },
+ {
+  "name": "BLIND – Russian-speaking snack producer, price first",
+  "lead": {
+   "company": "Kraukšķis",
+   "firstName": "Sergejs",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Kā izcelties veikala plauktā",
+  "reply": "Labdien. Cik maksā? Man vajag 6 veidi grauzdiņi, paka 100 gr un 250 gr. Ja dārgi tad nevajag, man viens puisis taisa par 40 eiro gabalā un normāli. Varat zvanīt pēc 18, pa dienu es ražošanā, nedzirdu telefons.\n\nSergejs"
+ },
+ {
+  "name": "BLIND – Herbal tea lady, husband disagrees",
+  "lead": {
+   "company": "Pļavas Tēja",
+   "firstName": "Dzintra",
+   "campaign": "LV Food",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Jūsu 2 etiķešu koncepti",
+  "reply": "Labvakar, Rihard,\n\npaldies, ka tik daudz pūlējāties. Man pašai ļoti patīk otrā, ar to margrietiņu. Bet vīrs saka, ka izskatās pēc aptiekas un ka pircēji mūs vairs neatpazīs. Meitai atkal patīk pirmā. Tā nu mēs te visu vakaru strīdējāmies.\n\nVēl gribēju pateikt, ka tā nav margrietiņa, bet mums tējā ir kumelīte. Tās ir divas dažādas lietas, zinātāji uzreiz pamanīs.\n\nPar cenu man jāpadomā, 300 eiro mums ir daudz, pārdodam tikai tirdziņos un kaimiņiem. Uzrakstīšu pēc Lieldienām, kad būs skaidrs, kā ar siltumnīcu.\n\nAr cieņu,\nDzintra"
+ },
+ {
+  "name": "BLIND – Candle maker, wants files for free",
+  "lead": {
+   "company": "Vaska Stāsti",
+   "firstName": "Elīna",
+   "campaign": "LV Cosmetics",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Koncepti gatavi",
+  "reply": "Sveiki! Ļoti skaisti, paldies! 1. variants vnk wow 😍\n\nVarat lūdzu atsūtīt pdf bez tā ūdenszīmes? Man rīt jādrukā, sestdien tirdziņš. Es pati Canvā pielikšu smaržu nosaukumus, tur nekas daudz nav.\n\nPaldies jau iepriekš!\nElīna"
+ },
+ {
+  "name": "BLIND – Face cream founder, detailed and demanding",
+  "lead": {
+   "company": "Sūna Skincare",
+   "firstName": "Agnese",
+   "campaign": "LV Cosmetics",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 4,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Etiķešu koncepti sejas krēmam",
+  "reply": "Labdien, Rihard!\n\nApskatījos abus. Godīgi sakot, gaidīju ko citu. Pirmais ļoti atgādina vienu dāņu zīmolu (domāju, ka zināt, kuru), otrais ir pārāk zaļš. Es anketā rakstīju, ka zaļo negribu.\n\nTurklāt:\n- uz 30 ml burciņas INCI tādā izmērā neviens neizlasīs\n- nav atbildīgās personas adreses\n- nav PAO simbola\n- „dabīgs 100%” es rakstīt nedrīkstu, no kurienes tas vispār radās?\n\nVai jūs ar kosmētiku iepriekš esat strādājis? Lūdzu, atsūtiet 2-3 reāli nodrukātus darbus, nevis vizualizācijas. Tad runāsim par cenu.\n\nAgnese"
+ }
+]

@@ -1,0 +1,227 @@
+[
+ {
+  "name": "LV plain yes",
+  "lead": {
+   "company": "Kalnu Bišu Drava",
+   "firstName": "Inese",
+   "campaign": "LV medus un ievārījumi",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Jūsu medus etiķetes",
+  "reply": "Labdien, Rihard!\n\nJā, var pamēģināt. Sūtiet.\n\nInese"
+ },
+ {
+  "name": "UK yes + how much",
+  "lead": {
+   "company": "Marsh & Ember Hot Sauce",
+   "firstName": "Callum",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "contacted",
+   "lane": 2,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: your sauce labels",
+  "reply": "Hi mate, yeah go on then, happy to have a look at the audit. How much do you charge tho if we want to actually change stuff after? Ballpark is fine\n\nCal"
+ },
+ {
+  "name": "LV yes + product details",
+  "lead": {
+   "company": "Pļavas Ziepes",
+   "firstName": "Līga",
+   "campaign": "LV kosmētika",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 0
+  },
+  "subject": "Re: 2 bezmaksas etiķešu varianti",
+  "reply": "Sveiki!\nPaldies par ziņu, izklausās interesanti. Mums ir cietās ziepes 6 smaržas (lavanda, piparmētra, kliņģerīte, darva, bērzs un viena bez smaržas), 90g, tagad vienkārši kraftpapīra josliņa ko drukājam pašas. Vēl pavasarī nāks klāt ķermeņa sviests 100ml stikla burciņā, tam etiķetes vispār vēl nav. Varbūt var sākt ar to sviestu? Logo man ir tikai jpg, nezinu vai der.\nBildes varu atsūtīt vakarā\n\nLīga"
+ },
+ {
+  "name": "US no with a reason",
+  "lead": {
+   "company": "Prairie Thistle Skincare",
+   "firstName": "Megan",
+   "campaign": "Cosmetics",
+   "country": "US",
+   "status": "contacted",
+   "lane": 5,
+   "angle": 2,
+   "conceptLinks": 0
+  },
+  "subject": "Re: who designs your labels?",
+  "reply": "Hi Rihards,\n\nMy sister in law does all our design and we just did a full rebrand in September, sitting on about 8,000 new labels lol. So gonna pass. Good luck though!\n\nMegan"
+ },
+ {
+  "name": "LV not now, maybe in spring",
+  "lead": {
+   "company": "Sidrabkalna Sīrupi",
+   "firstName": "Aigars",
+   "campaign": "LV sīrupi un dzērieni",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 0
+  },
+  "subject": "Re: Par sīrupu etiķetēm",
+  "reply": "Labdien. Šobrīd nav aktuāli, vecās etiķetes vēl jāiztērē. Varbūt pavasarī, kad būs jaunā raža un domāsim par rabarberu sīrupu. Uzrakstiet kaut kad martā aprīlī.\n\nAigars\n\nSūtīts no mana iPhone"
+ },
+ {
+  "name": "US who are you?",
+  "lead": {
+   "company": "Copper Creek Pickle Co.",
+   "firstName": "Dale",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "contacted",
+   "lane": 3,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: before / after for your jars",
+  "reply": "Who is this? How did you get my email. Are you in the US?\n\nDale"
+ },
+ {
+  "name": "UK talk to my colleague Anna",
+  "lead": {
+   "company": "Fennwick Botanicals",
+   "firstName": "Harriet",
+   "campaign": "Cosmetics",
+   "country": "UK",
+   "status": "contacted",
+   "lane": 5,
+   "angle": 4,
+   "conceptLinks": 0
+  },
+  "subject": "Re: quick question about your labels",
+  "reply": "Hi Rihards, not me I'm afraid, Anna looks after packaging and all the printer stuff. Best to drop her a line - anna@fennwickbotanicals.co.uk\n\nThanks\nHarriet"
+ },
+ {
+  "name": "LV picks one direction",
+  "lead": {
+   "company": "Ozolu Čipsi",
+   "firstName": "Mārtiņš",
+   "campaign": "LV uzkodas",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: 2 varianti čipsu etiķetei",
+  "reply": "Čau Rihard, otrais ir baigi labais! Tas ar tumšo fonu. Pirmais tāds pabāls priekš mums.\nTikai uzrakstu „Ķiploku” vajag lielāku, veikalā no attāluma nevarēs izlasīt. Un kas tālāk, ko tev vajag no manis?\n\nM."
+ },
+ {
+  "name": "US too expensive",
+  "lead": {
+   "company": "Juniper Lane Granola",
+   "firstName": "Ashley",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: your 2 granola concepts",
+  "reply": "Hey! These are really cute, thank you. But honestly that price is way more than we can do right now, we're still just farmers markets and like 4 stores. Too expensive for us at this stage :(\n\nAshley"
+ },
+ {
+  "name": "UK can we start smaller?",
+  "lead": {
+   "company": "Tidewrack Chutneys",
+   "firstName": "Gwen",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 2,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: label concepts for Tidewrack",
+  "reply": "Hi Rihards\n\nLike these, esp the first. We've got 9 chutneys though and I can't do them all in one go. Could we start smaller, maybe just do the caramelised onion one and see how it sells? Then the rest later on if it goes ok. What would just the one be?\n\nGwen x\n(sorry about the x, habit)"
+ },
+ {
+  "name": "LV need to ask my husband",
+  "lead": {
+   "company": "Mežmalas Tējas",
+   "firstName": "Sandra",
+   "campaign": "LV tējas",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Tēju etiķešu varianti",
+  "reply": "Labdien! Paldies, saņēmu. Man pašai patīk, bet jāparāda vēl vīram, viņš pie mums par naudu atbild :) Viņš šonedēļ prom, tā ka došu ziņu kad būs atbraucis.\n\nSandra"
+ },
+ {
+  "name": "US someone else is cheaper",
+  "lead": {
+   "company": "Wild Mesa Soap Works",
+   "firstName": "Tanya",
+   "campaign": "Cosmetics",
+   "country": "US",
+   "status": "concept_sent",
+   "lane": 3,
+   "angle": 4,
+   "conceptLinks": 1
+  },
+  "subject": "Re: concepts for your soap line",
+  "reply": "Hi, thx for sending these over. I do have a guy on Fiverr who said he'd do all 5 labels for $120 so kinda hard to justify yours. Is there a reason its that much more? Not trying to be rude just asking\n\nTanya"
+ },
+ {
+  "name": "UK not quite our style",
+  "lead": {
+   "company": "Oat & Alder",
+   "firstName": "Priya",
+   "campaign": "Cosmetics",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1
+  },
+  "subject": "Re: 2 label ideas for Oat & Alder",
+  "reply": "Hi Rihards,\n\nThanks for these, can see you put time in. Not quite our style though if I'm honest, bit too busy? We're much more plain, lots of white space, almost pharmacy looking. The gold isn't us at all.\n\nPriya"
+ },
+ {
+  "name": "LV we'll think about it",
+  "lead": {
+   "company": "Trīs Kārkli Siernīca",
+   "firstName": "Dace",
+   "campaign": "LV piena produkti",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 4,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Siera etiķetes – 2 varianti",
+  "reply": "Paldies, apskatījāmies. Padomāsim un tad dosim ziņu.\n\nAr cieņu,\nDace"
+ },
+ {
+  "name": "LV busy with the season",
+  "lead": {
+   "company": "Vecmāmiņas Piparkūkas",
+   "firstName": "Kristīne",
+   "campaign": "LV konditoreja",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Piparkūku iepakojuma varianti",
+  "reply": "Rihard sveiki, piedodiet ka neatbildēju, mums te pirms svētkiem pilnīgs trakumsss, cepam līdz diviem naktī. Failus atvēru tikai pa diagonāli, izskatās smuki bet tagad nav galvas priekš tā. Pēc svētkiem ok?\n\nKristīne"
+ }
+]

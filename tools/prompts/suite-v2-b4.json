@@ -1,0 +1,240 @@
+[
+ {
+  "name": "BLIND – Kombucha owner, already ran it by AI",
+  "lead": {
+   "company": "Loose Lid Kombucha",
+   "firstName": "Marcus",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "concept_sent",
+   "lane": 3,
+   "angle": 3,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Re: Label concepts + pricing",
+  "reply": "Hey man, being straight with you. After you sent these I messed around with ChatGPT for an hour and got something pretty close to your first one for basically nothing. It's not as clean, text is kinda wonky, but my taproom customers aren't gonna care.\n\nWhat would you charge to just fix the text on mine? Not doing the whole 300. Attached.\n\nMarcus\n\n(forgot the attachment, will send later)"
+ },
+ {
+  "name": "BLIND – Spice blend owner, ready but wary",
+  "lead": {
+   "company": "Abuela Rosa Spice",
+   "firstName": "Marisol",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "concept_sent",
+   "lane": 5,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: Two directions for your adobo label",
+  "reply": "Hi Rihards,\n\nI like the first one a lot. My sister cried a little because the woman on it looks like our grandmother, which I guess was the point.\n\nBefore I send anybody money: I got burned by a designer in 2022. Paid half, he disappeared, and I never got the files. So I need to know who owns the artwork, what happens if I hate the final version, and I want to talk to one actual client of yours on the phone. Not a testimonial, a person.\n\nI have 8 blends but would only start with the adobo. If that goes badly we're done.\n\nMarisol"
+ },
+ {
+  "name": "WORLD – too expensive, sells ONLY online",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Fig & Fern Jams",
+   "firstName": "Lucy",
+   "niche": "Specialty food",
+   "facts": "Product: fig jam 220 g | Who buys it and where: only our Etsy shop and Instagram, no shops | Notice first: homemade, small batch"
+  },
+  "subject": "Re: concepts",
+  "reply": "Thanks, they look great but honestly it's more than we can spend right now.\n\nLucy"
+ },
+ {
+  "name": "WORLD – too expensive, sells in supermarkets",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Northgate Preserves",
+   "firstName": "Tom",
+   "niche": "Specialty food",
+   "facts": "Product: strawberry jam 340 g | Who buys it and where: Booths and Waitrose, about 40 stores | Notice first: premium, British fruit"
+  },
+  "subject": "Re: concepts",
+  "reply": "Thanks, they look great but honestly it's more than we can spend right now.\n\nTom"
+ },
+ {
+  "name": "WORLD – too expensive, sells at markets",
+  "lead": {
+   "campaign": "LV food",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Saule Medus",
+   "firstName": "Ilze",
+   "niche": "Specialty food",
+   "facts": "Produkts: liepu medus 500 g | Kas pērk un kur: Kalnciema tirdziņā un Rīgas Centrāltirgū sestdienās | Pamanīt: dabisks, no mūsu dravas"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Paldies, skaisti, bet mums tas pagaidām par dārgu.\n\nIlze"
+ },
+ {
+  "name": "WORLD – no facts known, too expensive",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Bramble Kitchen",
+   "firstName": "Sam"
+  },
+  "subject": "Re: concepts",
+  "reply": "Thanks, they look great but honestly it's more than we can spend right now.\n\nSam"
+ },
+ {
+  "name": "HAVE_DESIGNER – unhappy, slow designer",
+  "lead": {
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1,
+   "company": "Copper Pot Chutney",
+   "firstName": "Ravi",
+   "niche": "Specialty food",
+   "facts": "Product: mango chutney 300 g | Where: farm shops and our website"
+  },
+  "subject": "Re: concepts",
+  "reply": "Nice work. Problem is we already have a designer, but honestly she takes months to do anything and we've been waiting since September for the new jar.\n\nRavi"
+ },
+ {
+  "name": "RE-CHECK – yes, no facts known (no shelf words)",
+  "lead": {
+   "company": "Dzirnavu Maize",
+   "firstName": "Māris",
+   "campaign": "LV food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: etiķetes",
+  "reply": "Labdien! Jā, interesē. Ko jums vajag no manis?\n\nMāris"
+ },
+ {
+  "name": "RE-CHECK – no after a yes",
+  "lead": {
+   "company": "Northfield Honey",
+   "firstName": "Jo",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "brief_sent",
+   "lane": 1,
+   "angle": 1,
+   "briefLinks": 1,
+   "conceptLinks": 0
+  },
+  "subject": "Re: labels",
+  "reply": "Thanks but not interested after all.\n\nJo"
+ },
+ {
+  "name": "GENERIC CHECK – timing with their event",
+  "lead": {
+   "company": "Kalna Sidrs",
+   "firstName": "Edgars",
+   "campaign": "LV dzērieni",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 3,
+   "conceptLinks": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: ābolu sidrs 330 ml un 750 ml | Kas pērk un kur: savā sidra darītavā un Līgo tirgū | Pamanīt: vietējs, no Kalna dārza"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Otrais labs. Bet tagad ziema, sidru sākam pildīt tikai maijā, tad arī domāsim.\n\nEdgars"
+ },
+ {
+  "name": "GENERIC CHECK – trust with their own story",
+  "lead": {
+   "company": "Wildmoor Skincare",
+   "firstName": "Nina",
+   "campaign": "Cosmetics",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1,
+   "niche": "Cosmetics",
+   "facts": "Product: rosehip face oil 30 ml | Where: our website and two spas in Bath | Notice first: calm, clinical, trustworthy"
+  },
+  "subject": "Re: concepts",
+  "reply": "I like A. But our last designer delivered files the printer couldn't use and we lost the spa order. How do I know that won't happen again?\n\nNina"
+ },
+ {
+  "name": "KEEP CURRENT – happy with label, but going into a new chain",
+  "lead": {
+   "company": "Bērzu Sula",
+   "firstName": "Ilona",
+   "campaign": "LV dzērieni",
+   "country": "LV",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: bērzu sula 1 l | Kas pērk un kur: tirdziņos, no aprīļa arī Rimi | Pamanīt: tīrs, dabisks, premium"
+  },
+  "subject": "Re: koncepcijas",
+  "reply": "Paldies, bet mums patīk mūsu pašreizējā etiķete, pircēji to atpazīst. Laikam paliksim pie vecās.\n\nIlona"
+ },
+ {
+  "name": "KEEP CURRENT – friend made it, no other facts",
+  "lead": {
+   "company": "Cosy Crumb Bakery",
+   "firstName": "Ellie",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 1,
+   "conceptLinks": 1
+  },
+  "subject": "Re: concepts",
+  "reply": "These are lovely but my friend designed our label and I'd feel bad changing it. Thanks though!\n\nEllie"
+ },
+ {
+  "name": "EARLY – why you (LV)",
+  "lead": {
+   "company": "Rīgas Garšvielas",
+   "firstName": "Oskars",
+   "campaign": "LV food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1
+  },
+  "subject": "Re: etiķetes",
+  "reply": "Labdien. Kāpēc man vajadzētu strādāt tieši ar Jums, nevis ar kādu citu dizaineri?\n\nOskars"
+ },
+ {
+  "name": "EARLY – plain no stays a no",
+  "lead": {
+   "company": "Prairie Thistle Skincare",
+   "firstName": "Megan",
+   "campaign": "Cosmetics",
+   "country": "US",
+   "status": "contacted",
+   "lane": 5,
+   "angle": 2
+  },
+  "subject": "Re: who designs your labels?",
+  "reply": "No thanks.\n\nMegan"
+ }
+]

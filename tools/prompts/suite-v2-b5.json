@@ -1,0 +1,160 @@
+[
+ {
+  "name": "PRICE – yes + how much (first email)",
+  "lead": {
+   "company": "Marsh & Ember Hot Sauce",
+   "firstName": "Callum",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1
+  },
+  "subject": "Re: your sauce labels",
+  "reply": "Hi mate, yeah go on then. How much do you charge tho? Ballpark is fine\n\nCal"
+ },
+ {
+  "name": "PRICE – asks per flavour after concepts",
+  "lead": {
+   "company": "Oat Mischief",
+   "firstName": "Hattie",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 2,
+   "angle": 1,
+   "conceptLinks": 1,
+   "facts": "Product: granola bags 400 g, 5 flavours, same bag | Where: farm shops, listing meeting with a farm shop chain end of January"
+  },
+  "subject": "Re: Your two concepts",
+  "reply": "Like B. Is the €300 per flavour or per design? We have five flavours but it's basically the same bag.\n\nHx"
+ },
+ {
+  "name": "PRICE – LV yes + cik maksā (approved wording)",
+  "lead": {
+   "company": "Saule Medus",
+   "firstName": "Ilze",
+   "campaign": "LV food",
+   "country": "LV",
+   "status": "contacted",
+   "lane": 1,
+   "angle": 1
+  },
+  "subject": "Re: etiķetes",
+  "reply": "Labdien! Jā, interesē. Cik tas maksā?\n\nIlze"
+ },
+ {
+  "name": "GAP – lane 4 concept piece, plain yes",
+  "lead": {
+   "company": "Hillside Salsa Co",
+   "firstName": "Dana",
+   "campaign": "Specialty food",
+   "country": "US",
+   "status": "contacted",
+   "lane": 4,
+   "angle": 1
+  },
+  "subject": "Re: a label idea for your salsa",
+  "reply": "Sure, I'd like to see it.\n\nDana"
+ },
+ {
+  "name": "GAP – 'why should we choose you?' after concepts",
+  "lead": {
+   "company": "North Fen Teas",
+   "firstName": "Hannah",
+   "campaign": "Specialty food",
+   "country": "UK",
+   "status": "concept_sent",
+   "lane": 1,
+   "angle": 2,
+   "conceptLinks": 1,
+   "niche": "Specialty food",
+   "facts": "Product: loose-leaf tea tins 100 g | Where: our web shop and 3 delis in Norwich | Notice first: calm, premium, English countryside"
+  },
+  "subject": "Re: concepts",
+  "reply": "They're nice. But honestly, there are hundreds of designers out there – why should we choose you?\n\nHannah"
+ },
+ {
+  "name": "LIVE 1 – yes with budget + status quo",
+  "lead": {
+   "company": "Liepu Medus",
+   "firstName": "Aivars",
+   "campaign": "LV food",
+   "country": "LV",
+   "lane": 1,
+   "angle": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: liepu medus 500 g | Kas pērk un kur: Kalnciema tirdziņā sestdienās | Pamanīt: dabisks, no mūsu dravas",
+   "status": "contacted"
+  },
+  "subject": "Re: Liepu medus etiķetes",
+  "reply": "Labdien, Rihard!\n\nJā, sūtiet tās 2 koncepcijas, bet godīgi – mums tagad ir ļoti saspringts budžets un neesmu drošs, vai vispār ir jēga kaut ko mainīt, jo pircēji jau tā pērk.\n\nAivars"
+ },
+ {
+  "name": "LIVE 2 – status quo only",
+  "lead": {
+   "company": "Liepu Medus",
+   "firstName": "Aivars",
+   "campaign": "LV food",
+   "country": "LV",
+   "lane": 1,
+   "angle": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: liepu medus 500 g | Kas pērk un kur: Kalnciema tirdziņā sestdienās | Pamanīt: dabisks, no mūsu dravas",
+   "status": "interested"
+  },
+  "subject": "Re: Liepu medus etiķetes",
+  "reply": "Paldies, bet godīgi – pircēji jau tā pērk, nezinu, vai ir jēga mainīt."
+ },
+ {
+  "name": "LIVE 3 – wife + taste + autumn",
+  "lead": {
+   "company": "Liepu Medus",
+   "firstName": "Aivars",
+   "campaign": "LV food",
+   "country": "LV",
+   "lane": 1,
+   "angle": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: liepu medus 500 g | Kas pērk un kur: Kalnciema tirdziņā sestdienās | Pamanīt: dabisks, no mūsu dravas",
+   "status": "concept_sent",
+   "conceptLinks": 1
+  },
+  "subject": "koncepcijas",
+  "reply": "Labdien, Rihard!\n\nPaldies par koncepcijām — otrais variants tīri tehniski ir ļoti kārtīgs, un redzams, ka esat ieguldījis darbu. Mēs ar sievu vakar vakarā vēlreiz nolikām blakus mūsu veco burku un abus Jūsu maketus: viņa teica, ka pirmais kaut kā par trauslu, bet otrajam... nezinu, varbūt vienkārši pie mums tāds „tirdziņa” stils neiederas, jo mums tomēr vairāk tāda lauku saimniecības sajūta, nevis veikala plaukts. Varbūt vēl padomāsim, kā tas izskatītos uz tām mazajām 250 ml burkām, kad būs rudenīgāks laiks.\n\nAivars"
+ },
+ {
+  "name": "LIVE 4 – wife + taste + autumn (new words)",
+  "lead": {
+   "company": "Liepu Medus",
+   "firstName": "Aivars",
+   "campaign": "LV food",
+   "country": "LV",
+   "lane": 1,
+   "angle": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: liepu medus 500 g | Kas pērk un kur: Kalnciema tirdziņā sestdienās | Pamanīt: dabisks, no mūsu dravas",
+   "status": "concept_sent",
+   "conceptLinks": 1
+  },
+  "subject": "koncepts",
+  "reply": "Sveiki, Rihard! Vispirms liels paldies – redzams, ka pie maketiem ir padomāts, un otrais izskatās tīri. Vakar ar sievu salikām abus Jūsu variantus pie mūsu tagadējās burkas: pirmais šķita pārāk smalks, bet otrais... nu, tāds gluds kā lielveikala plauktā, mums kaut kā tuvāks ir tas mājas, pašu saimniecības gars. Varbūt atstājam šo domu uz rudeni, kad būs laiks piemeklēt arī tām 250 ml burkām.\n\nAivars"
+ },
+ {
+  "name": "LIVE 5 – pick",
+  "lead": {
+   "company": "Liepu Medus",
+   "firstName": "Aivars",
+   "campaign": "LV food",
+   "country": "LV",
+   "lane": 1,
+   "angle": 1,
+   "niche": "Specialty food",
+   "facts": "Produkts: liepu medus 500 g | Kas pērk un kur: Kalnciema tirdziņā sestdienās | Pamanīt: dabisks, no mūsu dravas",
+   "status": "concept_sent",
+   "conceptLinks": 1
+  },
+  "subject": "Re: koncepts",
+  "reply": "Labi, otrais virziens der. Kas tālāk?\n\nAivars"
+ }
+]
