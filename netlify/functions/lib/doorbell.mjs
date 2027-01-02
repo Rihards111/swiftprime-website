@@ -1,3 +1,4 @@
+import { rulesWithTexts } from './texts.mjs';
 // Reply doorbell (3 Dec 2026): the Gmail script finds a new lead reply every 10 min, asks Claude to sort it,
 // and sends the result here. The panel checks it against Rihards' rules, saves it, queues the "no" question
 // draft when needed and pushes ntfy. Claims make sure the doorbell and the evening check never both handle one reply.
@@ -207,7 +208,7 @@ export function applyReply(l, a, ctx) {
 
   // ----- polite drafts (approved 4 Dec 2026): thank-you after an answer to "why no?" or to the day-10 concept question,
   //       acknowledgment of a "later", confirmation of a brief sent by email. Each once per lead; never for dnc. -----
-  const rules = settings.replyRules || {};
+  const rules = rulesWithTexts(settings.replyRules || {}, settings);   // 2 Jan 2027: texts, sign-off, footer from the one copy (Texts & prices)
   const answeredQuestion = kind === 'reason' && (before === 'lost_no' || l.noQuestionAt || l.conceptFU10At);
   if (answeredQuestion && !l.thanksAt && l.status !== 'dnc' && queueApproved(dq, rules, l, 'thanks', rp)) { l.thanksAt = now; out.draft = 'thanks'; }
   else if (ns === 'recontact' && before !== 'recontact' && l.recontactAt && kind !== 'dq' && !(kind === 'objection' && r.yesDraft) && queueApproved(dq, rules, l, 'later_ack', rp, { date: fmtDate(l.recontactAt, isLV(l)) })) { l.laterAckAt = now; out.draft = 'later_ack'; }
@@ -219,7 +220,7 @@ export function applyReply(l, a, ctx) {
     if (!already) {
       const subj = String(rp.subject || '').replace(/^(re|atb|aw):\s*/i, '');
       dq.push({ qid: uid(), leadId: l.id, to: String(l.email).toLowerCase(), threadId: rp.threadId || '', subject: 'Re: ' + subj,
-        body: buildDraft(settings.replyRules, l, 'noq'), kind: 'noq', status: 'pending', at: now, by: 'doorbell' });
+        body: buildDraft(rules, l, 'noq'), kind: 'noq', status: 'pending', at: now, by: 'doorbell' });
       l.noQuestionAt = now; out.draft = 'noq';
     }
   }

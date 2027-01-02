@@ -28,3 +28,17 @@ export function textSave(texts, a, now = new Date().toISOString()) {
 export function fillTexts(str, texts) {
   return String(str || '').replace(/\{\{text:([a-z0-9_]+)_(en|lv)\}\}/g, (m, k, lang) => (texts[k] && texts[k][lang]) || m);
 }
+
+// The doorbell's rules with texts, sign-off and footer taken from the one copy (its own old copies are ignored).
+// buildDraft expects each text to end with "Rihards" (replaced by the sign-off), so it is added here.
+export function rulesWithTexts(rr, settings) {
+  const T = allTexts(settings);
+  const lines = (k, lang) => String((T[k] && T[k][lang]) || '').split('\n');
+  const out = { ...(rr || {}) };
+  if (T.signoff) out.signoff = { en: lines('signoff', 'en'), lv: lines('signoff', 'lv') };
+  if (T.footer) out.footer = { en: lines('footer', 'en'), lv: lines('footer', 'lv') };
+  const texts = { ...((rr && rr.texts) || {}) };
+  for (const k of Object.keys(texts)) if (T[k]) texts[k] = { en: T[k].en + '\n\nRihards', lv: T[k].lv + '\n\nRihards' };
+  out.texts = texts;
+  return out;
+}

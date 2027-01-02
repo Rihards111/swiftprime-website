@@ -64,5 +64,23 @@
   "en": "A finished label starts from €300, and a product line has one fixed price for the whole line, so it depends on how many products and sizes you have. The 2 introductory concepts are there so you can see a direction before you decide anything – if you like one, I finish it into print-ready files. Answer these questions and you'll get an exact offer that fits your products:",
   "lv": "Gatava etiķete – no 300 €, un produktu līnijai ir viena fiksēta cena visai līnijai, atkarībā no produktu un izmēru skaita. 2 ievada koncepcijas ir, lai Jūs redzētu virzienu, pirms kaut ko izlemjat – ja kāda patīk, es to pabeidzu līdz drukai gataviem failiem. Atbildiet uz šiem jautājumiem, un nosūtīšu precīzu piedāvājumu, kas der Jūsu produktiem:",
   "note": "Then the questions. Never a menu of three prices."
+ },
+ "thanks": {
+  "label": "Doorbell: thank-you reply",
+  "en": "Hi {{firstName}},\n\nThank you for taking the time to answer – it really helps me improve.",
+  "lv": "Labdien, {{firstName}}!\n\nPaldies, ka veltījāt laiku atbildei – tas man ļoti palīdz uzlaboties.",
+  "note": "Used by the reply doorbell."
+ },
+ "later_ack": {
+  "label": "Doorbell: \"later\" acknowledgement",
+  "en": "Hi {{firstName}},\n\nThanks for letting me know – I'll get back to you around {{date}}.",
+  "lv": "Labdien, {{firstName}}!\n\nPaldies, ka atbildējāt – atkal sazināšos ap {{date}}.",
+  "note": "Used by the reply doorbell."
+ },
+ "brief_ack": {
+  "label": "Doorbell: brief received acknowledgement",
+  "en": "Hi {{firstName}},\n\nThank you – I've got your brief. You'll have 2 concepts within 48 hours.",
+  "lv": "Labdien, {{firstName}}!\n\nPaldies – brīfu saņēmu. 48 stundu laikā saņemsiet 2 koncepcijas.",
+  "note": "Used by the reply doorbell."
  }
 }

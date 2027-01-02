@@ -29,7 +29,7 @@ import crypto from 'node:crypto';
 import { siteReader, cleanupPhotos, photos as sitePhotos } from './lib/sitereader.mjs';
 import { stageCheck } from './lib/stagecheck.mjs';
 import { pvdStatus, markTried, refreshPvd, savePvdZip, pvdSummary } from './lib/pvd.mjs';
-import { allTexts, textSave, fillTexts } from './lib/texts.mjs';
+import { allTexts, textSave, fillTexts, rulesWithTexts } from './lib/texts.mjs';
 import { codeSyncSave, codeSyncRead } from './lib/codesync.mjs';
 import { boardAct, boardFor, boardSummary, workerRun, WORKERS } from './lib/board.mjs';
 import { claimReply, releaseReply, applyReply, markDone, imageNameOk, bodyFromText } from './lib/doorbell.mjs';
@@ -461,7 +461,7 @@ async function applyActions(actions, who) {
         const qid = uid();
         let body = String(d.body);
         if (d.kind === 'audit') {                // 30 Dec: mini-audit delivery – text ends with "Rihards"; approved sign-off + stop footer added here
-          const rrA = (await readJSON('settings', {})).replyRules || {};
+          const stA = await readJSON('settings', {}); const rrA = rulesWithTexts(stA.replyRules || {}, stA);   // 2 Jan 2027: one copy
           const la = byId[d.leadId] || { campaign: '', country: '' };
           if (!/\nRihards\s*$/.test(body) || !rrA.signoff || !rrA.footer) { pushResult = { error: 'audit draft must end with "Rihards"' }; break; }
           body = bodyFromText(rrA, la, body);
